@@ -24,8 +24,12 @@ Deno.serve(async request=>{
   const role=String(body.role||'member');
   if(!/^\S+@\S+\.\S+$/.test(email)||displayName.length<1||displayName.length>120||!['viewer','member','mentor','admin'].includes(role))return json({error:'Dados inválidos'},400);
   if(actor.role==='admin'&&role==='admin')return json({error:'Somente o proprietário pode convidar administradores'},403);
+  // Para onde o link do e-mail volta (tela "Definir senha" do IRONLab). O Supabase
+  // só aceita endereços cadastrados em Authentication > URL Configuration.
+  let redirectTo:string|undefined;
+  try{const target=new URL(String(body.redirect_to||''));if(target.protocol==='https:'||target.protocol==='http:')redirectTo=target.origin;}catch{redirectTo=undefined;}
   // Create user with a temporary profile BEFORE sending the invite email.
-  const {data:created,error:inviteError}=await admin.auth.admin.inviteUserByEmail(email,{data:{display_name:displayName}});
+  const {data:created,error:inviteError}=await admin.auth.admin.inviteUserByEmail(email,{data:{display_name:displayName},...(redirectTo?{redirectTo}:{})});
   if(inviteError||!created.user)return json({error:inviteError?.message||'Falha no convite'},400);
   const {error:profileError}=await admin.from('profiles').insert({id:created.user.id,display_name:displayName,role,active:true});
   if(profileError)return json({error:`Usuário convidado, mas falhou a criação do perfil: ${profileError.message}`},500);

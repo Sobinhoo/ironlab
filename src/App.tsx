@@ -1,2393 +1,751 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-import {
-  ReactFlow,
-  Background,
-  Controls,
-  useNodesState,
-  useEdgesState,
-  type Node,
-  type Edge,
-  type NodeMouseHandler,
-} from '@xyflow/react';
-
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactFlowProvider, type NodeMouseHandler } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-
-import './App.css';
-import './workspace.css';
-import WorkspaceTools from './components/WorkspaceTools';
-
-import ControlHubNode from './components/ControlHubNode';
-
-import ExpansionHubNode from './components/ExpansionHubNode';
-
-import MotorNode from './components/MotorNode';
-
-import ServoNode from './components/ServoNode';
-
-import ActuatorPanel from './components/ActuatorPanel';
-
 import {
-  parseFTCLog,
-  type FTCConfiguration,
-  type ImportedHub,
-} from './utils/ftcLogParser';
+  Activity,
+  Cable,
+  CircleHelp,
+  CircleStop,
+  Cog,
+  Cpu,
+  Download,
+  FilePlus2,
+  FileUp,
+  FlaskConical,
+  FolderOpen,
+  Grid3x3,
+  LayoutGrid,
+  LogOut,
+  Magnet,
+  Map as MapIcon,
+  Maximize,
+  Play,
+  PlugZap,
+  Plus,
+  Redo2,
+  RotateCw,
+  Save,
+  Settings,
+  SunMoon,
+  Undo2,
+  Unplug,
+  User,
+  Users,
+  Wrench,
+} from 'lucide-react';
+import { useAuth } from './auth/AuthContext';
+import { buildLiveIndex, decorateEdges, decorateNodes, keyOf, pendingCounts, resolveLive, simulatorTargetsFrom } from './app/mapModel';
+import type { ComponentType, SheetId, ViewId } from './app/types';
+import { useHotkeys } from './app/useHotkeys';
+import { batteryLevel, usePreferences } from './app/usePreferences';
+import { useProject, type ComponentDraft } from './app/useProject';
+import { useSessions } from './app/useSessions';
+import { useTelemetry } from './app/useTelemetry';
+import ActuatorInspector from './components/inspector/ActuatorInspector';
+import ComponentCreator from './components/inspector/ComponentCreator';
+import HubInspector from './components/inspector/HubInspector';
+import MapView from './components/map/MapView';
+import CommandPalette, { type Command } from './components/shell/CommandPalette';
+import NavRail from './components/shell/NavRail';
+import StatusBar from './components/shell/StatusBar';
+import TopBar from './components/shell/TopBar';
+import HelpSheet from './components/sheets/HelpSheet';
+import ProjectsSheet from './components/sheets/ProjectsSheet';
+import SettingsSheet from './components/sheets/SettingsSheet';
+import { useConfirm, useToast } from './components/ui/feedbackContext';
+import MaintenanceView from './components/views/MaintenanceView';
+import SessionsView from './components/views/SessionsView';
+import TelemetryView from './components/views/TelemetryView';
+import { readString, writeString } from './lib/storage';
+import { parseFTCLog } from './utils/ftcLogParser';
+import { isActuatorNode, isHubNode, orderedHubs } from './utils/mapLayout';
+import type { TestSession } from './utils/testSessions';
 
-import {
-  SCHEMA_VERSION,
-  createActuatorId,
-  createEmptyHistory,
-  createRobotId,
-  deleteSavedProject,
-  loadProject,
-  saveProject,
-  type ActuatorHistory,
-  type MaintenanceRecord,
-  type MaintenanceStatus,
-  type MaintenanceType,
-} from './utils/projectStorage';
+const VIEWS: ViewId[] = ['map', 'telemetry', 'sessions', 'maintenance'];
+const VIEW_KEY = 'ironlab-view';
 
-const nodeTypes = {
-  controlHub: ControlHubNode,
+type Creating = { hubId: string; type: ComponentType; port: number; initial?: Partial<ComponentDraft> };
 
-  expansionHub: ExpansionHubNode,
-
-  motor: MotorNode,
-
-  servo: ServoNode,
-};
-
-type ComponentType = 'motor' | 'servo';
-
-type InterventionType = Exclude<MaintenanceType, 'problem'>;
-
-type NewComponent = {
-  hubId: string;
-
-  type: ComponentType;
-
-  port: number;
-};
-
-function createInitialNodes(): Node[] {
-  return [
-    {
-      id: 'control-hub',
-
-      type: 'controlHub',
-
-      position: { x: 500, y: 180 },
-
-      data: {
-        hubId: 'control-hub',
-
-        name: 'Control Hub',
-      },
-    },
-  ];
-}
-
-function createRecordId(): string {
-  if (
-    typeof crypto !== 'undefined' &&
-    typeof crypto.randomUUID === 'function'
-  ) {
-    return 'record-' + crypto.randomUUID();
-  }
-
-  return (
-    'record-' +
-    Date.now().toString(36) +
-    '-' +
-    Math.random().toString(36).slice(2)
-  );
-}
-
-import SessionGraph from './components/SessionGraph';
-import DiagnosticsCenter from './components/DiagnosticsCenter';
-import { evaluateMotorDiagnostics } from './utils/motorDiagnostics';
-import {
-  fetchHubTelemetry,
-  type LiveMotor,
-  type LiveServo,
-} from './services/hubTelemetry';
-import {
-  SESSION_KEY,
-  MAX_SESSIONS,
-  MAX_SAMPLES,
-  loadSessions,
-  sessionMetrics,
-  exportSessionCSV,
-  type TestSession,
-  type SessionSample,
-} from './utils/testSessions';
-
-function App() {
-  // =====================================================
-
-  // CARREGAMENTO DO PROJETO
-
-  // =====================================================
-
-  const savedProjectRef = useRef(loadProject());
-
-  const savedProject = savedProjectRef.current;
-
-  const [nodes, setNodes, onNodesChange] = useNodesState(
-    savedProject?.nodes ?? createInitialNodes()
-  );
-
-  const [edges, setEdges, onEdgesChange] = useEdgesState(
-    savedProject?.edges ?? []
-  );
-
-  const [robotId, setRobotId] = useState(
-    savedProject?.robot.id ?? createRobotId()
-  );
-
-  const [robotName, setRobotName] = useState(
-    savedProject?.robot.name ?? 'Robot 01'
-  );
-
-  const [robotCreatedAt, setRobotCreatedAt] = useState(
-    savedProject?.robot.createdAt ?? new Date().toISOString()
-  );
-
-  const [actuatorHistory, setActuatorHistory] = useState<
-    Record<string, ActuatorHistory>
-  >(savedProject?.actuators ?? {});
-
-  // =====================================================
-
-  // INTERFACE
-
-  // =====================================================
-
-  const [newComponent, setNewComponent] = useState<NewComponent | null>(null);
-
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-
-  const [name, setName] = useState('');
-
-  const [configName, setConfigName] = useState('');
-
-  const [ftcConfigurationName, setFtcConfigurationName] = useState<
-    string | null
-  >(savedProject?.ftcConfigurationName ?? null);
-
-  const [importError, setImportError] = useState('');
-
-  const [saveStatus, setSaveStatus] = useState(
-    savedProject ? 'Projeto restaurado' : 'Novo projeto'
-  );
-
-  useEffect(() => { setProjectRevision(n => n + 1); }, [nodes, edges, robotName, actuatorHistory]);
-
-  // TELEMETRIA VOLÁTIL: não entra no salvamento automático.
-
-  const [liveServos, setLiveServos] = useState<LiveServo[]>([]);
-
-  const [batteryVoltage, setBatteryVoltage] = useState<number | null>(null);
-  const [snapToGrid, setSnapToGrid] = useState(() => localStorage.getItem('ironlab-snap') === 'true');
-  const [gridVisible, setGridVisible] = useState(() => localStorage.getItem('ironlab-grid') !== 'false');
-  const [batteryWarning, setBatteryWarning] = useState(() => Number(localStorage.getItem('ironlab-warning') || '12.5'));
-  const [batteryCritical, setBatteryCritical] = useState(() => Number(localStorage.getItem('ironlab-critical') || '11.5'));
-  const [pingMs, setPingMs] = useState<number | null>(null);
-  const [projectRevision, setProjectRevision] = useState(0);
-  const [savedRevision, setSavedRevision] = useState(0);
-  const [saveError, setSaveError] = useState('');
-
-  const [hubPort, setHubPort] = useState(
-    () => window.localStorage.getItem('ftc-electrical-lab-http-port') ?? '8765'
-  );
-
-  const [hubIp, setHubIp] = useState(
-    () => window.localStorage.getItem('ftc-electrical-lab-ip') ?? '192.168.43.1'
-  );
-
-  const [connectionPanelOpen, setConnectionPanelOpen] = useState(false);
-
-  const [connectionEnabled, setConnectionEnabled] = useState(false);
-
-  const [liveStatus, setLiveStatus] = useState<
-    'idle' | 'connecting' | 'connected' | 'reconnecting' | 'waiting' | 'stale' | 'error'
-  >('idle');
-
-  const [liveError, setLiveError] = useState('');
-
-  const [liveMotors, setLiveMotors] = useState<LiveMotor[]>([]);
-
-  const [liveUpdatedAt, setLiveUpdatedAt] = useState<number | null>(null);
-
-  const [sessionsOpen, setSessionsOpen] = useState(false);
-  const [sessions, setSessions] = useState<TestSession[]>(loadSessions);
-  const [sessionLabel, setSessionLabel] = useState('Teste de motores');
-  const [activeSession, setActiveSession] = useState<TestSession | null>(null);
-  const activeSessionRef = useRef<TestSession | null>(null);
-  const lastSessionSampleRef = useRef(0);
-  const [sessionStorageError, setSessionStorageError] = useState('');
-  const [sessionCompareA, setSessionCompareA] = useState('');
-  const [sessionCompareB, setSessionCompareB] = useState('');
-  const [expandedSessionId, setExpandedSessionId] = useState<string | null>(
-    null
-  );
-  const [graphMotor, setGraphMotor] = useState<Record<string, string>>({});
-  const [diagnosticCenterOpen, setDiagnosticCenterOpen] = useState(false);
-
-  const [diagnosticSettings, setDiagnosticSettings] = useState({
-    minPower: 0.5,
-    maxRpm: 5,
-    durationMs: 3000,
-  });
-  const [diagnostics, setDiagnostics] = useState<
-    Record<string, { since: number; active: boolean; message: string }>
-  >({});
-  const diagnosticTimers = useRef<Record<string, number>>({});
-  const diagnosticSettingsRef = useRef(diagnosticSettings);
-  diagnosticSettingsRef.current = diagnosticSettings;
-
-  const [liveHistory, setLiveHistory] = useState<
-    Record<string, { time: number; ticks: number; rpm: number }[]>
-  >({});
-
-  function finishSession() {
-    const running = activeSessionRef.current;
-    if (!running) return;
-    const finished = { ...running, endedAt: Date.now() };
-    activeSessionRef.current = null;
-    setActiveSession(null);
-    setSessions((prev) => [finished, ...prev].slice(0, MAX_SESSIONS));
-  }
-
-  function beginSession() {
-    if (liveStatus !== 'connected' || activeSessionRef.current) return;
-    const now = Date.now();
-    const session: TestSession = {
-      id: `teste-${now.toString(36)}`,
-      robotId,
-      robotName,
-      label: sessionLabel.trim() || 'Teste de motores',
-      startedAt: now,
-      endedAt: null,
-      samples: [],
-    };
-    lastSessionSampleRef.current = 0;
-    activeSessionRef.current = session;
-    setActiveSession(session);
-    setSessionStorageError('');
-  }
-
+function useNow(active: boolean, interval = 500): number {
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    try {
-      window.localStorage.setItem(SESSION_KEY, JSON.stringify(sessions));
-      setSessionStorageError('');
-    } catch {
-      setSessionStorageError(
-        'Armazenamento do navegador cheio ou bloqueado. Exporte os testes em CSV antes de fechar a página.'
+    if (!active) return;
+    const timer = window.setInterval(() => setNow(Date.now()), interval);
+    return () => window.clearInterval(timer);
+  }, [active, interval]);
+  return now;
+}
+
+function Workspace() {
+  const auth = useAuth();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [prefs, updatePrefs] = usePreferences();
+  const project = useProject();
+  const sessions = useSessions();
+
+  const simulatorTargets = useMemo(() => simulatorTargetsFrom(project.nodes), [project.nodes]);
+  const telemetry = useTelemetry({
+    source: prefs.source,
+    hubIp: prefs.hubIp,
+    hubPort: prefs.hubPort,
+    diagnosticSettings: prefs.diagnostics,
+    simulatorTargets,
+    onReading: sessions.record,
+    onLost: () => {
+      const result = sessions.finish();
+      if (!result) return;
+      toast(
+        result.kept
+          ? { title: 'Gravação encerrada', description: 'A conexão caiu. A sessão foi salva com as amostras recebidas.', tone: 'warning' }
+          : { title: 'Gravação descartada', description: 'A conexão caiu antes da primeira amostra.', tone: 'warning' }
       );
-    }
-  }, [sessions]);
-
-  useEffect(() => {
-    window.localStorage.setItem('ftc-electrical-lab-http-port', hubPort);
-
-    window.localStorage.setItem('ftc-electrical-lab-ip', hubIp);
-
-    if (!connectionEnabled) {
-      if (activeSessionRef.current) {
-        const finished = { ...activeSessionRef.current, endedAt: Date.now() };
-        activeSessionRef.current = null;
-        setActiveSession(null);
-        setSessions((prev) => [finished, ...prev].slice(0, MAX_SESSIONS));
-      }
-
-      setLiveStatus('idle');
-
-      setLiveError('');
-
-      setLiveMotors([]);
-
-      setLiveServos([]);
-
-      setBatteryVoltage(null);
-
-      setLiveHistory({});
-      setDiagnostics({});
-      diagnosticTimers.current = {};
-
-      setLiveUpdatedAt(null);
-
-      return;
-    }
-
-    const port = Number(hubPort);
-
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      setLiveStatus('idle');
-
-      setLiveMotors([]);
-
-      setLiveServos([]);
-
-      setBatteryVoltage(null);
-
-      setLiveHistory({});
-
-      return;
-    }
-
-    let cancelled = false;
-    let retryTimer: number | undefined;
-    let lastTimestamp: number | null = null;
-    let lastTimestampSeenAt = 0;
-    let activeController: AbortController | null = null;
-    let consecutiveFailures = 0;
-    let pollingDelay = 1000; // Conservador até conhecer o perfil do Bridge.
-
-    setLiveStatus('connecting');
-    setLiveError('');
-    setLiveMotors([]);
-    setLiveServos([]);
-    setBatteryVoltage(null);
-    setLiveHistory({});
-    setDiagnostics({});
-    diagnosticTimers.current = {};
-    setLiveUpdatedAt(null);
-
-    async function poll() {
-      if (cancelled) return;
-      const controller = new AbortController();
-      activeController = controller;
-      const timeout = window.setTimeout(() => controller.abort(), 4500);
-      try {
-        const { motors, servos, voltage, timestamp, profile, status } =
-          await fetchHubTelemetry(hubIp, port, controller.signal);
-        if (cancelled) return;
-        consecutiveFailures = 0;
-        pollingDelay = profile === 'lab' ? 250 : 1000;
-        const now = Date.now();
-        // O servidor pode continuar online depois de o OpMode parar.
-        // Não confundir HTTP disponível com telemetria ativa.
-        if (status === 'waiting' || timestamp === null) {
-          lastTimestamp = null;
-          lastTimestampSeenAt = 0;
-          setLiveStatus('waiting');
-          setLiveError(status === 'waiting'
-            ? 'Control Hub acessível. Aguardando o OpMode iniciar a coleta.'
-            : 'Servidor acessível, mas não enviou timestamp válido. Aguardando novas leituras.');
-          setLiveMotors([]);
-          setLiveServos([]);
-          setBatteryVoltage(null);
-          setLiveUpdatedAt(null);
-          setDiagnostics({});
-          diagnosticTimers.current = {};
-          return;
-        }
-        // O Bridge pode devolver o mesmo snapshot várias vezes. Não o registrar novamente.
-        if (timestamp !== null && timestamp === lastTimestamp) {
-          if (now - lastTimestampSeenAt > Math.max(3500, pollingDelay * 4)) {
-            setLiveStatus('stale');
-            setLiveError('Servidor acessível, mas o timestamp não mudou. Verifique se o OpMode está ativo.');
-            setLiveMotors([]);
-            setLiveServos([]);
-            setBatteryVoltage(null);
-            setDiagnostics({});
-            diagnosticTimers.current = {};
-            setLiveUpdatedAt(null);
-            return;
-          }
-          setLiveStatus('connected');
-          setLiveError('');
-          return;
-        }
-        lastTimestamp = timestamp;
-        lastTimestampSeenAt = now;
-        setLiveServos(servos);
-        setBatteryVoltage(
-          typeof voltage === 'number' && Number.isFinite(voltage) && voltage > 0
-            ? voltage
-            : null
-        );
-        const { alerts: nextDiagnostics, timers: nextTimers } =
-          evaluateMotorDiagnostics(
-            motors,
-            diagnosticSettingsRef.current,
-            diagnosticTimers.current,
-            now
-          );
-        diagnosticTimers.current = nextTimers;
-        setDiagnostics(nextDiagnostics);
-        const running = activeSessionRef.current;
-        if (running && now - lastSessionSampleRef.current >= 1000) {
-          lastSessionSampleRef.current = now;
-          const sample: SessionSample = {
-            time: now,
-            voltage:
-              typeof voltage === 'number' &&
-              Number.isFinite(voltage) &&
-              voltage > 0
-                ? voltage
-                : null,
-            motors: motors.map((m) => ({
-              name: m.name,
-              port: m.port,
-              rpm: m.rpm,
-              ticks: m.ticks,
-              power:
-                typeof m.power === 'number' && Number.isFinite(m.power)
-                  ? m.power
-                  : null,
-            })),
-            alerts: Object.entries(nextDiagnostics)
-              .filter(([, d]) => d.active)
-              .map(([name]) => name),
-          };
-          const updated = {
-            ...running,
-            samples: [...running.samples, sample].slice(-MAX_SAMPLES),
-          };
-          activeSessionRef.current = updated;
-          setActiveSession(updated);
-        }
-        setLiveMotors(motors);
-        setLiveUpdatedAt(now);
-        setLiveStatus('connected');
-        setLiveError('');
-        setLiveHistory((previous) => {
-          const next = { ...previous };
-          for (const motor of motors) {
-            const key = motor.name.trim().toLowerCase();
-            next[key] = [
-              ...(next[key] ?? []),
-              { time: now, ticks: motor.ticks, rpm: motor.rpm },
-            ].slice(-80);
-          }
-          return next;
-        });
-      } catch (error) {
-        if (cancelled) return;
-        // Nunca mostrar dados antigos como se o Control Hub ainda estivesse conectado.
-        lastTimestamp = null;
-        lastTimestampSeenAt = 0;
-        consecutiveFailures += 1;
-        pollingDelay = Math.min(5000, 1000 * Math.pow(2, Math.min(consecutiveFailures - 1, 3)));
-        diagnosticTimers.current = {};
-        setDiagnostics({});
-        setLiveMotors([]);
-        setLiveServos([]);
-        setBatteryVoltage(null);
-        setLiveHistory({});
-        setLiveUpdatedAt(null);
-        if (activeSessionRef.current) {
-          const finished = { ...activeSessionRef.current, endedAt: Date.now() };
-          activeSessionRef.current = null;
-          setActiveSession(null);
-          setSessions((prev) => [finished, ...prev].slice(0, MAX_SESSIONS));
-        }
-        const message = error instanceof Error ? error.message : 'Falha de conexão';
-        const awaitingOpMode = message.includes('ainda não enviou leituras válidas');
-        setLiveStatus(awaitingOpMode ? 'waiting' : 'reconnecting');
-        setLiveError(
-          awaitingOpMode
-            ? 'Servidor acessível. Aguardando iniciar o OpMode de telemetria.'
-            : error instanceof DOMException && error.name === 'AbortError'
-              ? 'Tempo limite da requisição. Tentando novamente automaticamente.'
-              : `${message}. Nova tentativa automática em ${pollingDelay / 1000}s.`
-        );
-      } finally {
-        window.clearTimeout(timeout);
-        if (activeController === controller) activeController = null;
-        if (!cancelled)
-          retryTimer = window.setTimeout(() => {
-            void poll();
-          }, pollingDelay);
-      }
-    }
-
-    void poll();
-    return () => {
-      cancelled = true;
-      activeController?.abort();
-      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
-    };
-  }, [hubPort, hubIp, connectionEnabled]);
-
-  function connectToHub() {
-    const port = Number(hubPort);
-
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      setLiveError('Informe uma porta HTTP válida.');
-
-      setLiveStatus('error');
-
-      return;
-    }
-
-    const parts = hubIp.trim().split('.');
-
-    if (
-      parts.length !== 4 ||
-      parts.some((part) => !/^\d{1,3}$/.test(part) || Number(part) > 255)
-    ) {
-      setLiveError('Informe um endereço IPv4 válido.');
-
-      setLiveStatus('error');
-
-      return;
-    }
-
-    setConnectionEnabled(true);
-  }
-
-  function disconnectFromHub() {
-    setConnectionEnabled(false);
-  }
-
-  // =====================================================
-
-  // SALVAMENTO AUTOMÁTICO
-
-  // =====================================================
-
-  const firstSave = useRef(true);
-
-  useEffect(() => {
-    if (firstSave.current) {
-      firstSave.current = false;
-
-      return;
-    }
-
-    const timeout = window.setTimeout(() => {
-      try {
-      saveProject({
-        schemaVersion: SCHEMA_VERSION,
-
-        robot: {
-          id: robotId,
-
-          name: robotName,
-
-          createdAt: robotCreatedAt,
-
-          updatedAt: new Date().toISOString(),
-        },
-
-        ftcConfigurationName,
-
-        nodes,
-
-        edges,
-
-        actuators: actuatorHistory,
-      });
-
-      setSaveStatus('Salvo localmente');
-      setSavedRevision(projectRevision);
-      setSaveError('');
-      } catch (error) { setSaveError(error instanceof Error ? error.message : 'Falha ao salvar'); setSaveStatus('Erro no salvamento'); }
-    }, 250);
-
-    return () => window.clearTimeout(timeout);
-  }, [
-    nodes,
-
-    edges,
-
-    robotId,
-
-    robotName,
-
-    robotCreatedAt,
-
-    actuatorHistory,
-
-    ftcConfigurationName,
-  ]);
-
-  // =====================================================
-
-  // CRIAÇÃO MANUAL
-
-  // =====================================================
-
-  const openComponentEditor = useCallback(
-    (hubId: string, type: ComponentType, port: number) => {
-      setNewComponent({ hubId, type, port });
-
-      setSelectedNodeId(null);
-
-      setName('');
-
-      setConfigName('');
     },
+  });
 
+  const [view, setViewState] = useState<ViewId>(() => {
+    const saved = readString(VIEW_KEY, 'map') as ViewId;
+    return VIEWS.includes(saved) ? saved : 'map';
+  });
+  const setView = useCallback((next: ViewId) => {
+    setViewState(next);
+    writeString(VIEW_KEY, next);
+  }, []);
+  const [sheet, setSheet] = useState<SheetId | null>(null);
+  const [settingsFocus, setSettingsFocus] = useState<'diagnostics' | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [connectionOpen, setConnectionOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [creating, setCreating] = useState<Creating | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ id: string; seq: number } | null>(null);
+  const [fitRequest, setFitRequest] = useState(0);
+  const importRef = useRef<HTMLInputElement>(null);
+  const now = useNow(telemetry.enabled || sessions.active !== null);
+
+  const connected = telemetry.status === 'connected';
+  const author = useMemo(() => ({ id: auth.profile.id, name: auth.profile.display_name }), [auth.profile]);
+
+  // ------------------------------------------------------------ derivados
+  const hubName = useCallback(
+    (hubId: unknown) => {
+      const hub = project.nodes.find((node) => node.id === hubId);
+      return hub ? String(hub.data.name ?? hub.id) : String(hubId ?? '');
+    },
+    [project.nodes]
+  );
+
+  const openCreator = useCallback(
+    (hubId: string, type: ComponentType, port: number, initial?: Partial<ComponentDraft>) => {
+      setSelectedId(null);
+      setCreating({ hubId, type, port, initial });
+    },
     []
   );
 
-  // =====================================================
-
-  // IDENTIDADE DO ATUADOR
-
-  // =====================================================
-
-  function findExistingActuatorId(
-    hubId: string,
-
-    type: ComponentType,
-
-    componentConfigName: string,
-
-    port: number
-  ): string {
-    const exact = nodes.find(
-      (node) =>
-        node.type === type &&
-        node.data.hubId === hubId &&
-        String(node.data.configName ?? '') === componentConfigName
-    );
-
-    if (exact && typeof exact.data.actuatorId === 'string') {
-      return exact.data.actuatorId;
-    }
-
-    const samePort = nodes.find(
-      (node) =>
-        node.type === type &&
-        node.data.hubId === hubId &&
-        Number(node.data.port) === port
-    );
-
-    if (samePort && typeof samePort.data.actuatorId === 'string') {
-      return samePort.data.actuatorId;
-    }
-
-    return createActuatorId();
-  }
-
-  // =====================================================
-
-  // IMPORTAÇÃO DE HUBS
-
-  // =====================================================
-
-  function createImportedHubNode(hub: ImportedHub, index: number): Node {
-    const isControlHub = hub.name.toLowerCase().includes('control hub');
-
-    const hubId = isControlHub
-      ? 'control-hub'
-      : 'expansion-hub-' + hub.moduleAddress;
-
-    const oldHub = nodes.find((node) => node.id === hubId);
-
-    return {
-      id: hubId,
-
-      type: isControlHub ? 'controlHub' : 'expansionHub',
-
-      position: oldHub?.position ?? {
-        x: 500 + index * 750,
-
-        y: 180,
-      },
-
-      data: {
-        ...oldHub?.data,
-
-        hubId,
-
-        name: hub.name,
-
-        moduleAddress: hub.moduleAddress,
-
-        source: 'ftc-import',
-      },
-    };
-  }
-
-  // =====================================================
-
-  // CONSTRUIR MAPA FTC
-
-  // =====================================================
-
-  function buildImportedMap(configuration: FTCConfiguration) {
-    const importedNodes: Node[] = [];
-
-    const importedEdges: Edge[] = [];
-
-    const nextHistory = { ...actuatorHistory };
-
-    configuration.hubs.forEach((hub, hubIndex) => {
-      const hubNode = createImportedHubNode(hub, hubIndex);
-
-      importedNodes.push(hubNode);
-
-      const hubId = hubNode.id;
-
-      hub.components.forEach((component) => {
-        const actuatorId = findExistingActuatorId(
-          hubId,
-
-          component.type,
-
-          component.name,
-
-          component.port
-        );
-
-        if (!nextHistory[actuatorId]) {
-          nextHistory[actuatorId] = createEmptyHistory(actuatorId);
-        }
-
-        const componentId = hubId + '-' + component.type + '-' + component.port;
-
-        const oldNode = nodes.find(
-          (node) => node.data.actuatorId === actuatorId
-        );
-
-        let position = oldNode?.position;
-
-        if (!position) {
-          position =
-            component.type === 'motor'
-              ? {
-                  x: hubNode.position.x - 300,
-
-                  y: hubNode.position.y + 20 + component.port * 100,
-                }
-              : {
-                  x: hubNode.position.x + 50 + component.port * 45,
-
-                  y: hubNode.position.y + 400,
-                };
-        }
-
-        const componentNode: Node = {
-          id: componentId,
-
-          type: component.type,
-
-          position,
-
-          data: {
-            actuatorId,
-
-            hubId,
-
-            source: 'ftc-import',
-
-            name: component.name,
-
-            configName: component.name,
-
-            port: component.port,
-
-            model: component.model,
-
-            moduleAddress: component.moduleAddress,
-          },
-        };
-
-        const edge: Edge = {
-          id: 'cable-' + componentId,
-
-          source: hubId,
-
-          sourceHandle: component.type + '-' + component.port,
-
-          target: componentId,
-
-          type: 'smoothstep',
-        };
-
-        importedNodes.push(componentNode);
-
-        importedEdges.push(edge);
-      });
-    });
-
-    setNodes(importedNodes);
-
-    setEdges(importedEdges);
-
-    setActuatorHistory(nextHistory);
-
-    setSelectedNodeId(null);
-
-    setNewComponent(null);
-
-    setName('');
-
-    setConfigName('');
-  }
-
-  async function importFTCLog(file: File) {
-    try {
-      const text = await file.text();
-
-      const configuration = parseFTCLog(text);
-
-      console.log('FTC CONFIGURATION:', configuration);
-
-      console.table(
-        configuration.hubs.flatMap((hub) =>
-          hub.components.map((component) => ({
-            hub: hub.name,
-
-            moduleAddress: hub.moduleAddress,
-
-            type: component.type,
-
-            name: component.name,
-
-            port: component.port,
-
-            model: component.model,
-          }))
-        )
+  const onPortClick = useCallback(
+    (hubId: string, type: ComponentType, port: number) => {
+      const existing = project.nodes.find(
+        (node) => isActuatorNode(node) && node.data.hubId === hubId && node.type === type && Number(node.data.port) === port
       );
-
-      setFtcConfigurationName(configuration.name);
-
-      setImportError('');
-
-      buildImportedMap(configuration);
-
-      setSaveStatus('Configuração FTC importada');
-    } catch (error) {
-      console.error('Erro ao importar FTC:', error);
-
-      setImportError(
-        error instanceof Error
-          ? error.message
-          : 'Erro ao importar configuração.'
-      );
-    }
-  }
-
-  // =====================================================
-
-  // EXPANSION HUB MANUAL
-
-  // =====================================================
-
-  function addExpansionHub() {
-    const expansionHubs = nodes.filter((node) => node.type === 'expansionHub');
-
-    let number = 1;
-
-    while (nodes.some((node) => node.id === 'expansion-hub-' + number)) {
-      number++;
-    }
-
-    const hubId = 'expansion-hub-' + number;
-
-    const newHub: Node = {
-      id: hubId,
-
-      type: 'expansionHub',
-
-      position: {
-        x: 1050,
-
-        y: 180 + expansionHubs.length * 420,
-      },
-
-      data: {
-        hubId,
-
-        name: 'Expansion Hub ' + number,
-
-        source: 'manual',
-      },
-    };
-
-    setNodes((current) => [...current, newHub]);
-  }
-
-  // =====================================================
-
-  // CRIAÇÃO MANUAL DE MOTOR / SERVO
-
-  // =====================================================
-
-  function createComponent() {
-    if (!newComponent || !name.trim()) return;
-
-    const { hubId, type, port } = newComponent;
-
-    const componentId = hubId + '-' + type + '-' + port;
-
-    if (nodes.some((node) => node.id === componentId)) {
-      return;
-    }
-
-    const hubNode = nodes.find((node) => node.id === hubId);
-
-    const hubX = hubNode?.position.x ?? 500;
-
-    const hubY = hubNode?.position.y ?? 180;
-
-    const position =
-      type === 'motor'
-        ? {
-            x: hubX - 300,
-
-            y: hubY + 20 + port * 100,
-          }
-        : {
-            x: hubX + 50 + port * 45,
-
-            y: hubY + 400,
-          };
-
-    const actuatorId = createActuatorId();
-
-    const newNode: Node = {
-      id: componentId,
-
-      type,
-
-      position,
-
-      data: {
-        actuatorId,
-
-        hubId,
-
-        source: 'manual',
-
-        name: name.trim(),
-
-        configName: configName.trim(),
-
-        port,
-      },
-    };
-
-    const newEdge: Edge = {
-      id: 'cable-' + componentId,
-
-      source: hubId,
-
-      sourceHandle: type + '-' + port,
-
-      target: componentId,
-
-      type: 'smoothstep',
-    };
-
-    setActuatorHistory((current) => ({
-      ...current,
-
-      [actuatorId]: createEmptyHistory(actuatorId),
-    }));
-
-    setNodes((current) => [...current, newNode]);
-
-    setEdges((current) => [...current, newEdge]);
-
-    setNewComponent(null);
-
-    setName('');
-
-    setConfigName('');
-  }
-
-  // =====================================================
-
-  // SELEÇÃO
-
-  // =====================================================
-
-  const onNodeClick: NodeMouseHandler = useCallback((_event, node) => {
-    if (node.type !== 'motor' && node.type !== 'servo') {
-      return;
-    }
-
-    setSelectedNodeId(node.id);
-
-    setNewComponent(null);
-
-    setName(String(node.data.name ?? ''));
-
-    setConfigName(String(node.data.configName ?? ''));
-  }, []);
-
-  const selectedNode = nodes.find((node) => node.id === selectedNodeId);
-
-  function getSelectedActuatorId(): string | null {
-    const node = nodes.find((item) => item.id === selectedNodeId);
-
-    return typeof node?.data.actuatorId === 'string'
-      ? node.data.actuatorId
-      : null;
-  }
-
-  // =====================================================
-
-  // HISTÓRICO: FUNÇÕES COMPARTILHADAS
-
-  // =====================================================
-
-  function addRecord(
-    type: MaintenanceType,
-
-    title: string,
-
-    description: string,
-
-    relatedIssueId?: string
-  ) {
-    const actuatorId = getSelectedActuatorId();
-
-    if (!actuatorId || !title.trim()) return;
-
-    const record: MaintenanceRecord & {
-      relatedIssueId?: string;
-    } = {
-      id: createRecordId(),
-
-      createdAt: new Date().toISOString(),
-
-      type,
-
-      title: title.trim(),
-
-      description: description.trim(),
-
-      status: 'open',
-
-      ...(relatedIssueId ? { relatedIssueId } : {}),
-    };
-
-    setActuatorHistory((current) => {
-      const history = current[actuatorId] ?? createEmptyHistory(actuatorId);
-
-      return {
-        ...current,
-
-        [actuatorId]: {
-          ...history,
-
-          maintenance: [...history.maintenance, record],
-        },
-      };
-    });
-  }
-
-  function updateRecord(
-    recordId: string,
-
-    status: MaintenanceStatus,
-
-    kind: 'issue' | 'maintenance'
-  ) {
-    const actuatorId = getSelectedActuatorId();
-
-    if (!actuatorId) return;
-
-    setActuatorHistory((current) => {
-      const history = current[actuatorId];
-
-      if (!history) return current;
-
-      return {
-        ...current,
-
-        [actuatorId]: {
-          ...history,
-
-          maintenance: history.maintenance.map((record) => {
-            const isIssue = record.type === 'problem';
-
-            if (record.id !== recordId || (kind === 'issue') !== isIssue) {
-              return record;
-            }
-
-            return {
-              ...record,
-
-              status,
-
-              resolvedAt:
-                status === 'resolved'
-                  ? record.resolvedAt ?? new Date().toISOString()
-                  : undefined,
-            };
-          }),
-        },
-      };
-    });
-  }
-
-  function deleteRecord(recordId: string, kind: 'issue' | 'maintenance') {
-    const actuatorId = getSelectedActuatorId();
-
-    if (!actuatorId) return;
-
-    setActuatorHistory((current) => {
-      const history = current[actuatorId];
-
-      if (!history) return current;
-
-      return {
-        ...current,
-
-        [actuatorId]: {
-          ...history,
-
-          maintenance: history.maintenance.filter((record) => {
-            const isIssue = record.type === 'problem';
-
-            const matches =
-              record.id === recordId && (kind === 'issue') === isIssue;
-
-            return !matches;
-          }),
-        },
-      };
-    });
-  }
-
-  // =====================================================
-
-  // OCORRÊNCIAS
-
-  // =====================================================
-
-  function addIssue(title: string, description: string) {
-    addRecord('problem', title, description);
-  }
-
-  function updateIssue(recordId: string, status: MaintenanceStatus) {
-    updateRecord(recordId, status, 'issue');
-  }
-
-  function deleteIssue(recordId: string) {
-    deleteRecord(recordId, 'issue');
-  }
-
-  // =====================================================
-
-  // MANUTENÇÕES
-
-  // =====================================================
-
-  function addMaintenance(
-    type: InterventionType,
-
-    title: string,
-
-    description: string,
-
-    relatedIssueId?: string
-  ) {
-    addRecord(type, title, description, relatedIssueId);
-  }
-
-  function updateMaintenance(recordId: string, status: MaintenanceStatus) {
-    updateRecord(recordId, status, 'maintenance');
-  }
-
-  function deleteMaintenance(recordId: string) {
-    deleteRecord(recordId, 'maintenance');
-  }
-
-  // =====================================================
-
-  // EDITAR / EXCLUIR ATUADOR
-
-  // =====================================================
-
-  function saveSelectedComponent(
-    updatedName: string,
-
-    updatedConfigName: string
-  ) {
-    if (!selectedNodeId) return;
-
-    setNodes((current) =>
-      current.map((node) =>
-        node.id === selectedNodeId
-          ? {
-              ...node,
-
-              data: {
-                ...node.data,
-
-                name: updatedName.trim(),
-
-                configName: updatedConfigName.trim(),
-              },
-            }
-          : node
-      )
-    );
-
-    setSelectedNodeId(null);
-
-    setName('');
-
-    setConfigName('');
-  }
-
-  function deleteComponent() {
-    if (!selectedNodeId) return;
-
-    // Preserva o histórico por actuatorId.
-
-    setNodes((current) => current.filter((node) => node.id !== selectedNodeId));
-
-    setEdges((current) =>
-      current.filter((edge) => edge.target !== selectedNodeId)
-    );
-
-    setSelectedNodeId(null);
-
-    setName('');
-
-    setConfigName('');
-  }
-
-  // =====================================================
-
-  // NOVO ROBÔ
-
-  // =====================================================
-
-  function newRobot() {
-    const confirmed = window.confirm(
-      'Criar um novo robô? O projeto atual deixará de ser o projeto ativo.'
-    );
-
-    if (!confirmed) return;
-
-    deleteSavedProject();
-
-    const now = new Date().toISOString();
-
-    setRobotId(createRobotId());
-
-    setRobotName('Robot 01');
-
-    setRobotCreatedAt(now);
-
-    setNodes(createInitialNodes());
-
-    setEdges([]);
-
-    setActuatorHistory({});
-
-    setFtcConfigurationName(null);
-
-    setImportError('');
-
-    setSelectedNodeId(null);
-
-    setNewComponent(null);
-
-    setName('');
-
-    setConfigName('');
-
-    setSaveStatus('Novo projeto');
-  }
-
-  // =====================================================
-
-  // HUB
-
-  // =====================================================
-
-  function getHubName(hubId: unknown): string {
-    const hub = nodes.find((node) => node.id === hubId);
-
-    return hub ? String(hub.data.name ?? hub.id) : String(hubId ?? '');
-  }
-
-  // =====================================================
-
-  // REACT FLOW + INDICADORES DE PENDÊNCIAS
-
-  // =====================================================
-
-  const flowNodes: Node[] = nodes.map((node) => {
-    const isActuator = node.type === 'motor' || node.type === 'servo';
-
-    if (isActuator) {
-      const actuatorId =
-        typeof node.data.actuatorId === 'string' ? node.data.actuatorId : null;
-
-      const records = actuatorId
-        ? actuatorHistory[actuatorId]?.maintenance ?? []
-        : [];
-
-      const pendingIssues = records.filter(
-        (record) => record.type === 'problem' && record.status !== 'resolved'
-      ).length;
-
-      const pendingMaintenance = records.filter(
-        (record) => record.type !== 'problem' && record.status !== 'resolved'
-      ).length;
-
-      // Indicador visual calculado apenas a partir da telemetria atual.
-
-      // Nunca é gravado no projeto.
-
-      const nomeFTC = String(node.data.configName ?? '')
-        .trim()
-
-        .toLowerCase();
-
-      const transmitindo =
-        (node.type === 'motor' || node.type === 'servo') &&
-        liveStatus === 'connected' &&
-        nomeFTC.length > 0 &&
-        (node.type === 'motor' ? liveMotors : liveServos).some(
-          (item) => item.name.trim().toLowerCase() === nomeFTC
-        );
-
-      const semLeitura =
-        (node.type === 'motor' || node.type === 'servo') &&
-        liveStatus === 'connected' &&
-        !transmitindo;
-
-      return {
-        ...node,
-
-        // React Flow aplica a classe ao contêiner do nó.
-
-        className: [
-          node.className ?? '',
-
-          node.type === 'motor' || node.type === 'servo'
-            ? 'electrical-motor-node'
-            : '',
-
-          transmitindo ? 'electrical-live' : '',
-
-          semLeitura ? 'electrical-missing' : '',
-        ]
-
-          .filter(Boolean)
-
-          .join(' '),
-
-        data: {
-          ...node.data,
-
-          pendingIssues,
-
-          pendingMaintenance,
-
-          telemetryStatus: transmitindo
-            ? 'live'
-            : semLeitura
-            ? 'missing'
-            : 'offline',
-        },
-      };
-    }
-
-    const isHub = node.type === 'controlHub' || node.type === 'expansionHub';
-
-    if (!isHub) return node;
-
-    const hubId = node.id;
-
-    const occupiedMotors = nodes
-
-      .filter(
-        (component) =>
-          component.type === 'motor' && component.data.hubId === hubId
-      )
-
-      .map((component) => Number(component.data.port));
-
-    const occupiedServos = nodes
-
-      .filter(
-        (component) =>
-          component.type === 'servo' && component.data.hubId === hubId
-      )
-
-      .map((component) => Number(component.data.port));
-
-    return {
-      ...node,
-
-      data: {
-        ...node.data,
-
-        hubId,
-
-        occupiedMotors,
-
-        occupiedServos,
-
-        onAddComponent: (type: ComponentType, port: number) =>
-          openComponentEditor(hubId, type, port),
-      },
-    };
-  });
-
-  // =====================================================
-
-  // INTERFACE
-
-  // =====================================================
+      if (existing) {
+        setCreating(null);
+        setSelectedId(existing.id);
+      } else {
+        openCreator(hubId, type, port);
+      }
+    },
+    [project.nodes, openCreator]
+  );
+
+  const liveIndex = useMemo(() => buildLiveIndex(telemetry.motors, telemetry.servos), [telemetry.motors, telemetry.servos]);
+  const decorated = useMemo(
+    () =>
+      decorateNodes(project.nodes, {
+        connected,
+        index: liveIndex,
+        diagnostics: telemetry.diagnostics,
+        actuators: project.actuators,
+        onPortClick,
+        selectedId: view === 'map' && !creating ? selectedId : null,
+      }),
+    [project.nodes, connected, liveIndex, telemetry.diagnostics, project.actuators, onPortClick, view, creating, selectedId]
+  );
+  const flowEdges = useMemo(() => decorateEdges(project.edges, decorated.states), [project.edges, decorated.states]);
+
+  const actuatorNodes = project.nodes.filter(isActuatorNode);
+  const hubCount = project.nodes.filter(isHubNode).length;
+  const openIssues = Object.values(project.actuators).reduce((sum, history) => sum + pendingCounts(history).issues, 0);
+  const activeAlerts = connected && Object.values(telemetry.diagnostics).some((alert) => alert.active);
+  const battery = batteryLevel(connected ? telemetry.voltage : null, prefs.batteryWarning, prefs.batteryCritical);
+  const selectedNode = selectedId ? project.nodes.find((node) => node.id === selectedId) : undefined;
 
   useEffect(() => {
-    if (liveStatus !== 'connected') { setPingMs(null); return; }
-    let cancelled = false;
-    const measure = async () => {
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 2500);
-      const started = performance.now();
-      try {
-        const response = await fetch(`http://${hubIp}:${hubPort}/`, { cache: 'no-store', signal: controller.signal });
-        if (response.ok && !cancelled) setPingMs(Math.round(performance.now() - started));
-      } catch { if (!cancelled) setPingMs(null); }
-      finally { clearTimeout(timeout); }
-    };
-    void measure();
-    const interval = window.setInterval(() => void measure(), 5000);
-    return () => { cancelled = true; window.clearInterval(interval); };
-  }, [liveStatus, hubIp, hubPort]);
+    document.title = `${project.robot.name || 'Robô'} — IRONLab`;
+  }, [project.robot.name]);
 
-  function currentSnapshot() {
-    return {
-      schemaVersion: SCHEMA_VERSION,
-      robot: { id: robotId, name: robotName, createdAt: robotCreatedAt, updatedAt: new Date().toISOString() },
-      ftcConfigurationName, nodes, edges, actuators: actuatorHistory,
+  // Avisa antes de fechar a janela durante uma gravação.
+  const recording = sessions.active !== null;
+  useEffect(() => {
+    if (!recording) return;
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      // Navegadores antigos exigem returnValue para mostrar o aviso.
+      event.returnValue = '';
     };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [recording]);
+
+  // --------------------------------------------------------------- ações
+  const openComponent = useCallback(
+    (nodeId: string) => {
+      setView('map');
+      setCreating(null);
+      setSelectedId(nodeId);
+      setFocusRequest({ id: nodeId, seq: Date.now() });
+    },
+    [setView]
+  );
+
+  function connect() {
+    if (!telemetry.connect()) setConnectionOpen(true);
   }
-  function openSnapshot(snapshot: ReturnType<typeof currentSnapshot>) {
-    if (snapshot.schemaVersion !== SCHEMA_VERSION || !Array.isArray(snapshot.nodes) || !Array.isArray(snapshot.edges)) {
-      throw new Error('Projeto incompatível.');
+
+  function stopRecording() {
+    const result = sessions.finish();
+    if (!result) return;
+    toast(
+      result.kept
+        ? {
+            title: 'Sessão salva',
+            description: `${result.session.label}: ${result.session.samples.length} amostras.`,
+            tone: 'success',
+            action: { label: 'Ver', onClick: () => setView('sessions') },
+          }
+        : { title: 'Sessão descartada', description: 'Nenhuma amostra foi gravada.', tone: 'warning' }
+    );
+  }
+
+  function disconnect() {
+    stopRecording();
+    telemetry.disconnect();
+  }
+
+  function startRecording() {
+    if (!connected) {
+      toast({ title: 'Conecte ao robô ou ao simulador para gravar', tone: 'warning' });
+      return;
     }
-    setRobotId(snapshot.robot.id);
-    setRobotName(snapshot.robot.name);
-    setRobotCreatedAt(snapshot.robot.createdAt);
-    setFtcConfigurationName(snapshot.ftcConfigurationName);
-    setNodes(snapshot.nodes);
-    setEdges(snapshot.edges);
-    setActuatorHistory(snapshot.actuators);
-    setSelectedNodeId(null);
-    setSaveStatus('Projeto carregado');
+    const session = sessions.begin(project.robot, prefs.source);
+    if (session) toast({ title: 'Gravação iniciada', description: session.label });
+  }
+
+  function deleteSession(session: TestSession) {
+    sessions.remove(session.id);
+    toast({ title: 'Sessão excluída', description: session.label, action: { label: 'Desfazer', onClick: () => sessions.restore(session) } });
+  }
+
+  function createComponent(draft: ComponentDraft) {
+    if (!creating) return;
+    const id = project.addComponent(creating.hubId, creating.type, creating.port, draft);
+    if (!id) {
+      toast({ title: 'Esta porta já está ocupada', tone: 'warning' });
+      return;
+    }
+    const code = `${creating.type === 'motor' ? 'M' : 'S'}${creating.port}`;
+    setCreating(null);
+    setSelectedId(id);
+    toast({ title: `${draft.name.trim()} adicionado`, description: `${hubName(creating.hubId)}, porta ${code}.`, tone: 'success' });
+  }
+
+  function removeComponent(nodeId: string) {
+    const node = project.nodes.find((n) => n.id === nodeId);
+    if (!node) return;
+    project.removeComponent(nodeId);
+    setSelectedId(null);
+    toast({
+      title: `${String(node.data.name ?? 'Componente')} removido do mapa`,
+      description: 'O histórico de manutenção foi preservado.',
+      action: { label: 'Desfazer', onClick: () => project.undo() },
+    });
+  }
+
+  async function removeHub(hubId: string) {
+    const hub = project.nodes.find((n) => n.id === hubId);
+    if (!hub) return;
+    if (hub.type === 'controlHub') {
+      toast({ title: 'O Control Hub não pode ser removido', description: 'Ele é o centro do sistema elétrico do robô.', tone: 'warning' });
+      return;
+    }
+    const children = project.nodes.filter((n) => isActuatorNode(n) && n.data.hubId === hubId).length;
+    const name = String(hub.data.name ?? 'Expansion Hub');
+    const ok =
+      children === 0 ||
+      (await confirm({
+        title: `Remover ${name}?`,
+        description: `${children} ${children === 1 ? 'componente ligado a ele também sai' : 'componentes ligados a ele também saem'} do mapa. O histórico de manutenção é preservado e você pode desfazer.`,
+        confirmLabel: 'Remover',
+        tone: 'danger',
+      }));
+    if (!ok) return;
+    project.removeHub(hubId);
+    setSelectedId(null);
+    toast({ title: `${name} removido`, action: { label: 'Desfazer', onClick: () => project.undo() } });
+  }
+
+  function removeSelected() {
+    if (!selectedNode) return;
+    if (isActuatorNode(selectedNode)) removeComponent(selectedNode.id);
+    else if (isHubNode(selectedNode)) void removeHub(selectedNode.id);
+  }
+
+  function addHub() {
+    const id = project.addExpansionHub();
+    setView('map');
+    setCreating(null);
+    setSelectedId(id);
+    setFocusRequest({ id, seq: Date.now() });
+    toast({ title: 'Expansion Hub adicionado', description: 'Renomeie e confira o endereço na ficha do hub.', tone: 'success' });
+  }
+
+  function arrange() {
+    project.arrange();
+    setFitRequest((n) => n + 1);
+    toast({ title: 'Mapa organizado', action: { label: 'Desfazer', onClick: () => project.undo() } });
+  }
+
+  async function importFtcFile(file: File) {
+    try {
+      const configuration = parseFTCLog(await file.text());
+      const summary = project.importConfiguration(configuration);
+      setSelectedId(null);
+      setCreating(null);
+      setView('map');
+      setFitRequest((n) => n + 1);
+      toast({
+        title: `Configuração “${configuration.name}” importada`,
+        description: `${summary.hubs} ${summary.hubs === 1 ? 'hub' : 'hubs'}, ${summary.motors} motores e ${summary.servos} servos${
+          summary.reused ? `; ${summary.reused} históricos preservados` : ''
+        }.`,
+        tone: 'success',
+        action: { label: 'Desfazer', onClick: () => project.undo() },
+      });
+    } catch (error) {
+      toast({
+        title: 'Importação recusada',
+        description: error instanceof Error ? error.message : 'Arquivo inválido.',
+        tone: 'danger',
+      });
+    }
+  }
+
+  function addFromReading(kind: ComponentType, name: string, port: number) {
+    const free = orderedHubs(project.nodes).find(
+      (hub) =>
+        !project.nodes.some(
+          (n) => isActuatorNode(n) && n.data.hubId === hub.id && n.type === kind && Number(n.data.port) === port
+        )
+    );
+    const code = `${kind === 'motor' ? 'M' : 'S'}${port}`;
+    if (!free) {
+      toast({ title: `Nenhum hub com a porta ${code} livre`, description: 'Libere a porta ou ajuste o nome FTC de um componente existente.', tone: 'warning' });
+      return;
+    }
+    setView('map');
+    openCreator(free.id, kind, port, { name, configName: name });
+    setFocusRequest({ id: free.id, seq: Date.now() });
+  }
+
+  function save() {
+    if (project.saveNow()) toast({ title: 'Projeto salvo neste dispositivo', tone: 'success', durationMs: 2500 });
+    else toast({ title: 'Não foi possível salvar', description: project.saveState.error, tone: 'danger' });
+  }
+
+  function openSettings(focus: 'diagnostics' | null = null) {
+    setSettingsFocus(focus);
+    setSheet('settings');
+  }
+
+  const onNodeClick: NodeMouseHandler = useCallback((_event, node) => {
+    setCreating(null);
+    setSelectedId(node.id);
+  }, []);
+
+  const onPaneClick = useCallback(() => {
+    setSelectedId(null);
+    setCreating(null);
+  }, []);
+
+  useHotkeys({
+    palette: () => setPaletteOpen(true),
+    save,
+    undo: () => {
+      if (view === 'map' && !project.undo()) toast({ title: 'Nada para desfazer', durationMs: 1800 });
+    },
+    redo: () => {
+      if (view === 'map') project.redo();
+    },
+    remove: () => {
+      if (view === 'map') removeSelected();
+    },
+    fit: () => {
+      if (view === 'map') setFitRequest((n) => n + 1);
+    },
+    view: (index) => setView(VIEWS[index]),
+    help: () => setSheet('help'),
+    escape: () => {
+      if (connectionOpen) return;
+      if (creating) setCreating(null);
+      else if (selectedId) setSelectedId(null);
+    },
+  });
+
+  // ------------------------------------------------------------ comandos
+  const commands = useMemo<Command[]>(() => {
+    if (!paletteOpen) return [];
+    const list: Command[] = [
+      { id: 'go-map', group: 'Navegação', title: 'Ir para o mapa elétrico', hint: '1', icon: <Cable />, run: () => setView('map') },
+      { id: 'go-telemetry', group: 'Navegação', title: 'Ir para a telemetria', hint: '2', icon: <Activity />, run: () => setView('telemetry') },
+      { id: 'go-sessions', group: 'Navegação', title: 'Ir para as sessões de teste', hint: '3', icon: <FlaskConical />, run: () => setView('sessions') },
+      { id: 'go-maintenance', group: 'Navegação', title: 'Ir para a manutenção', hint: '4', icon: <Wrench />, run: () => setView('maintenance') },
+    ];
+    if (telemetry.enabled) {
+      list.push({ id: 'disconnect', group: 'Robô', title: 'Desconectar', icon: <Unplug />, run: disconnect });
+    } else {
+      list.push(
+        {
+          id: 'connect-hub',
+          group: 'Robô',
+          title: 'Conectar ao Control Hub',
+          keywords: 'wifi telemetria',
+          hint: `${prefs.hubIp}:${prefs.hubPort}`,
+          icon: <PlugZap />,
+          run: () => {
+            updatePrefs({ source: 'hub' });
+            setConnectionOpen(true);
+          },
+        },
+        {
+          id: 'connect-sim',
+          group: 'Robô',
+          title: 'Iniciar o simulador de telemetria',
+          keywords: 'demo treino teste',
+          icon: <FlaskConical />,
+          run: () => {
+            updatePrefs({ source: 'simulator' });
+            setConnectionOpen(true);
+          },
+        }
+      );
+    }
+    if (sessions.active) {
+      list.push({ id: 'rec-stop', group: 'Robô', title: 'Encerrar e salvar a gravação', icon: <CircleStop />, run: stopRecording });
+    } else if (connected) {
+      list.push({ id: 'rec-start', group: 'Robô', title: 'Iniciar gravação de sessão', icon: <Play />, run: startRecording });
+    }
+    list.push(
+      { id: 'add-hub', group: 'Mapa', title: 'Adicionar Expansion Hub', icon: <Plus />, run: addHub },
+      { id: 'import-ftc', group: 'Mapa', title: 'Importar configuração FTC', keywords: 'log robot controller xml', icon: <FileUp />, run: () => importRef.current?.click() },
+      { id: 'arrange', group: 'Mapa', title: 'Organizar o mapa automaticamente', icon: <LayoutGrid />, run: arrange },
+      {
+        id: 'fit',
+        group: 'Mapa',
+        title: 'Enquadrar o robô',
+        hint: 'F',
+        icon: <Maximize />,
+        run: () => {
+          setView('map');
+          setFitRequest((n) => n + 1);
+        },
+      },
+      { id: 'undo', group: 'Mapa', title: 'Desfazer', hint: 'Ctrl Z', icon: <Undo2 />, disabled: !project.canUndo, run: () => project.undo() },
+      { id: 'redo', group: 'Mapa', title: 'Refazer', hint: 'Ctrl Shift Z', icon: <Redo2 />, disabled: !project.canRedo, run: () => project.redo() },
+      { id: 'grid', group: 'Mapa', title: prefs.gridVisible ? 'Ocultar a grade' : 'Mostrar a grade', icon: <Grid3x3 />, run: () => updatePrefs({ gridVisible: !prefs.gridVisible }) },
+      { id: 'snap', group: 'Mapa', title: prefs.snapToGrid ? 'Desligar a grade magnética' : 'Ligar a grade magnética', icon: <Magnet />, run: () => updatePrefs({ snapToGrid: !prefs.snapToGrid }) },
+      { id: 'minimap', group: 'Mapa', title: prefs.minimap ? 'Ocultar o minimapa' : 'Mostrar o minimapa', icon: <MapIcon />, run: () => updatePrefs({ minimap: !prefs.minimap }) },
+      { id: 'save', group: 'Projeto', title: 'Salvar agora', hint: 'Ctrl S', icon: <Save />, run: save },
+      { id: 'projects', group: 'Projeto', title: 'Abrir projetos', icon: <FolderOpen />, run: () => setSheet('projects') },
+      {
+        id: 'new-robot',
+        group: 'Projeto',
+        title: 'Novo robô',
+        icon: <FilePlus2 />,
+        run: () => {
+          const created = project.newProject();
+          setSelectedId(null);
+          setCreating(null);
+          toast({ title: `${created.robot.name} criado`, description: 'O projeto anterior continua salvo em Projetos.', tone: 'success' });
+        },
+      },
+      { id: 'export', group: 'Projeto', title: 'Exportar o projeto (JSON)', icon: <Download />, run: project.exportProject }
+    );
+    for (const item of project.library) {
+      if (item.id === project.robot.id) continue;
+      list.push({
+        id: `open-${item.id}`,
+        group: 'Projetos',
+        title: `Abrir ${item.name}`,
+        icon: <FolderOpen />,
+        run: () => {
+          project.openProject(item.id);
+          setSelectedId(null);
+          setCreating(null);
+          toast({ title: `${item.name} aberto` });
+        },
+      });
+    }
+    for (const node of project.nodes) {
+      if (isActuatorNode(node)) {
+        const code = `${node.type === 'servo' ? 'S' : 'M'}${Number(node.data.port ?? 0)}`;
+        list.push({
+          id: `node-${node.id}`,
+          group: 'Componentes',
+          title: String(node.data.name ?? code),
+          keywords: `${String(node.data.configName ?? '')} ${node.type} ${code}`,
+          hint: `${code}, ${hubName(node.data.hubId)}`,
+          icon: node.type === 'servo' ? <RotateCw /> : <Cog />,
+          run: () => openComponent(node.id),
+        });
+      } else if (isHubNode(node)) {
+        list.push({
+          id: `node-${node.id}`,
+          group: 'Componentes',
+          title: String(node.data.name ?? node.id),
+          keywords: 'hub',
+          icon: <Cpu />,
+          run: () => openComponent(node.id),
+        });
+      }
+    }
+    list.push(
+      { id: 'settings', group: 'Aplicativo', title: 'Preferências', icon: <Settings />, run: () => openSettings() },
+      { id: 'rules', group: 'Aplicativo', title: 'Regras de diagnóstico', keywords: 'travamento alerta', icon: <Activity />, run: () => openSettings('diagnostics') },
+      {
+        id: 'theme',
+        group: 'Aplicativo',
+        title: prefs.theme === 'contrast' ? 'Usar o tema grafite' : 'Usar alto contraste',
+        icon: <SunMoon />,
+        run: () => updatePrefs({ theme: prefs.theme === 'contrast' ? 'dark' : 'contrast' }),
+      },
+      { id: 'help', group: 'Aplicativo', title: 'Ajuda e atalhos', hint: '?', icon: <CircleHelp />, run: () => setSheet('help') },
+      { id: 'account', group: 'Conta', title: 'Minha conta', icon: <User />, run: auth.openAccount }
+    );
+    if (auth.isStaff) list.push({ id: 'members', group: 'Conta', title: 'Integrantes e acessos', icon: <Users />, run: auth.openMembers });
+    list.push({ id: 'signout', group: 'Conta', title: 'Sair', icon: <LogOut />, run: auth.signOut });
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recalculado ao abrir a paleta
+  }, [paletteOpen]);
+
+  // ------------------------------------------------------------ inspetor
+  let inspector = null;
+  if (view === 'map' && creating) {
+    inspector = (
+      <ComponentCreator
+        key={`${creating.hubId}-${creating.type}-${creating.port}`}
+        type={creating.type}
+        port={creating.port}
+        hubName={hubName(creating.hubId)}
+        initial={creating.initial}
+        onCreate={createComponent}
+        onClose={() => setCreating(null)}
+      />
+    );
+  } else if (view === 'map' && selectedNode && isActuatorNode(selectedNode)) {
+    const live = resolveLive(selectedNode, connected, liveIndex);
+    const actuatorId = typeof selectedNode.data.actuatorId === 'string' ? selectedNode.data.actuatorId : '';
+    const kind = selectedNode.type === 'servo' ? 'servo' : 'motor';
+    inspector = (
+      <ActuatorInspector
+        key={selectedNode.id}
+        node={selectedNode}
+        hubName={hubName(selectedNode.data.hubId)}
+        history={project.actuators[actuatorId]}
+        live={live}
+        status={telemetry.status}
+        updatedAt={telemetry.updatedAt}
+        rpmHistory={live.motor ? telemetry.history[keyOf(live.motor.name)] ?? [] : []}
+        alert={live.motor ? telemetry.diagnostics[keyOf(live.motor.name)] : undefined}
+        availableNames={(kind === 'motor' ? telemetry.motors : telemetry.servos).map((item) => item.name)}
+        onUpdate={(patch) => {
+          project.updateComponent(selectedNode.id, patch);
+          toast({ title: 'Alterações salvas', tone: 'success', durationMs: 2500 });
+        }}
+        onRemove={() => removeComponent(selectedNode.id)}
+        onClose={() => setSelectedId(null)}
+        onConnect={() => setConnectionOpen(true)}
+        onAddRecord={(input) => {
+          project.addRecord(actuatorId, input, author);
+          toast({ title: input.type === 'problem' ? 'Ocorrência registrada' : 'Intervenção registrada', tone: 'success', durationMs: 2500 });
+        }}
+        onRecordStatus={(recordId, status) => project.setRecordStatus(actuatorId, recordId, status, author)}
+        onDeleteRecord={(recordId) => project.deleteRecord(actuatorId, recordId)}
+      />
+    );
+  } else if (view === 'map' && selectedNode && isHubNode(selectedNode)) {
+    inspector = (
+      <HubInspector
+        key={selectedNode.id}
+        hub={selectedNode}
+        components={actuatorNodes.filter((node) => node.data.hubId === selectedNode.id)}
+        states={decorated.states}
+        onRename={(name) => project.renameHub(selectedNode.id, name)}
+        onRemove={() => void removeHub(selectedNode.id)}
+        onClose={() => setSelectedId(null)}
+        onSelectComponent={(id) => {
+          setSelectedId(id);
+          setFocusRequest({ id, seq: Date.now() });
+        }}
+        onAddComponent={(type, port) => openCreator(selectedNode.id, type, port)}
+      />
+    );
   }
 
   return (
-    <div className="flow-app">
-      <header className="topbar iron-toolbar-v029">
-        <div className="iron-header-brand">
-          <img src="/branding/ironlab-logo.png" alt="IRONLab — MCI Lab" className="iron-header-logo" />
-          <span className="version">VERSÃO 0.30.0</span>
-        </div>
-        <div className="iron-toolbar-content">
-          <div className="iron-toolbar-upper">
-          <div className="toolbar-group toolbar-status" aria-label="Estado do robô">
-          <button
-            type="button"
-            className="add-hub-button"
-            onClick={() => setConnectionPanelOpen((open) => !open)}
-          >
-            <span
-              style={{
-                display: 'inline-block',
-
-                width: 9,
-
-                height: 9,
-
-                borderRadius: '50%',
-
-                marginRight: 8,
-
-                background:
-                  liveStatus === 'connected'
-                    ? '#22c55e'
-                    : liveStatus === 'connecting'
-                    ? '#eab308'
-                    : '#94a3b8',
-              }}
-            />
-            CONECTIVIDADE
-          </button>
-
-          <span
-            title="Tensão medida pelo sensor do Hub; não é porcentagem de carga"
-            style={{
-              fontWeight: 700,
-
-              fontSize: 13,
-
-              padding: '6px 10px',
-
-              borderRadius: 8,
-
-              background: '#14231d',
-
-              color:
-                liveStatus === 'connected' && batteryVoltage !== null
-                  ? '#86efac'
-                  : '#94a3b8',
-            }}
-          >
-            BATERIA:{' '}
-            {liveStatus === 'connected' && batteryVoltage !== null
-              ? `${batteryVoltage.toFixed(2)} V`
-              : '— V'}
-          </span>
-
-          <span className="save-indicator">● {saveStatus}</span>
-
-          </div>
-          </div>
-          <div className="iron-toolbar-lower">
-          <div className="toolbar-group toolbar-navigation" aria-label="Áreas de trabalho">
-          <button
-            type="button"
-            className="add-hub-button"
-            onClick={() => setSessionsOpen(true)}
-          >
-            SESSÕES DE TESTE
-            {activeSession
-              ? ` • GRAVANDO (${activeSession.samples.length})`
-              : ''}
-          </button>
-          <button
-            type="button"
-            className="add-hub-button"
-            onClick={() => setDiagnosticCenterOpen(true)}
-          >
-            CENTRAL DE DIAGNÓSTICOS
-            {liveStatus === 'connected' &&
-            Object.values(diagnostics).some((d) => d.active)
-              ? ' ⚠'
-              : ''}
-          </button>
-
-          </div>
-          <div className="toolbar-group toolbar-project" aria-label="Gerenciar projeto">
-          <label className="import-button">
-            IMPORTAR FTC
-            <input
-              type="file"
-              accept=".txt,.log"
-              hidden
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-
-                if (file) {
-                  importFTCLog(file);
-                }
-
-                event.target.value = '';
-              }}
-            />
-          </label>
-
-          <button className="add-hub-button" onClick={addExpansionHub}>
-            + HUB
-          </button>
-
-          <button className="new-robot-button" onClick={newRobot}>
-            NOVO ROBÔ
-          </button>
-
-          <input
-            className="robot-name-input"
-            aria-label="Nome do robô"
-            title="Nome do robô"
-            value={robotName}
-            onChange={(event) => setRobotName(event.target.value)}
-          />
-          </div>
-          </div>
-        </div>
-      </header>
-      <WorkspaceTools
-        robotName={robotName}
-        saveStatus={saveError || (projectRevision > savedRevision ? 'Alterações locais' : saveStatus)}
-        snapshot={currentSnapshot()}
-        onOpenProject={openSnapshot}
-        onRename={setRobotName}
-        snapToGrid={snapToGrid}
-        onSnapChange={(value) => {setSnapToGrid(value);localStorage.setItem('ironlab-snap', String(value));}}
-        gridVisible={gridVisible}
-        onGridChange={(value) => {setGridVisible(value);localStorage.setItem('ironlab-grid', String(value));}}
-        hubIp={hubIp} onHubIpChange={setHubIp}
-        hubPort={hubPort} onHubPortChange={setHubPort}
-        pingMs={pingMs} connected={liveStatus === 'connected'}
-        voltage={batteryVoltage}
-        warning={batteryWarning} critical={batteryCritical}
-        onThresholdsChange={(warning, critical) => {setBatteryWarning(warning);setBatteryCritical(critical);localStorage.setItem('ironlab-warning', String(warning));localStorage.setItem('ironlab-critical', String(critical));}}
-        onSave={() => {try {saveProject(currentSnapshot());setSavedRevision(projectRevision);setSaveStatus('Salvo localmente');setSaveError('');}catch(e){setSaveError(String(e));}}}
+    <div className="app">
+      <TopBar
+        robotName={project.robot.name}
+        saveState={project.saveState}
+        onOpenProjects={() => setSheet('projects')}
+        onOpenPalette={() => setPaletteOpen(true)}
+        telemetry={telemetry}
+        prefs={prefs}
+        onPrefs={updatePrefs}
+        onConnect={connect}
+        onDisconnect={disconnect}
+        battery={battery}
+        connectionOpen={connectionOpen}
+        setConnectionOpen={setConnectionOpen}
       />
-      {connectionPanelOpen && (
-        <section
-          aria-label="Conectividade do robô"
-          style={{
-            position: 'absolute',
+      <NavRail
+        view={view}
+        onView={setView}
+        onSheet={(next) => (next === 'settings' ? openSettings() : setSheet(next))}
+        telemetryAlert={activeAlerts}
+        recording={recording}
+        openIssues={openIssues}
+      />
+      <main className="workspace">
+        <div className={`workspace__map${inspector ? ' has-inspector' : ''}`}>
+          <MapView
+            nodes={decorated.nodes}
+            edges={flowEdges}
+            onNodesChange={project.onNodesChange}
+            onEdgesChange={project.onEdgesChange}
+            onNodeClick={onNodeClick}
+            onPaneClick={onPaneClick}
+            onNodeDragStart={project.beginMove}
+            snapToGrid={prefs.snapToGrid}
+            gridVisible={prefs.gridVisible}
+            minimap={prefs.minimap}
+            onToggle={(key) => updatePrefs({ [key]: !prefs[key] })}
+            onAddHub={addHub}
+            onImport={() => importRef.current?.click()}
+            onArrange={arrange}
+            canUndo={project.canUndo}
+            canRedo={project.canRedo}
+            onUndo={() => project.undo()}
+            onRedo={() => project.redo()}
+            focusRequest={focusRequest}
+            fitRequest={fitRequest}
+            projectKey={project.robot.id}
+            showOnboarding={actuatorNodes.length === 0}
+            ftcConfigurationName={project.ftcConfigurationName}
+            active={view === 'map'}
+          />
+          {inspector}
+        </div>
+        {view !== 'map' && (
+          <div className="workspace__view">
+            {view === 'telemetry' && (
+              <TelemetryView
+                telemetry={telemetry}
+                nodes={project.nodes}
+                source={prefs.source}
+                hubAddress={`${prefs.hubIp}:${prefs.hubPort}`}
+                batteryWarning={prefs.batteryWarning}
+                batteryCritical={prefs.batteryCritical}
+                diagnosticSettings={prefs.diagnostics}
+                now={now}
+                onConnect={() => setConnectionOpen(true)}
+                onDisconnect={disconnect}
+                onOpenComponent={openComponent}
+                onAddFromReading={addFromReading}
+                onEditRules={() => openSettings('diagnostics')}
+              />
+            )}
+            {view === 'sessions' && (
+              <SessionsView
+                sessions={sessions}
+                status={telemetry.status}
+                now={now}
+                onStart={startRecording}
+                onStop={stopRecording}
+                onDelete={deleteSession}
+                onConnect={() => setConnectionOpen(true)}
+              />
+            )}
+            {view === 'maintenance' && (
+              <MaintenanceView
+                nodes={project.nodes}
+                actuators={project.actuators}
+                hubName={hubName}
+                onOpenComponent={openComponent}
+                onStatus={(actuatorId, recordId, status) => project.setRecordStatus(actuatorId, recordId, status, author)}
+              />
+            )}
+          </div>
+        )}
+      </main>
+      <StatusBar
+        saveState={project.saveState}
+        ftcConfigurationName={project.ftcConfigurationName}
+        hubs={hubCount}
+        motors={actuatorNodes.filter((n) => n.type === 'motor').length}
+        servos={actuatorNodes.filter((n) => n.type === 'servo').length}
+        openIssues={openIssues}
+        status={telemetry.status}
+        updatedAt={telemetry.updatedAt}
+        recordingSince={sessions.active?.startedAt ?? null}
+        now={now}
+        onOpenMaintenance={() => setView('maintenance')}
+        onOpenSessions={() => setView('sessions')}
+      />
 
-            top: 75,
+      <input
+        ref={importRef}
+        type="file"
+        accept=".txt,.log,.xml"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void importFtcFile(file);
+        }}
+      />
 
-            right: 20,
-
-            zIndex: 1000,
-
-            width: 330,
-
-            maxWidth: 'calc(100vw - 40px)',
-
-            boxSizing: 'border-box',
-
-            padding: 20,
-
-            background: '#17231e',
-
-            color: '#f1f5f9',
-
-            border: '1px solid #33483b',
-
-            borderRadius: 12,
-
-            boxShadow: '0 12px 32px rgba(0,0,0,.35)',
+      {sheet === 'projects' && (
+        <ProjectsSheet
+          project={project}
+          onClose={() => {
+            setSheet(null);
+            setSelectedId(null);
+            setCreating(null);
           }}
-        >
-          <div
-            style={{
-              display: 'flex',
-
-              justifyContent: 'space-between',
-
-              alignItems: 'center',
-
-              marginBottom: 16,
-            }}
-          >
-            <strong>Conectividade do robô</strong>
-
-            <button
-              type="button"
-              aria-label="Fechar conectividade"
-              onClick={() => setConnectionPanelOpen(false)}
-              style={{
-                background: 'transparent',
-
-                border: 0,
-
-                color: 'inherit',
-
-                cursor: 'pointer',
-
-                fontSize: 20,
-              }}
-            >
-              ×
-            </button>
-          </div>
-
-          <label
-            htmlFor="hub-ip"
-            style={{ display: 'block', marginBottom: 6, fontSize: 12 }}
-          >
-            Endereço IP do Control Hub
-          </label>
-
-          <input
-            id="hub-ip"
-            value={hubIp}
-            disabled={connectionEnabled}
-            onChange={(event) => setHubIp(event.target.value)}
-            placeholder="192.168.43.1"
-            style={{
-              width: '100%',
-
-              boxSizing: 'border-box',
-
-              marginBottom: 14,
-
-              padding: 10,
-
-              borderRadius: 6,
-
-              border: '1px solid #475569',
-
-              background: '#0f1b16',
-
-              color: 'white',
-            }}
-          />
-
-          <label
-            htmlFor="hub-http-port"
-            style={{ display: 'block', marginBottom: 6, fontSize: 12 }}
-          >
-            Porta HTTP
-          </label>
-
-          <input
-            id="hub-http-port"
-            type="number"
-            min={1}
-            max={65535}
-            value={hubPort}
-            disabled={connectionEnabled}
-            onChange={(event) => setHubPort(event.target.value)}
-            placeholder="Porta exibida na Driver Station"
-            style={{
-              width: '100%',
-
-              boxSizing: 'border-box',
-
-              marginBottom: 14,
-
-              padding: 10,
-
-              borderRadius: 6,
-
-              border: '1px solid #475569',
-
-              background: '#0f1b16',
-
-              color: 'white',
-            }}
-          />
-
-          <div style={{ marginBottom: 14, fontSize: 13 }}>
-            <strong>Estado: </strong>
-
-            {liveStatus === 'connected'
-              ? 'Conectado'
-              : liveStatus === 'connecting'
-              ? 'Conectando...'
-              : liveStatus === 'reconnecting'
-              ? 'Reconectando automaticamente...'
-              : liveStatus === 'waiting'
-              ? 'Aguardando OpMode'
-              : liveStatus === 'stale'
-              ? 'Telemetria desatualizada'
-              : liveStatus === 'error'
-              ? 'Erro de conexão'
-              : 'Desconectado'}
-          </div>
-
-          {['error', 'reconnecting', 'waiting', 'stale'].includes(liveStatus) && (
-            <p
-              style={{
-                color: '#fca5a5',
-
-                fontSize: 12,
-
-                overflowWrap: 'anywhere',
-              }}
-            >
-              {liveError}
-            </p>
-          )}
-
-          <button
-            type="button"
-            onClick={connectionEnabled ? disconnectFromHub : connectToHub}
-            style={{
-              width: '100%',
-
-              padding: 11,
-
-              border: 0,
-
-              borderRadius: 7,
-
-              cursor: 'pointer',
-
-              fontWeight: 700,
-
-              background: connectionEnabled ? '#7f1d1d' : '#22c55e',
-
-              color: connectionEnabled ? '#fff' : '#052e16',
-            }}
-          >
-            {connectionEnabled ? 'DESCONECTAR' : 'CONECTAR'}
-          </button>
-
-          {liveStatus === 'connected' && (
-            <p
-              style={{
-                marginTop: 12,
-
-                marginBottom: 0,
-
-                fontSize: 12,
-
-                color: '#94a3b8',
-              }}
-            >
-              {liveMotors.length} motor(es) e {liveServos.length} servo(s)
-              recebendo telemetria
-            </p>
-          )}
-        </section>
+        />
       )}
-
-      <div className="flow-workspace">
-        {/* Indicadores de telemetria sobre motores e servos. */}
-
-        <style>{`
-
-          .react-flow__node.electrical-motor-node {
-
-            overflow: visible;
-
-          }
-
-          .react-flow__node.electrical-motor-node::after {
-
-            content: 'SEM CONEXÃO';
-
-            position: absolute;
-
-            top: 7px;
-
-            left: auto;
-            right: 10px;
-
-            transform: none;
-
-            z-index: 10;
-
-            pointer-events: none;
-
-            white-space: nowrap;
-
-            border-radius: 999px;
-
-            padding: 2px 6px;
-
-            font: 700 8px/1.3 system-ui, sans-serif;
-
-            letter-spacing: .04em;
-
-            color: #b3c5b8;
-
-            background: #263b30;
-
-            box-shadow: 0 2px 8px rgba(0,0,0,.2);
-
-          }
-
-          .react-flow__node.electrical-motor-node.electrical-live::after {
-
-            content: '● AO VIVO';
-
-            color: #052e16;
-
-            background: #4ade80;
-
-          }
-
-          .react-flow__node.electrical-motor-node.electrical-missing::after {
-
-            content: '● SEM LEITURA';
-
-            color: #450a0a;
-
-            background: #fca5a5;
-
-          }
-
-        `}</style>
-
-        {sessionsOpen && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Sessões de teste"
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 10000,
-              background: 'rgba(0,0,0,.76)',
-              display: 'grid',
-              placeItems: 'center',
-              padding: 18,
-            }}
-          >
-            <div
-              style={{
-                background: '#102019',
-                color: '#e2e8f0',
-                border: '1px solid #416552',
-                borderRadius: 14,
-                width: 'min(1050px, 96vw)',
-                maxHeight: '88vh',
-                overflowY: 'auto',
-                padding: 22,
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <h2 style={{ margin: 0 }}>Sessões de teste</h2>
-                  <small>Monitoramento e registro de sessões</small>
-                </div>
-                <button type="button" onClick={() => setSessionsOpen(false)}>
-                  FECHAR ×
-                </button>
-              </div>
-              <p style={{ color: '#a7c3b3' }}>
-                As sessões são guardadas neste navegador (até {MAX_SESSIONS}{' '}
-                testes e {MAX_SAMPLES} amostras por teste). Exporte CSV para
-                arquivar. Não são sincronizadas com o Control Hub.
-              </p>
-              {sessionStorageError && (
-                <p style={{ color: '#fbbf24' }}>{sessionStorageError}</p>
-              )}
-              <div
-                style={{
-                  padding: 14,
-                  border: '1px solid #345544',
-                  borderRadius: 10,
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: 12,
-                  alignItems: 'end',
-                }}
-              >
-                <label>
-                  Nome do teste
-                  <br />
-                  <input
-                    value={sessionLabel}
-                    disabled={Boolean(activeSession)}
-                    onChange={(e) => setSessionLabel(e.target.value)}
-                    maxLength={80}
-                    style={{ padding: 8, minWidth: 230 }}
-                  />
-                </label>
-                {!activeSession ? (
-                  <button
-                    type="button"
-                    disabled={liveStatus !== 'connected'}
-                    onClick={beginSession}
-                  >
-                    INICIAR COLETA
-                  </button>
-                ) : (
-                  <button type="button" onClick={finishSession}>
-                    ENCERRAR E SALVAR
-                  </button>
-                )}
-                <span>
-                  {activeSession
-                    ? `Gravando: ${activeSession.samples.length} amostras`
-                    : liveStatus === 'connected'
-                    ? 'Pronto para iniciar'
-                    : 'Conecte ao robô para iniciar'}
-                </span>
-              </div>
-              <h3>Testes registrados</h3>
-              {!sessions.length && (
-                <p>
-                  Nenhuma sessão concluída. Conecte ao robô e inicie uma coleta.
-                </p>
-              )}
-              <div style={{ display: 'grid', gap: 10 }}>
-                {sessions.map((session) => {
-                  const stats = sessionMetrics(session);
-                  return (
-                    <div
-                      key={session.id}
-                      style={{
-                        background: '#172c23',
-                        border: '1px solid #345544',
-                        borderRadius: 10,
-                        padding: 12,
-                      }}
-                    >
-                      <strong>{session.label}</strong>{' '}
-                      <small>— {session.robotName}</small>
-                      <p style={{ margin: '6px 0' }}>
-                        {new Date(session.startedAt).toLocaleString('pt-BR')} •{' '}
-                        {session.samples.length} amostras •{' '}
-                        {(((session.endedAt ?? session.startedAt) -
-                          session.startedAt) /
-                          1000) |
-                          0}
-                        s • {stats.alerts.length} motor(es) com alertas
-                      </p>
-                      <p style={{ margin: '6px 0' }}>
-                        Bateria média:{' '}
-                        {stats.voltageAvg === null
-                          ? '—'
-                          : `${stats.voltageAvg.toFixed(2)} V`}
-                      </p>
-                      {stats.motors.map((m) => (
-                        <div key={m.name} style={{ fontSize: 13 }}>
-                          {m.name}: RPM médio absoluto {m.avgRpm.toFixed(1)} •
-                          pico {m.peakRpm.toFixed(1)} • potência média absoluta{' '}
-                          {m.avgPower === null ? '—' : m.avgPower.toFixed(2)}
-                        </div>
-                      ))}
-                      {stats.alerts.length > 0 && (
-                        <p style={{ color: '#fbbf24' }}>
-                          Possíveis anomalias durante a sessão:{' '}
-                          {stats.alerts.join(', ')}
-                        </p>
-                      )}
-                      <div
-                        style={{
-                          display: 'flex',
-                          gap: 10,
-                          marginTop: 10,
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedSessionId((prev) =>
-                              prev === session.id ? null : session.id
-                            )
-                          }
-                        >
-                          {expandedSessionId === session.id
-                            ? 'OCULTAR GRÁFICOS'
-                            : 'VER GRÁFICOS'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => exportSessionCSV(session)}
-                        >
-                          EXPORTAR CSV
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                'Excluir esta sessão deste navegador?'
-                              )
-                            )
-                              setSessions((prev) =>
-                                prev.filter((s) => s.id !== session.id)
-                              );
-                          }}
-                        >
-                          EXCLUIR
-                        </button>
-                      </div>
-                      {expandedSessionId === session.id && (
-                        <div
-                          style={{ marginTop: 16, display: 'grid', gap: 16 }}
-                        >
-                          <div>
-                            <h4 style={{ color: '#e2f6e8', margin: '0 0 8px' }}>
-                              Tensão da bateria (V)
-                            </h4>
-                            <SessionGraph session={session} metric="voltage" />
-                          </div>
-                          <div>
-                            <h4 style={{ color: '#e2f6e8', margin: '0 0 8px' }}>
-                              Rotação dos motores (RPM)
-                            </h4>
-                            {stats.motors.length ? (
-                              <>
-                                <label
-                                  htmlFor={`graph-motor-${session.id}`}
-                                  style={{ display: 'block', marginBottom: 8 }}
-                                >
-                                  Motor analisado
-                                </label>
-                                <select
-                                  id={`graph-motor-${session.id}`}
-                                  value={
-                                    stats.motors.some(
-                                      (m) => m.name === graphMotor[session.id]
-                                    )
-                                      ? graphMotor[session.id]
-                                      : stats.motors[0].name
-                                  }
-                                  onChange={(e) =>
-                                    setGraphMotor((prev) => ({
-                                      ...prev,
-                                      [session.id]: e.target.value,
-                                    }))
-                                  }
-                                  style={{ padding: 8, marginBottom: 12 }}
-                                >
-                                  {stats.motors.map((m) => (
-                                    <option key={m.name} value={m.name}>
-                                      {m.name}
-                                    </option>
-                                  ))}
-                                </select>
-                                <SessionGraph
-                                  session={session}
-                                  metric="rpm"
-                                  motorName={
-                                    stats.motors.some(
-                                      (m) => m.name === graphMotor[session.id]
-                                    )
-                                      ? graphMotor[session.id]
-                                      : stats.motors[0].name
-                                  }
-                                />
-                              </>
-                            ) : (
-                              <p>Não há motores nesta sessão.</p>
-                            )}
-                          </div>
-                          <small style={{ color: '#a7c3b3' }}>
-                            Os gráficos mostram medições recebidas, não
-                            comprovam defeitos. Para comparar sessões, mantenha
-                            condições de carga e programação semelhantes.
-                          </small>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              {sessions.length >= 2 && (
-                <>
-                  <h3>Comparar sessões</h3>
-                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                    {[sessionCompareA, sessionCompareB].map((value, index) => (
-                      <select
-                        key={index}
-                        aria-label={`Sessão ${index + 1}`}
-                        value={value}
-                        onChange={(e) =>
-                          index === 0
-                            ? setSessionCompareA(e.target.value)
-                            : setSessionCompareB(e.target.value)
-                        }
-                        style={{ padding: 8, minWidth: 210 }}
-                      >
-                        <option value="">Selecionar sessão {index + 1}</option>
-                        {sessions.map((session) => (
-                          <option key={session.id} value={session.id}>
-                            {session.label} —{' '}
-                            {new Date(session.startedAt).toLocaleDateString(
-                              'pt-BR'
-                            )}
-                          </option>
-                        ))}
-                      </select>
-                    ))}
-                  </div>
-                  {(() => {
-                    const a = sessions.find((s) => s.id === sessionCompareA);
-                    const b = sessions.find((s) => s.id === sessionCompareB);
-                    if (!a || !b || a.id === b.id)
-                      return <p>Escolha duas sessões diferentes.</p>;
-                    const ma = sessionMetrics(a),
-                      mb = sessionMetrics(b);
-                    const names = [
-                      ...new Set([
-                        ...ma.motors.map((m) => m.name),
-                        ...mb.motors.map((m) => m.name),
-                      ]),
-                    ];
-                    return (
-                      <div
-                        style={{
-                          marginTop: 12,
-                          padding: 12,
-                          border: '1px solid #345544',
-                          borderRadius: 10,
-                        }}
-                      >
-                        <p>
-                          Bateria média: {ma.voltageAvg?.toFixed(2) ?? '—'} V ×{' '}
-                          {mb.voltageAvg?.toFixed(2) ?? '—'} V
-                        </p>
-                        {names.map((name) => {
-                          const am = ma.motors.find((m) => m.name === name);
-                          const bm = mb.motors.find((m) => m.name === name);
-                          return (
-                            <p key={name}>
-                              {name} — RPM médio absoluto:{' '}
-                              {am?.avgRpm.toFixed(1) ?? '—'} ×{' '}
-                              {bm?.avgRpm.toFixed(1) ?? '—'}; pico:{' '}
-                              {am?.peakRpm.toFixed(1) ?? '—'} ×{' '}
-                              {bm?.peakRpm.toFixed(1) ?? '—'}
-                            </p>
-                          );
-                        })}
-                        <small>
-                          Compare testes com mesma carga, programa e
-                          configuração. A média de RPM absoluto não mede
-                          eficiência nem confirma defeitos.
-                        </small>
-                      </div>
-                    );
-                  })()}
-                </>
-              )}
-            </div>
-          </div>
-        )}
-        {diagnosticCenterOpen && (
-          <DiagnosticsCenter
-            nodes={nodes}
-            liveMotors={liveMotors}
-            diagnostics={diagnostics}
-            connectionStatus={liveStatus}
-            onClose={() => setDiagnosticCenterOpen(false)}
-            onSelectMotor={(id) => setSelectedNodeId(id)}
-          />
-        )}
-
-        <ReactFlow
-          nodes={flowNodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onNodeClick={onNodeClick}
-          fitView
-          snapToGrid={snapToGrid}
-          snapGrid={[20, 20]}
-          minZoom={0.3}
-          maxZoom={2}
-        >
-          {gridVisible && <Background gap={20} size={1} />}
-
-          <Controls />
-        </ReactFlow>
-
-        {ftcConfigurationName && (
-          <div className="import-status success">
-            FTC: {ftcConfigurationName}
-          </div>
-        )}
-
-        {importError !== '' && (
-          <div className="import-status error">{importError}</div>
-        )}
-
-        {/* CADASTRO MANUAL */}
-
-        {newComponent !== null && (
-          <div className="editor-panel">
-            <div className="editor-header">
-              <div>
-                <span>NOVO COMPONENTE</span>
-
-                <h2>
-                  {newComponent.type === 'motor' ? 'Motor — M' : 'Servo — S'}
-
-                  {newComponent.port}
-                </h2>
-
-                <small>{getHubName(newComponent.hubId)}</small>
-              </div>
-
-              <button onClick={() => setNewComponent(null)}>×</button>
-            </div>
-
-            <label>Nome do componente</label>
-
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder={
-                newComponent.type === 'motor' ? 'Ex: Intake' : 'Ex: Garra'
-              }
-            />
-
-            <label>Nome na configuração FTC</label>
-
-            <input
-              value={configName}
-              onChange={(event) => setConfigName(event.target.value)}
-              placeholder={
-                newComponent.type === 'motor'
-                  ? 'Ex: intakeMotor'
-                  : 'Ex: clawServo'
-              }
-            />
-
-            <button className="editor-save" onClick={createComponent}>
-              {newComponent.type === 'motor'
-                ? 'Adicionar motor'
-                : 'Adicionar servo'}
-            </button>
-          </div>
-        )}
-
-        {/* FICHA DO ATUADOR */}
-
-        {selectedNodeId !== null &&
-          selectedNode &&
-          (selectedNode.type === 'motor' || selectedNode.type === 'servo') && (
-            <ActuatorPanel
-              key={selectedNode.id}
-              type={selectedNode.type === 'servo' ? 'servo' : 'motor'}
-              name={String(selectedNode.data.name ?? '')}
-              configName={String(selectedNode.data.configName ?? '')}
-              model={
-                typeof selectedNode.data.model === 'string'
-                  ? selectedNode.data.model
-                  : undefined
-              }
-              port={Number(selectedNode.data.port ?? 0)}
-              hubName={getHubName(selectedNode.data.hubId)}
-              source={
-                typeof selectedNode.data.source === 'string'
-                  ? selectedNode.data.source
-                  : undefined
-              }
-              actuatorId={
-                typeof selectedNode.data.actuatorId === 'string'
-                  ? selectedNode.data.actuatorId
-                  : undefined
-              }
-              history={
-                typeof selectedNode.data.actuatorId === 'string'
-                  ? actuatorHistory[selectedNode.data.actuatorId]
-                  : undefined
-              }
-              liveStatus={liveStatus}
-              liveError={liveError}
-              liveUpdatedAt={liveUpdatedAt}
-              liveMotors={liveMotors}
-              liveServos={liveServos}
-              liveHistory={liveHistory}
-              diagnostics={diagnostics}
-              diagnosticSettings={diagnosticSettings}
-              onDiagnosticSettingsChange={setDiagnosticSettings}
-              onSave={saveSelectedComponent}
-              onAddIssue={addIssue}
-              onUpdateIssue={updateIssue}
-              onDeleteIssue={deleteIssue}
-              onAddMaintenance={addMaintenance}
-              onUpdateMaintenance={updateMaintenance}
-              onDeleteMaintenance={deleteMaintenance}
-              onDelete={deleteComponent}
-              onClose={() => {
-                setSelectedNodeId(null);
-
-                setName('');
-
-                setConfigName('');
-              }}
-            />
-          )}
-      </div>
+      {sheet === 'settings' && (
+        <SettingsSheet prefs={prefs} onPrefs={updatePrefs} connected={telemetry.enabled} focus={settingsFocus} onClose={() => setSheet(null)} />
+      )}
+      {sheet === 'help' && <HelpSheet log={telemetry.log} onClearLog={telemetry.clearLog} onClose={() => setSheet(null)} />}
+      {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <ReactFlowProvider>
+      <Workspace />
+    </ReactFlowProvider>
+  );
+}

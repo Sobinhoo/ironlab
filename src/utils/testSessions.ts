@@ -1,3 +1,6 @@
+import { idbGet, idbSet, isIndexedDbAvailable } from '../lib/idb';
+import { readJSON, removeKey, writeJSON } from '../lib/storage';
+
 export type SessionSample = {
   time: number;
   voltage: number | null;
@@ -13,68 +16,168 @@ export type TestSession = {
   startedAt: number;
   endedAt: number | null;
   samples: SessionSample[];
+  /** Origem dos dados: robô real ou simulador. Ausente em sessões antigas. */
+  source?: 'hub' | 'simulator';
 };
 
+/** Chave antiga (localStorage), migrada automaticamente para o IndexedDB. */
 export const SESSION_KEY = 'ftc-electrical-lab-sessions-v021';
-export const MAX_SESSIONS = 12;
+const IDB_KEY = 'sessions-v1';
+export const MAX_SESSIONS = 50;
 export const MAX_SAMPLES = 1800; // 30 minutos, uma amostra por segundo
 
-export function loadSessions(): TestSession[] {
-  try {
-    const raw = window.localStorage.getItem(SESSION_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((s): s is TestSession =>
-      Boolean(s && typeof s === 'object' && typeof s.id === 'string' &&
-      typeof s.startedAt === 'number' && Array.isArray(s.samples))
-    ).slice(0, MAX_SESSIONS);
-  } catch { return []; }
+function isSession(value: unknown): value is TestSession {
+  if (!value || typeof value !== 'object') return false;
+  const s = value as Partial<TestSession>;
+  return typeof s.id === 'string' && typeof s.startedAt === 'number' && Array.isArray(s.samples);
 }
 
-export function sessionMetrics(session: TestSession) {
-  const motorStats = new Map<string, { name: string; rpmSum: number; rpmPeak: number; powerSum: number; powerCount: number; count: number }>();
-  const alertSet = new Set<string>();
-  let voltageSum = 0;
-  let voltageCount = 0;
-  for (const sample of session.samples) {
-    if (sample.voltage !== null) { voltageSum += sample.voltage; voltageCount++; }
-    for (const alert of sample.alerts) alertSet.add(alert);
-    for (const motor of sample.motors) {
-      const key = motor.name.trim().toLowerCase();
-      const current = motorStats.get(key) ?? { name: motor.name, rpmSum: 0, rpmPeak: 0, powerSum: 0, powerCount: 0, count: 0 };
-      current.rpmSum += Math.abs(motor.rpm);
-      current.rpmPeak = Math.max(current.rpmPeak, Math.abs(motor.rpm));
-      current.count++;
-      if (motor.power !== null) { current.powerSum += Math.abs(motor.power); current.powerCount++; }
-      motorStats.set(key, current);
-    }
+function sanitize(list: unknown): TestSession[] {
+  return Array.isArray(list) ? list.filter(isSession).slice(0, MAX_SESSIONS) : [];
+}
+
+/** Leitura síncrona do formato antigo. */
+export function loadLegacySessions(): TestSession[] {
+  return sanitize(readJSON<unknown>(SESSION_KEY, []));
+}
+
+export type SessionStore = {
+  load(): Promise<TestSession[]>;
+  save(sessions: TestSession[]): Promise<void>;
+  kind: 'indexeddb' | 'localstorage';
+};
+
+/**
+ * IndexedDB quando disponível (capacidade de centenas de MB); senão o
+ * localStorage, como nas versões anteriores. Sessões antigas são migradas.
+ */
+export function createSessionStore(): SessionStore {
+  if (!isIndexedDbAvailable()) {
+    return {
+      kind: 'localstorage',
+      load: async () => loadLegacySessions(),
+      save: async (sessions) => {
+        if (!writeJSON(SESSION_KEY, sessions)) {
+          throw new Error('Armazenamento do navegador cheio. Exporte os testes em CSV e exclua os antigos.');
+        }
+      },
+    };
   }
   return {
-    voltageAvg: voltageCount ? voltageSum / voltageCount : null,
-    alerts: [...alertSet],
-    motors: [...motorStats.values()].map(m => ({
-      name: m.name, avgRpm: m.rpmSum / m.count, peakRpm: m.rpmPeak,
-      avgPower: m.powerCount ? m.powerSum / m.powerCount : null,
-    })),
+    kind: 'indexeddb',
+    load: async () => {
+      const stored = await idbGet<unknown>(IDB_KEY);
+      if (stored !== undefined) return sanitize(stored);
+      const legacy = loadLegacySessions();
+      await idbSet(IDB_KEY, legacy);
+      if (legacy.length) removeKey(SESSION_KEY);
+      return legacy;
+    },
+    save: (sessions) => idbSet(IDB_KEY, sessions),
   };
 }
 
-export function exportSessionCSV(session: TestSession) {
+export type MotorSessionStats = {
+  name: string;
+  avgRpm: number;
+  peakRpm: number;
+  avgPower: number | null;
+  samples: number;
+};
+
+export function sessionMetrics(session: TestSession) {
+  const motorStats = new Map<
+    string,
+    { name: string; rpmSum: number; rpmPeak: number; powerSum: number; powerCount: number; count: number }
+  >();
+  const alertSet = new Set<string>();
+  let voltageSum = 0;
+  let voltageCount = 0;
+  let voltageMin: number | null = null;
+  for (const sample of session.samples) {
+    if (sample.voltage !== null) {
+      voltageSum += sample.voltage;
+      voltageCount++;
+      voltageMin = voltageMin === null ? sample.voltage : Math.min(voltageMin, sample.voltage);
+    }
+    for (const alert of sample.alerts) alertSet.add(alert);
+    for (const motor of sample.motors) {
+      const key = motor.name.trim().toLowerCase();
+      const current = motorStats.get(key) ?? {
+        name: motor.name,
+        rpmSum: 0,
+        rpmPeak: 0,
+        powerSum: 0,
+        powerCount: 0,
+        count: 0,
+      };
+      current.rpmSum += Math.abs(motor.rpm);
+      current.rpmPeak = Math.max(current.rpmPeak, Math.abs(motor.rpm));
+      current.count++;
+      if (motor.power !== null) {
+        current.powerSum += Math.abs(motor.power);
+        current.powerCount++;
+      }
+      motorStats.set(key, current);
+    }
+  }
+  const motors: MotorSessionStats[] = [...motorStats.values()].map((m) => ({
+    name: m.name,
+    avgRpm: m.rpmSum / m.count,
+    peakRpm: m.rpmPeak,
+    avgPower: m.powerCount ? m.powerSum / m.powerCount : null,
+    samples: m.count,
+  }));
+  // Os alertas são gravados com a chave normalizada; exibimos o nome original.
+  const displayName = (key: string) => motorStats.get(key)?.name ?? key;
+  return {
+    voltageAvg: voltageCount ? voltageSum / voltageCount : null,
+    voltageMin,
+    alerts: [...alertSet].map(displayName),
+    motors,
+    durationMs: (session.endedAt ?? session.samples.at(-1)?.time ?? session.startedAt) - session.startedAt,
+  };
+}
+
+export function buildSessionCSV(session: TestSession): string {
   const quote = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-  const rows: string[][] = [['data_hora', 'sessao', 'robo', 'motor', 'porta', 'rpm', 'ticks', 'potencia_comandada', 'tensao_bateria_v', 'alertas']];
+  const rows: string[][] = [
+    ['data_hora', 'sessao', 'robo', 'motor', 'porta', 'rpm', 'ticks', 'potencia_comandada', 'tensao_bateria_v', 'alertas'],
+  ];
   for (const sample of session.samples) {
     const base = [new Date(sample.time).toISOString(), session.label, session.robotName];
-    if (!sample.motors.length) rows.push([...base, '', '', '', '', '', sample.voltage?.toString() ?? '', sample.alerts.join(' | ')]);
-    for (const motor of sample.motors) rows.push([...base, motor.name, String(motor.port), String(motor.rpm), String(motor.ticks), motor.power?.toString() ?? '', sample.voltage?.toString() ?? '', sample.alerts.join(' | ')]);
+    const voltage = sample.voltage?.toString() ?? '';
+    const alerts = sample.alerts.join(' | ');
+    if (!sample.motors.length) rows.push([...base, '', '', '', '', '', voltage, alerts]);
+    for (const motor of sample.motors) {
+      rows.push([
+        ...base,
+        motor.name,
+        String(motor.port),
+        String(motor.rpm),
+        String(motor.ticks),
+        motor.power?.toString() ?? '',
+        voltage,
+        alerts,
+      ]);
+    }
   }
-  const csv = '\uFEFF' + rows.map(row => row.map(quote).join(';')).join('\r\n');
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `electrical-lab-${session.id}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  // BOM + ponto e vírgula: abre corretamente no Excel em português.
+  return '﻿' + rows.map((row) => row.map(quote).join(';')).join('\r\n');
+}
+
+export function downloadFile(content: BlobPart, fileName: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export function exportSessionCSV(session: TestSession): void {
+  const slug = session.label.replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'sessao';
+  downloadFile(buildSessionCSV(session), `ironlab-${slug}-${session.id}.csv`, 'text/csv;charset=utf-8');
+}

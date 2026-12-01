@@ -1,4 +1,4 @@
-/** Comunicação somente leitura com a ponte HTTP do FTC Electrical Lab. */
+/** Comunicação somente leitura com a ponte HTTP de telemetria do Control Hub. */
 export type LiveMotor = {
   name: string;
   port: number;
@@ -26,18 +26,12 @@ export type HubTelemetry = {
   status: 'running' | 'waiting';
 };
 
-/** Uma requisição HTTP. O agendamento de polling permanece no App.tsx. */
-export async function fetchHubTelemetry(
-  hubIp: string,
-  port: number,
-  signal: AbortSignal
-): Promise<HubTelemetry> {
-  const response = await fetch(`http://${hubIp.trim()}:${port}/`, {
-    cache: 'no-store',
-    signal,
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const data: unknown = await response.json();
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+/** Valida e normaliza o JSON da ponte. Exportada para testes. */
+export function parseHubPayload(data: unknown): HubTelemetry {
   if (!data || typeof data !== 'object') {
     throw new Error('Resposta JSON inválida do Control Hub.');
   }
@@ -45,57 +39,92 @@ export async function fetchHubTelemetry(
   if (payload.status !== 'running' && payload.status !== 'waiting') {
     throw new Error('Estado desconhecido no servidor de telemetria.');
   }
-  if (payload.status === 'running' && !Array.isArray(payload.motors)) {
+  if (payload.status === 'waiting') {
+    return { status: 'waiting', motors: [], servos: [], voltage: null, timestamp: null, profile: null };
+  }
+  if (!Array.isArray(payload.motors)) {
     throw new Error('Lista de motores ausente ou inválida.');
   }
-  if (payload.status === 'waiting') {
-    return {
-      status: 'waiting', motors: [], servos: [], voltage: null,
-      timestamp: null, profile: null,
+
+  const motors: LiveMotor[] = [];
+  for (const raw of payload.motors) {
+    if (!raw || typeof raw !== 'object') continue;
+    const m = raw as Record<string, unknown>;
+    if (
+      typeof m.name !== 'string' ||
+      !['port', 'ticks', 'ticksPerSecond', 'ticksPerRev', 'rpm'].every((key) => isFiniteNumber(m[key]))
+    ) {
+      continue;
+    }
+    const motor: LiveMotor = {
+      name: m.name,
+      port: m.port as number,
+      ticks: m.ticks as number,
+      ticksPerSecond: m.ticksPerSecond as number,
+      ticksPerRev: m.ticksPerRev as number,
+      rpm: m.rpm as number,
     };
+    if (isFiniteNumber(m.power)) motor.power = m.power;
+    motors.push(motor);
   }
-  const motors = (data as { motors: unknown[] }).motors.filter(
-    (motor): motor is LiveMotor => {
-      if (!motor || typeof motor !== 'object') return false;
-      const m = motor as Record<string, unknown>;
-      return (
-        typeof m.name === 'string' &&
-        ['port', 'ticks', 'ticksPerSecond', 'ticksPerRev', 'rpm'].every(
-          (key) => typeof m[key] === 'number' && Number.isFinite(m[key])
-        )
-      );
-    }
-  );
-  for (const motor of motors) {
-    if (typeof motor.power !== 'number' || !Number.isFinite(motor.power)) {
-      delete motor.power;
+
+  const servos: LiveServo[] = [];
+  if (Array.isArray(payload.servos)) {
+    for (const raw of payload.servos) {
+      if (!raw || typeof raw !== 'object') continue;
+      const s = raw as Record<string, unknown>;
+      if (typeof s.name !== 'string' || !isFiniteNumber(s.port)) continue;
+      if (s.type === 'standard' && isFiniteNumber(s.position)) {
+        servos.push({ name: s.name, port: s.port, type: 'standard', position: s.position });
+      } else if (s.type === 'continuous' && isFiniteNumber(s.power)) {
+        servos.push({ name: s.name, port: s.port, type: 'continuous', power: s.power });
+      }
     }
   }
-  const rawServos = (data as { servos?: unknown }).servos;
-  const servos: LiveServo[] = Array.isArray(rawServos)
-    ? rawServos.filter((item): item is LiveServo => {
-        if (!item || typeof item !== 'object') return false;
-        const s = item as Record<string, unknown>;
-        return (
-          typeof s.name === 'string' &&
-          typeof s.port === 'number' &&
-          (s.type === 'standard' || s.type === 'continuous') &&
-          (s.type === 'standard'
-            ? typeof s.position === 'number'
-            : typeof s.power === 'number')
-        );
-      })
-    : [];
-  const rawTimestamp = (data as { timestamp?: unknown }).timestamp;
-  const timestamp = typeof rawTimestamp === 'number' && Number.isFinite(rawTimestamp) && rawTimestamp > 0 ? rawTimestamp : null;
-  const monitor = (data as { monitor?: { profile?: unknown } }).monitor;
+
+  const timestamp = isFiniteNumber(payload.timestamp) && payload.timestamp > 0 ? payload.timestamp : null;
+  const monitor = payload.monitor as { profile?: unknown } | undefined;
   const profile = monitor?.profile === 'light' || monitor?.profile === 'lab' ? monitor.profile : null;
-  return {
-    status: 'running',
-    timestamp,
-    profile,
-    motors,
-    servos,
-    voltage: (data as { batteryVoltage?: unknown }).batteryVoltage,
-  };
+
+  return { status: 'running', timestamp, profile, motors, servos, voltage: payload.batteryVoltage };
+}
+
+/** Uma requisição HTTP. O agendamento (polling) fica em useTelemetry. */
+export async function fetchHubTelemetry(
+  hubIp: string,
+  port: number,
+  signal: AbortSignal
+): Promise<HubTelemetry> {
+  const address = `${hubIp.trim()}:${port}`;
+  let response: Response;
+  try {
+    response = await fetch(`http://${address}/`, { cache: 'no-store', signal });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    const httpsPage = typeof window !== 'undefined' && window.location.protocol === 'https:';
+    throw new Error(
+      httpsPage
+        ? 'O navegador bloqueia HTTP a partir de páginas HTTPS. Use o app desktop ou abra o IRONLab por http://localhost'
+        : `Sem resposta de ${address}. Confira o Wi-Fi do robô, o IP e a porta`
+    );
+  }
+  if (!response.ok) throw new Error(`O Control Hub respondeu HTTP ${response.status}`);
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error('O Control Hub respondeu, mas não enviou JSON válido');
+  }
+  return parseHubPayload(data);
+}
+
+/** Endereço IPv4 válido (o Control Hub usa 192.168.43.1 por padrão). */
+export function isValidIPv4(value: string): boolean {
+  const parts = value.trim().split('.');
+  return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
+}
+
+export function isValidPort(value: string): boolean {
+  const port = Number(value);
+  return Number.isInteger(port) && port >= 1 && port <= 65535;
 }

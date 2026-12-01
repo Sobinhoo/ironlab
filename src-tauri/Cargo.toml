@@ -1,6 +1,6 @@
 [package]
 name = "ironlab"
-version = "0.30.0"
+version = "0.31.0"
 description = "IRONLab Engineering Workspace"
 authors = ["MCI Lab"]
 edition = "2021"

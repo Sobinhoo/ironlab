@@ -1,16 +1,31 @@
 # Gestão de integrantes — IRONLab
 
+Abra pelo menu da conta (avatar no canto superior direito) → **Integrantes e acessos**. Disponível para proprietário e administradores, com conexão à internet.
+
 ## Publicação
 
-1. Revise e aplique as migrações SQL existentes ao banco Supabase.
-2. Publique a Edge Function com `supabase functions deploy delete-member` (JWT verification **enabled**).
-3. Configure os segredos `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` no ambiente da função. Nunca exponha a service role em variáveis `VITE_*` nem no desktop.
-4. No aplicativo, entre como owner/admin e abra **Gerenciar usuários e acessos**. A ação **Excluir** exige confirmação digitando o nome do integrante.
+1. Aplique ao banco, em ordem: `supabase/schema.sql` (projeto novo), `supabase/grants.sql` e `supabase/migrations/20261023_fix_profile_guard_auth_deletion.sql`.
+2. Publique as Edge Functions com verificação de JWT **habilitada**:
+   ```bash
+   supabase functions deploy invite-member
+   supabase functions deploy delete-member
+   ```
+3. Configure os segredos `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` no ambiente das funções. Nunca exponha a service role em variáveis `VITE_*` nem no app desktop.
+4. Em **Authentication → URL Configuration**, cadastre o endereço onde o IRONLab web roda (por exemplo `http://localhost:5173`). Os links de convite e de recuperação voltam para ele.
+
+## Ações
+
+| Ação | Quem pode | Observações |
+| --- | --- | --- |
+| Convidar | Proprietário e administradores | Só o proprietário convida administradores. O convidado define a senha pela tela do próprio IRONLab. |
+| Alterar função | Proprietário e administradores | Ninguém altera o proprietário nem a própria função. |
+| Suspender / reativar | Proprietário e administradores | Bloqueia o acesso sem apagar dados. Prefira esta opção. |
+| Excluir | Proprietário; administradores só excluem não administradores | Permanente. Exige digitar o nome do integrante para confirmar. |
 
 ## Garantias e limitações
 
-- A Edge Function valida o JWT com Auth, consulta o perfil ativo do solicitante e rejeita autoexclusão e exclusão do proprietário.
-- A exclusão é permanente e pode afetar registros vinculados por CASCADE. Faça backup e teste em ambiente de homologação.
-- O banco continua sendo a autoridade: a função pressupõe que as FKs e a migração `profile_guard` permitem a exclusão em cascata.
-- A função não implementa auditoria durável da exclusão. Para isso, crie um registro independente de `auth.users` e com política apropriada.
-- Convites continuam usando a função existente `invite-member`; suspensão e alteração de papéis usam as políticas existentes de `profiles`.
+- A autorização real está no banco (RLS e o trigger `profile_guard`) e nas Edge Functions; a interface apenas evita ações inválidas.
+- `delete-member` valida o JWT, consulta o perfil ativo de quem chama, recusa autoexclusão e exclusão do proprietário, e só permite ao proprietário excluir administradores.
+- A exclusão remove o usuário de `auth.users`; o perfil sai por CASCADE. Um registro `profile.delete` com o estado anterior fica em `audit_logs`.
+- Faça backup e teste em homologação antes de excluir contas reais.
+- Registros de manutenção ficam nos dispositivos da equipe com o nome do autor; a exclusão da conta não os apaga.

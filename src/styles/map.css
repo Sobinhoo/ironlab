@@ -1,0 +1,525 @@
+/* ------------------------------------------------------------ canvas */
+.map {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.map .react-flow {
+  --xy-background-color-default: var(--c-canvas);
+  --xy-background-pattern-dots-color-default: var(--c-grid-dot);
+  --xy-edge-stroke-default: var(--c-cable);
+  --xy-edge-stroke-width-default: 2;
+  --xy-edge-stroke-selected-default: var(--c-accent-text);
+  --xy-node-border-radius-default: var(--radius-md);
+  --xy-controls-button-background-color-default: var(--c-panel);
+  --xy-controls-button-background-color-hover-default: var(--c-hover);
+  --xy-controls-button-color-default: var(--c-text-2);
+  --xy-controls-button-color-hover-default: var(--c-text);
+  --xy-controls-button-border-color-default: var(--c-line);
+  --xy-controls-box-shadow-default: none;
+  --xy-minimap-background-color-default: var(--c-panel);
+  --xy-minimap-mask-background-color-default: rgba(10, 12, 14, 0.7);
+  --xy-minimap-node-background-color-default: var(--c-cable);
+  --xy-attribution-background-color-default: transparent;
+  background: var(--c-canvas);
+}
+
+/* Pausa animações quando outra área cobre o mapa. */
+.map--inactive .react-flow__edge.animated path {
+  animation-play-state: paused;
+}
+
+.react-flow__node {
+  font-family: var(--font-sans);
+}
+
+.react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-node);
+}
+
+.react-flow__controls-button {
+  width: 30px;
+  height: 30px;
+}
+
+.react-flow__controls-button svg {
+  fill: currentColor;
+}
+
+.react-flow__minimap {
+  overflow: hidden;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--radius-md);
+}
+
+.react-flow__attribution {
+  opacity: 0.35;
+  font-size: 9px;
+}
+
+.react-flow__attribution a {
+  color: var(--c-text-3);
+}
+
+/* ------------------------------------------------------------ cabos */
+.react-flow__edge.cable .react-flow__edge-path {
+  stroke: var(--c-cable);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: stroke 200ms var(--ease);
+}
+
+.react-flow__edge.cable--live .react-flow__edge-path {
+  stroke: var(--c-cable-live);
+  stroke-width: 2.25;
+  stroke-dasharray: 7 5;
+  animation: cable-flow 0.9s linear infinite;
+  filter: drop-shadow(0 0 3px rgba(56, 207, 134, 0.45));
+}
+
+.react-flow__edge.cable--missing .react-flow__edge-path {
+  stroke: var(--c-cable-missing);
+  stroke-dasharray: 2 6;
+  opacity: 0.75;
+}
+
+@keyframes cable-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+/* ------------------------------------------------------------- hubs */
+.hub {
+  position: relative;
+  width: 520px;
+  user-select: none;
+  border-radius: 14px;
+  transition: box-shadow 160ms var(--ease);
+}
+
+.hub.is-selected {
+  box-shadow: 0 0 0 2px var(--c-canvas), 0 0 0 4px var(--c-accent);
+}
+
+.hub__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 18px 32px rgba(0, 0, 0, 0.55));
+}
+
+.hub__label {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hub__label strong {
+  color: var(--c-text);
+  font-size: 15px;
+  font-weight: 680;
+  font-stretch: var(--stretch-wide);
+}
+
+.hub__label span {
+  color: var(--c-text-3);
+  font-size: var(--text-xs);
+}
+
+.hub-port {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+}
+
+.hub-port__button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  background: rgba(10, 12, 14, 0.82);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), 0 3px 10px rgba(0, 0, 0, 0.55);
+  opacity: 0.88;
+  transition: transform 140ms var(--ease), background 140ms var(--ease), opacity 140ms var(--ease);
+}
+
+.hub-port__button svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+
+.hub-port__button:hover,
+.hub-port__button:focus-visible {
+  opacity: 1;
+  transform: scale(1.2);
+  background: var(--c-accent);
+  border-color: #fff;
+  color: var(--c-on-accent);
+}
+
+.hub-port--occupied .hub-port__button,
+.hub-port--offline .hub-port__button {
+  border-color: var(--c-accent);
+  background: #0c1a13;
+  color: var(--c-accent-text);
+  opacity: 1;
+}
+
+.hub-port--live .hub-port__button {
+  border-color: var(--c-ok);
+  background: var(--c-ok);
+  color: var(--c-on-accent);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), 0 0 12px rgba(56, 207, 134, 0.65);
+  opacity: 1;
+}
+
+.hub-port--missing .hub-port__button,
+.hub-port--duplicate .hub-port__button {
+  border-color: var(--c-danger);
+  background: #2a0f11;
+  color: var(--c-danger);
+  opacity: 1;
+}
+
+.hub-port--unnamed .hub-port__button {
+  border-color: var(--c-warn);
+  background: #2a1c07;
+  color: var(--c-warn);
+  opacity: 1;
+}
+
+.hub-port__handle.react-flow__handle {
+  width: 8px;
+  height: 8px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* -------------------------------------------------- cartões de atuadores */
+.node-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  width: 228px;
+  min-height: 84px;
+  padding: 11px 12px 10px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--c-panel);
+  color: var(--c-text);
+  box-shadow: var(--shadow-node);
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+
+.node-card:hover {
+  border-color: #4a545e;
+}
+
+.node-card.is-selected {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft), var(--shadow-node);
+}
+
+.node-card.is-live {
+  border-color: rgba(56, 207, 134, 0.45);
+}
+
+.node-card.is-missing,
+.node-card.is-duplicate {
+  border-color: rgba(242, 89, 94, 0.55);
+}
+
+.node-card.is-alert {
+  border-color: var(--c-warn);
+  box-shadow: 0 0 0 3px var(--c-warn-soft), var(--shadow-node);
+}
+
+.node-card__handle.react-flow__handle {
+  width: 9px;
+  height: 9px;
+  min-width: 0;
+  min-height: 0;
+  border: 2px solid var(--c-canvas);
+  background: var(--c-cable);
+}
+
+.node-card.is-live .node-card__handle.react-flow__handle {
+  background: var(--c-ok);
+}
+
+.node-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.node-card__glyph {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--c-raised);
+  color: var(--c-text-2);
+}
+
+.node-card__glyph svg {
+  width: 16px;
+  height: 16px;
+}
+
+.node-card.is-live .node-card__glyph {
+  background: var(--c-ok-soft);
+  color: var(--c-ok);
+}
+
+.node-card__title {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.node-card__title strong,
+.node-card__title small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-card__title strong {
+  font-size: var(--text-md);
+  font-weight: 640;
+  line-height: 1.3;
+}
+
+.node-card__title small {
+  color: var(--c-text-3);
+  font-size: var(--text-xs);
+}
+
+.node-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.node-card__live {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.node-card__live .power-bar,
+.node-card__live .level-bar {
+  flex: 1;
+}
+
+.node-card__value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 64px;
+  font-size: var(--text-lg);
+  font-weight: 660;
+  font-stretch: var(--stretch-xwide);
+  font-variant-numeric: tabular-nums;
+}
+
+.node-card__value small {
+  color: var(--c-text-3);
+  font-size: var(--text-2xs);
+  font-weight: 560;
+  font-stretch: 100%;
+}
+
+.node-card__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--c-text-3);
+  font-size: var(--text-xs);
+}
+
+.node-card__state svg {
+  width: 13px;
+  height: 13px;
+}
+
+.node-card__state--missing,
+.node-card__state--duplicate {
+  color: var(--c-danger);
+}
+
+.node-card__state--unnamed {
+  color: var(--c-warn);
+}
+
+.node-card__state--alert {
+  color: var(--c-warn);
+  font-weight: 620;
+}
+
+.node-card__badges {
+  display: inline-flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.node-card__badges .pill {
+  height: 20px;
+  padding: 0 6px;
+}
+
+/* --------------------------------------------------- ferramentas do mapa */
+.map-toolbar {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 24px);
+  padding: 4px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--radius-md);
+  background: rgba(19, 23, 26, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-node);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.map-toolbar .btn {
+  border-color: transparent;
+  background: transparent;
+}
+
+.map-toolbar .btn:hover:not(:disabled) {
+  background: var(--c-hover);
+  border-color: transparent;
+}
+
+.map-toolbar__divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--c-line-strong);
+}
+
+.map-onboarding {
+  position: absolute;
+  right: var(--space-3);
+  top: 60px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: min(420px, calc(100% - 32px));
+  padding: var(--space-4);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--c-panel);
+  box-shadow: var(--shadow-float);
+}
+
+.has-inspector .map-onboarding {
+  display: none;
+}
+
+.map-onboarding strong {
+  font-size: var(--text-md);
+  font-stretch: var(--stretch-wide);
+}
+
+.map-onboarding p {
+  color: var(--c-text-2);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.map-onboarding__plus {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--c-text);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: -3px;
+}
+
+.map-config {
+  position: absolute;
+  right: var(--space-3);
+  top: var(--space-3);
+  z-index: 10;
+  padding: 6px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-pill);
+  background: rgba(19, 23, 26, 0.9);
+  color: var(--c-text-3);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+.map-config strong {
+  color: var(--c-text-2);
+  font-weight: 600;
+}
+
+.has-inspector .map-config {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .map-toolbar .btn {
+    font-size: 0;
+    gap: 0;
+    width: 32px;
+    padding: 0;
+  }
+
+  .map-config {
+    display: none;
+  }
+}

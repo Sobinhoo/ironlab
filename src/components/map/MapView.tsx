@@ -1,0 +1,237 @@
+import { useEffect, useRef } from 'react';
+import {
+  Background,
+  BackgroundVariant,
+  Controls,
+  MiniMap,
+  ReactFlow,
+  useReactFlow,
+  type Edge,
+  type Node,
+  type NodeMouseHandler,
+  type OnEdgesChange,
+  type OnNodesChange,
+} from '@xyflow/react';
+import {
+  FileUp,
+  Grid3x3,
+  LayoutGrid,
+  Magnet,
+  Map as MapIcon,
+  Maximize,
+  Plus,
+  Redo2,
+  Undo2,
+} from 'lucide-react';
+import { ControlHubNode, ExpansionHubNode } from './HubNode';
+import { MotorNode, ServoNode } from './ActuatorNode';
+
+// Referências estáveis: o React Flow reaplica props novas a cada render, o que
+// sobrescreveria um fitView pendente (a telemetria re-renderiza 4 vezes por segundo).
+const FIT_VIEW_OPTIONS = { padding: 0.16, maxZoom: 1 };
+const SNAP_GRID: [number, number] = [20, 20];
+const PRO_OPTIONS = { hideAttribution: false };
+
+const nodeTypes = {
+  controlHub: ControlHubNode,
+  expansionHub: ExpansionHubNode,
+  motor: MotorNode,
+  servo: ServoNode,
+};
+
+type Props = {
+  nodes: Node[];
+  edges: Edge[];
+  onNodesChange: OnNodesChange;
+  onEdgesChange: OnEdgesChange;
+  onNodeClick: NodeMouseHandler;
+  onPaneClick: () => void;
+  onNodeDragStart: () => void;
+  snapToGrid: boolean;
+  gridVisible: boolean;
+  minimap: boolean;
+  onToggle: (key: 'snapToGrid' | 'gridVisible' | 'minimap') => void;
+  onAddHub: () => void;
+  onImport: () => void;
+  onArrange: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  focusRequest: { id: string; seq: number } | null;
+  fitRequest: number;
+  /** Identidade do projeto aberto: ao mudar, o mapa é reenquadrado. */
+  projectKey: string;
+  showOnboarding: boolean;
+  ftcConfigurationName: string | null;
+  active: boolean;
+};
+
+/** Pedidos externos (paleta, telemetria, manutenção) para enquadrar um nó. */
+function ViewportController({ focusRequest, fitRequest, projectKey }: Pick<Props, 'focusRequest' | 'fitRequest' | 'projectKey'>) {
+  const flow = useReactFlow();
+  const lastProject = useRef(projectKey);
+  useEffect(() => {
+    if (lastProject.current === projectKey) return;
+    lastProject.current = projectKey;
+    const timer = window.setTimeout(() => {
+      void flow.fitView({ ...FIT_VIEW_OPTIONS, duration: 300 });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [projectKey, flow]);
+  useEffect(() => {
+    if (!focusRequest) return;
+    const timer = window.setTimeout(() => {
+      void flow.fitView({ nodes: [{ id: focusRequest.id }], duration: 450, maxZoom: 1.25, padding: 0.6 });
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [focusRequest, flow]);
+  useEffect(() => {
+    if (!fitRequest) return;
+    const timer = window.setTimeout(() => {
+      void flow.fitView({ ...FIT_VIEW_OPTIONS, duration: 450 });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [fitRequest, flow]);
+  return null;
+}
+
+export default function MapView(props: Props) {
+  const {
+    nodes,
+    edges,
+    snapToGrid,
+    gridVisible,
+    minimap,
+    onToggle,
+    canUndo,
+    canRedo,
+    showOnboarding,
+    ftcConfigurationName,
+    active,
+  } = props;
+
+  return (
+    <div className={`map${active ? '' : ' map--inactive'}`} inert={!active}>
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        onNodesChange={props.onNodesChange}
+        onEdgesChange={props.onEdgesChange}
+        onNodeClick={props.onNodeClick}
+        onPaneClick={props.onPaneClick}
+        onNodeDragStart={props.onNodeDragStart}
+        deleteKeyCode={null}
+        nodesConnectable={false}
+        edgesFocusable={false}
+        fitView
+        fitViewOptions={FIT_VIEW_OPTIONS}
+        snapToGrid={snapToGrid}
+        snapGrid={SNAP_GRID}
+        minZoom={0.2}
+        maxZoom={2}
+        proOptions={PRO_OPTIONS}
+      >
+        {gridVisible && <Background variant={BackgroundVariant.Dots} gap={20} size={1.3} />}
+        <Controls position="bottom-left" showInteractive={false} />
+        {minimap && (
+          <MiniMap
+            position="bottom-right"
+            pannable
+            zoomable
+            ariaLabel="Minimapa do robô"
+            nodeBorderRadius={4}
+            nodeColor={(node) => (node.type === 'motor' || node.type === 'servo' ? '#38cf86' : '#3b444d')}
+          />
+        )}
+        <ViewportController focusRequest={props.focusRequest} fitRequest={props.fitRequest} projectKey={props.projectKey} />
+      </ReactFlow>
+
+      <div className="map-toolbar" role="toolbar" aria-label="Ferramentas do mapa">
+        <button type="button" className="btn btn--sm" onClick={props.onAddHub}>
+          <Plus /> Expansion Hub
+        </button>
+        <button type="button" className="btn btn--sm" onClick={props.onImport}>
+          <FileUp /> Importar configuração
+        </button>
+        <span className="map-toolbar__divider" />
+        <button type="button" className="icon-btn" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled={!canUndo} onClick={props.onUndo}>
+          <Undo2 />
+        </button>
+        <button type="button" className="icon-btn" aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)" disabled={!canRedo} onClick={props.onRedo}>
+          <Redo2 />
+        </button>
+        <span className="map-toolbar__divider" />
+        <button type="button" className="icon-btn" aria-label="Organizar automaticamente" title="Organizar automaticamente" onClick={props.onArrange}>
+          <LayoutGrid />
+        </button>
+        <FitButton />
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Mostrar grade"
+          title="Mostrar grade"
+          aria-pressed={gridVisible}
+          onClick={() => onToggle('gridVisible')}
+        >
+          <Grid3x3 />
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Grade magnética"
+          title="Grade magnética (encaixe de 20 px)"
+          aria-pressed={snapToGrid}
+          onClick={() => onToggle('snapToGrid')}
+        >
+          <Magnet />
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Minimapa"
+          title="Minimapa"
+          aria-pressed={minimap}
+          onClick={() => onToggle('minimap')}
+        >
+          <MapIcon />
+        </button>
+      </div>
+
+      {showOnboarding && (
+        <div className="map-onboarding">
+          <strong>Monte o mapa do robô</strong>
+          <p>
+            Clique em <span className="map-onboarding__plus">+</span> numa porta do Control Hub para cadastrar um motor ou
+            servo, ou importe a configuração salva no Robot Controller.
+          </p>
+          <button type="button" className="btn btn--sm btn--primary" onClick={props.onImport}>
+            <FileUp /> Importar configuração
+          </button>
+        </div>
+      )}
+
+      {ftcConfigurationName && (
+        <div className="map-config" title="Configuração FTC importada">
+          Configuração FTC: <strong>{ftcConfigurationName}</strong>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FitButton() {
+  const flow = useReactFlow();
+  return (
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label="Enquadrar o robô"
+      title="Enquadrar o robô (F)"
+      onClick={() => void flow.fitView({ ...FIT_VIEW_OPTIONS, duration: 400 })}
+    >
+      <Maximize />
+    </button>
+  );
+}

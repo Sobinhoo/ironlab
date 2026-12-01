@@ -1,23 +1,19 @@
-import type {
-  Node,
-  Edge,
-} from '@xyflow/react';
+import type { Edge, Node } from '@xyflow/react';
+import { createId } from '../lib/ids';
+import { readJSON, removeKey, writeJSON } from '../lib/storage';
 
-export const STORAGE_KEY =
-  'ftc-electrical-lab-project';
+/** Projeto ativo. A chave antiga foi mantida para preservar dados existentes. */
+export const STORAGE_KEY = 'ftc-electrical-lab-project';
+/** Biblioteca local de projetos (todos os robôs deste dispositivo). */
+export const LIBRARY_KEY = 'ironlab-project-library-v1';
 
 export const SCHEMA_VERSION = 1;
 
-export type MaintenanceType =
-  | 'problem'
-  | 'maintenance'
-  | 'inspection'
-  | 'replacement';
+export type MaintenanceType = 'problem' | 'maintenance' | 'inspection' | 'replacement';
 
-export type MaintenanceStatus =
-  | 'open'
-  | 'monitoring'
-  | 'resolved';
+export type MaintenanceStatus = 'open' | 'monitoring' | 'resolved';
+
+export type RecordAuthor = { id: string; name: string };
 
 export type MaintenanceRecord = {
   id: string;
@@ -27,6 +23,13 @@ export type MaintenanceRecord = {
   description: string;
   status: MaintenanceStatus;
   resolvedAt?: string;
+  /** Intervenção vinculada a uma ocorrência (opcional). */
+  relatedIssueId?: string;
+  /** Quem registrou. Ausente em registros anteriores à v0.31. */
+  author?: RecordAuthor;
+  /** Última mudança de situação. */
+  updatedAt?: string;
+  updatedBy?: RecordAuthor;
 };
 
 export type TelemetryRecord = {
@@ -51,127 +54,165 @@ export type ActuatorHistory = {
   maintenance: MaintenanceRecord[];
 };
 
-export type SavedProject = {
-  schemaVersion: number;
-
-  robot: {
-    id: string;
-    name: string;
-    createdAt: string;
-    updatedAt: string;
-  };
-
-  ftcConfigurationName:
-    | string
-    | null;
-
-  nodes: Node[];
-  edges: Edge[];
-
-  actuators: Record<
-    string,
-    ActuatorHistory
-  >;
+export type RobotInfo = {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
 };
 
-function createId(prefix: string) {
-  if (
-    typeof crypto !==
-      'undefined' &&
-    'randomUUID' in crypto
-  ) {
-    return (
-      prefix +
-      '-' +
-      crypto.randomUUID()
-    );
-  }
+export type SavedProject = {
+  schemaVersion: number;
+  robot: RobotInfo;
+  ftcConfigurationName: string | null;
+  nodes: Node[];
+  edges: Edge[];
+  actuators: Record<string, ActuatorHistory>;
+};
 
-  return (
-    prefix +
-    '-' +
-    Date.now().toString(36) +
-    '-' +
-    Math.random()
-      .toString(36)
-      .slice(2)
-  );
-}
+export type LibraryItem = {
+  id: string;
+  name: string;
+  updatedAt: string;
+  project: SavedProject;
+};
 
-export function createActuatorId() {
+export function createActuatorId(): string {
   return createId('actuator');
 }
 
-export function createRobotId() {
+export function createRobotId(): string {
   return createId('robot');
 }
 
-export function createEmptyHistory(
-  actuatorId: string
-): ActuatorHistory {
+export function createRecordId(): string {
+  return createId('record');
+}
+
+export function createEmptyHistory(actuatorId: string): ActuatorHistory {
+  return { actuatorId, encoder: { enabled: false }, telemetry: [], maintenance: [] };
+}
+
+/** Validação estrutural de um projeto vindo do armazenamento ou de um arquivo. */
+export function isSavedProject(value: unknown): value is SavedProject {
+  if (!value || typeof value !== 'object') return false;
+  const project = value as Partial<SavedProject>;
+  return (
+    project.schemaVersion === SCHEMA_VERSION &&
+    Array.isArray(project.nodes) &&
+    Array.isArray(project.edges) &&
+    !!project.robot &&
+    typeof project.robot.id === 'string'
+  );
+}
+
+/** Aceita projetos de versões anteriores e completa campos opcionais. */
+export function coerceProject(value: unknown): SavedProject | null {
+  if (!isSavedProject(value)) return null;
+  const now = new Date().toISOString();
   return {
-    actuatorId: actuatorId,
-
-    encoder: {
-      enabled: false,
+    schemaVersion: SCHEMA_VERSION,
+    robot: {
+      id: value.robot.id,
+      name: typeof value.robot.name === 'string' && value.robot.name.trim() ? value.robot.name : 'Robô sem nome',
+      createdAt: typeof value.robot.createdAt === 'string' ? value.robot.createdAt : now,
+      updatedAt: typeof value.robot.updatedAt === 'string' ? value.robot.updatedAt : now,
     },
-
-    telemetry: [],
-
-    maintenance: [],
+    ftcConfigurationName:
+      typeof value.ftcConfigurationName === 'string' ? value.ftcConfigurationName : null,
+    nodes: value.nodes,
+    edges: value.edges,
+    actuators:
+      value.actuators && typeof value.actuators === 'object' && !Array.isArray(value.actuators)
+        ? value.actuators
+        : {},
   };
 }
 
-export function saveProject(
-  project: SavedProject
-) {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(project)
-  );
+/** Remove estado transitório do React Flow antes de persistir. */
+function cleanNodes(nodes: Node[]): Node[] {
+  return nodes.map((node) => {
+    const { selected: _selected, dragging: _dragging, ...rest } = node;
+    void _selected;
+    void _dragging;
+    return rest;
+  });
 }
 
-export function loadProject():
-  | SavedProject
-  | null {
-  const raw =
-    localStorage.getItem(
-      STORAGE_KEY
-    );
+export function normalizeProject(project: SavedProject): SavedProject {
+  return {
+    ...project,
+    nodes: cleanNodes(project.nodes),
+    edges: project.edges.map((edge) => {
+      const { selected: _selected, ...rest } = edge;
+      void _selected;
+      return rest;
+    }),
+  };
+}
 
-  if (!raw) {
-    return null;
-  }
-
-  try {
-    const parsed =
-      JSON.parse(raw);
-
-    if (
-      parsed.schemaVersion !==
-      SCHEMA_VERSION
-    ) {
-      console.warn(
-        'Versão de projeto incompatível:',
-        parsed.schemaVersion
-      );
-
-      return null;
-    }
-
-    return parsed as SavedProject;
-  } catch (error) {
-    console.error(
-      'Não foi possível carregar o projeto:',
-      error
-    );
-
-    return null;
+/** Lança erro quando o navegador recusa a gravação. */
+export function saveProject(project: SavedProject): void {
+  if (!writeJSON(STORAGE_KEY, normalizeProject(project))) {
+    throw new Error('Armazenamento do navegador cheio ou bloqueado.');
   }
 }
 
-export function deleteSavedProject() {
-  localStorage.removeItem(
-    STORAGE_KEY
-  );
+export function loadProject(): SavedProject | null {
+  const parsed = readJSON<unknown>(STORAGE_KEY, null);
+  if (parsed === null) return null;
+  const project = coerceProject(parsed);
+  if (!project) console.warn('Projeto salvo incompatível com esta versão.');
+  return project;
+}
+
+export function deleteSavedProject(): void {
+  removeKey(STORAGE_KEY);
+}
+
+export function loadLibrary(): LibraryItem[] {
+  const data = readJSON<unknown>(LIBRARY_KEY, []);
+  if (!Array.isArray(data)) return [];
+  const items: LibraryItem[] = [];
+  for (const raw of data) {
+    if (!raw || typeof raw !== 'object') continue;
+    const project = coerceProject((raw as Partial<LibraryItem>).project);
+    if (!project) continue;
+    // Itens antigos ("Salvar como") podiam ter id diferente do robô; o robô manda.
+    items.push({
+      id: project.robot.id,
+      name: project.robot.name,
+      updatedAt: project.robot.updatedAt,
+      project,
+    });
+  }
+  // Sem duplicatas de robô: fica a versão mais recente.
+  const seen = new Set<string>();
+  return items
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .filter((item) => (seen.has(item.id) ? false : (seen.add(item.id), true)));
+}
+
+export function saveLibrary(items: LibraryItem[]): boolean {
+  return writeJSON(LIBRARY_KEY, items);
+}
+
+/** Insere ou atualiza o projeto na biblioteca, mais recente primeiro. */
+export function upsertLibrary(items: LibraryItem[], project: SavedProject): LibraryItem[] {
+  const entry: LibraryItem = {
+    id: project.robot.id,
+    name: project.robot.name,
+    updatedAt: project.robot.updatedAt,
+    project: normalizeProject(project),
+  };
+  const rest = items.filter((item) => item.id !== entry.id);
+  return [entry, ...rest];
+}
+
+/** Cópia independente com nova identidade de robô. */
+export function cloneProjectAs(project: SavedProject, name: string): SavedProject {
+  const now = new Date().toISOString();
+  const copy = structuredClone(normalizeProject(project));
+  copy.robot = { id: createRobotId(), name, createdAt: now, updatedAt: now };
+  return copy;
 }

@@ -1,4 +1,3 @@
-
 name: IRONLab - Windows Desktop
 
 on:
@@ -16,6 +15,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
 
       - name: Configurar Rust
         uses: dtolnay/rust-toolchain@stable
@@ -25,11 +25,14 @@ jobs:
         with:
           workspaces: ./src-tauri -> target
 
-      - name: Instalar dependencias
-        run: npm install
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes
+        run: npm test
 
       - name: Compilar IRONLab
-        run: npx --no--install tauri build
+        run: npm run desktop:build
 
       - name: Disponibilizar instaladores
         uses: actions/upload-artifact@v4

@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Ambiente local (o .env com a chave publishable continua versionado para o build desktop)
+.env.*.local
+.env.local
+
+# Tauri
+src-tauri/target
+src-tauri/gen
+
+# Testes
+coverage

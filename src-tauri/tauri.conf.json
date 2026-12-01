@@ -2,7 +2,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "IRONLab",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "identifier": "com.mcilab.ironlab",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -13,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "IRONLab — MCI Lab",
+        "title": "IRONLab",
         "width": 1440,
         "height": 900,
         "minWidth": 900,

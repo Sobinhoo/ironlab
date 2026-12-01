@@ -1,0 +1,118 @@
+/*
+ * IRONLab — tokens de design.
+ * Grafite neutro (alumínio anodizado, placas de circuito) com o verde da marca
+ * reservado para estado e ação. Cor significa algo: verde = ao vivo / ação
+ * principal, âmbar = atenção, vermelho = falha, azul = aguardando.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Superfícies */
+  --c-canvas: #0a0c0e;
+  --c-bg: #0e1113;
+  --c-panel: #13171a;
+  --c-raised: #1a1f23;
+  --c-hover: #21272c;
+  --c-active: #283037;
+  --c-line: #242a30;
+  --c-line-strong: #343c44;
+  --c-scrim: rgba(4, 6, 7, 0.72);
+
+  /* Texto */
+  --c-text: #e8edf0;
+  --c-text-2: #a7b2bb;
+  --c-text-3: #74808a;
+  --c-text-disabled: #4f5961;
+
+  /* Marca e ação */
+  --c-brand: #009950; /* verde do logotipo */
+  --c-accent: #16ac6d; /* verde oficial da interface */
+  --c-accent-hover: #1fc47f;
+  --c-accent-text: #48d898;
+  --c-accent-soft: rgba(22, 172, 109, 0.14);
+  --c-accent-line: rgba(22, 172, 109, 0.45);
+  --c-on-accent: #03140b;
+
+  /* Estados */
+  --c-ok: #38cf86;
+  --c-ok-soft: rgba(56, 207, 134, 0.13);
+  --c-warn: #f2a93b;
+  --c-warn-soft: rgba(242, 169, 59, 0.14);
+  --c-danger: #f2595e;
+  --c-danger-soft: rgba(242, 89, 94, 0.14);
+  --c-info: #5cb6f2;
+  --c-info-soft: rgba(92, 182, 242, 0.14);
+
+  /* Cabos do mapa */
+  --c-cable: #3b444d;
+  --c-cable-live: var(--c-ok);
+  --c-cable-missing: var(--c-danger);
+  --c-grid-dot: #20262c;
+
+  /* Tipografia */
+  --font-sans: 'Archivo Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --text-2xs: 10.5px;
+  --text-xs: 11.5px;
+  --text-sm: 12.5px;
+  --text-md: 13.5px;
+  --text-lg: 15px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+  --text-3xl: 28px;
+  --text-4xl: 36px;
+  --stretch-wide: 112%;
+  --stretch-xwide: 125%;
+  --stretch-narrow: 90%;
+
+  /* Espaço e forma */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Elevação: apenas camadas flutuantes têm sombra. */
+  --shadow-float: 0 18px 48px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-node: 0 8px 22px rgba(0, 0, 0, 0.38);
+
+  /* Layout */
+  --topbar-h: 52px;
+  --statusbar-h: 28px;
+  --rail-w: 72px;
+  --inspector-w: 392px;
+
+  --focus-ring: 0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-accent-text);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 140ms;
+}
+
+/* Alto contraste: preto puro, linhas e textos mais fortes. */
+:root[data-theme='contrast'] {
+  --c-canvas: #000000;
+  --c-bg: #000000;
+  --c-panel: #050505;
+  --c-raised: #0d0d0d;
+  --c-hover: #1a1a1a;
+  --c-active: #262626;
+  --c-line: #5c6670;
+  --c-line-strong: #8a96a1;
+  --c-text: #ffffff;
+  --c-text-2: #e3e8ec;
+  --c-text-3: #c3cbd2;
+  --c-accent: #2fe08d;
+  --c-accent-hover: #5cf0a8;
+  --c-accent-text: #5cf0a8;
+  --c-accent-line: #2fe08d;
+  --c-cable: #8a96a1;
+  --c-grid-dot: #2b2f33;
+  --c-warn: #ffbf47;
+  --c-danger: #ff6b70;
+  --c-info: #7cc8ff;
+}
