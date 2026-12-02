@@ -26,6 +26,13 @@ begin
   execute 'set local role authenticated';
 end $$;
 
+-- Define auth.uid() sem trocar de papel (para testar funções internas como postgres).
+create or replace function tests.set_claims(p_uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
+end $$;
+
 create or replace function tests.as_anon() returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
