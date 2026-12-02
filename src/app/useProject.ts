@@ -33,6 +33,9 @@ import {
   type SavedProject,
 } from '../utils/projectStorage';
 import { downloadFile } from '../utils/testSessions';
+import { removeKey } from '../lib/storage';
+import { applyChanges, diffEntities, fromEntities, toEntities, type EntityMap, type EntityOp } from '../sync/entities';
+import { shadowKey } from '../sync/robotSync';
 import type { ComponentType } from './types';
 
 type Snapshot = { nodes: Node[]; edges: Edge[]; ftcConfigurationName: string | null };
@@ -91,6 +94,29 @@ function freeHubSlot(nodes: Node[]): XY {
     if (!busy) return candidate;
   }
   return hubPosition(hubs.length);
+}
+
+/** Mantém o que o React Flow calcula na tela (seleção, medidas) ao trocar um nó pelo vindo do servidor. */
+function keepTransient<T extends Node | Edge>(incoming: T[], current: T[]): T[] {
+  const byId = new Map(current.map((item) => [item.id, item]));
+  return incoming.map((item) => {
+    const previous = byId.get(item.id) as (T & { measured?: unknown; dragging?: boolean }) | undefined;
+    if (!previous) return item;
+    const merged = { ...item } as T & { measured?: unknown; dragging?: boolean };
+    if (previous.selected !== undefined) merged.selected = previous.selected;
+    if (previous.measured !== undefined) merged.measured = previous.measured;
+    if (previous.dragging !== undefined) merged.dragging = previous.dragging;
+    return JSON.stringify(merged) === JSON.stringify(previous) ? previous : merged;
+  });
+}
+
+/** Aplica nas versões do desfazer as mudanças que vieram de outras pessoas (nós e cabos). */
+function rebaseSnapshot(snap: Snapshot, ops: EntityOp[], robot: RobotInfo): Snapshot {
+  const graph = ops.filter((op) => op.kind === 'node' || op.kind === 'edge');
+  if (!graph.length) return snap;
+  const base = toEntities({ schemaVersion: SCHEMA_VERSION, robot, ftcConfigurationName: null, nodes: snap.nodes, edges: snap.edges, actuators: {} });
+  const next = fromEntities(applyChanges(base, graph), robot);
+  return { ...snap, nodes: next.nodes, edges: next.edges };
 }
 
 /** @param userId conta logada: cada conta tem a própria biblioteca neste dispositivo. */
@@ -588,9 +614,10 @@ export function useProject(userId: string) {
       if (id === stateRef.current.robot.id) return null;
       const item = libraryRef.current.find((entry) => entry.id === id) ?? null;
       if (item) commitLibrary(libraryRef.current.filter((entry) => entry.id !== id));
+      if (item?.project.robot.teamId) removeKey(shadowKey(userId, id));
       return item;
     },
-    [commitLibrary]
+    [commitLibrary, userId]
   );
 
   const restoreProject = useCallback(
@@ -624,10 +651,74 @@ export function useProject(userId: string) {
       const exists =
         project.robot.id === stateRef.current.robot.id ||
         libraryRef.current.some((item) => item.id === project.robot.id);
-      const incoming = exists ? cloneProjectAs(project, `${project.robot.name} (importado)`) : project;
+      // Um arquivo exportado de um robô da equipe entra como robô local.
+      const incoming =
+        exists || project.robot.teamId ? cloneProjectAs(project, `${project.robot.name} (importado)`) : project;
       saveNow();
       loadIntoState(incoming);
       return incoming;
+    },
+    [saveNow, loadIntoState]
+  );
+
+  // ------------------------------------------------------- robô da equipe
+  /** Estado vindo do servidor (já com as edições locais pendentes por cima). Não mexe no desfazer. */
+  const applyRemote = useCallback(
+    (map: EntityMap) => {
+      const s = stateRef.current;
+      const current = toEntities(buildProject());
+      const ops = diffEntities(current, map);
+      if (!ops.length) return;
+      const next = fromEntities(map, s.robot);
+      const nodesNext = keepTransient(next.nodes, s.nodes);
+      const edgesNext = keepTransient(next.edges, s.edges);
+      stateRef.current = { ...s, nodes: nodesNext, edges: edgesNext, actuators: next.actuators, ftcConfigurationName: next.ftcConfigurationName };
+      setNodes(nodesNext);
+      setEdges(edgesNext);
+      setActuators(next.actuators);
+      setFtcConfigurationName(next.ftcConfigurationName);
+      if (next.robot.name !== s.robot.name) setRobot((robotNow) => ({ ...robotNow, name: next.robot.name }));
+      pastRef.current = pastRef.current.map((snap) => rebaseSnapshot(snap, ops, s.robot));
+      futureRef.current = futureRef.current.map((snap) => rebaseSnapshot(snap, ops, s.robot));
+    },
+    [buildProject, setNodes, setEdges]
+  );
+
+  /** Entidades do estado atual (o que vai para o servidor). */
+  const currentEntities = useCallback((): EntityMap => toEntities(buildProject()), [buildProject]);
+
+  const linkToTeam = useCallback((teamId: string) => {
+    setRobot((current) => ({ ...current, teamId }));
+  }, []);
+
+  /** Deixa de sincronizar: o robô continua só neste dispositivo. */
+  const unlinkFromTeam = useCallback(() => {
+    removeKey(shadowKey(userId, stateRef.current.robot.id));
+    setRobot((current) => {
+      const { teamId: _teamId, ...rest } = current;
+      void _teamId;
+      return rest;
+    });
+  }, [userId]);
+
+  /** Abre um robô da equipe; sem cópia neste dispositivo, o conteúdo chega do servidor. */
+  const openTeamRobot = useCallback(
+    (robotId: string, name: string, teamId: string) => {
+      if (robotId === stateRef.current.robot.id) return;
+      saveNow();
+      const item = libraryRef.current.find((entry) => entry.id === robotId);
+      const now = new Date().toISOString();
+      const project: SavedProject = item
+        ? { ...item.project, robot: { ...item.project.robot, teamId } }
+        : {
+            schemaVersion: SCHEMA_VERSION,
+            robot: { id: robotId, name, createdAt: now, updatedAt: now, teamId },
+            ftcConfigurationName: null,
+            nodes: [],
+            edges: [],
+            actuators: {},
+          };
+      loadIntoState(project);
     },
     [saveNow, loadIntoState]
   );
@@ -667,6 +758,11 @@ export function useProject(userId: string) {
     renameRobot,
     exportProject,
     importProject,
+    applyRemote,
+    currentEntities,
+    linkToTeam,
+    unlinkFromTeam,
+    openTeamRobot,
   };
 }
 

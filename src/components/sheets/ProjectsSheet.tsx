@@ -1,6 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
-import { Copy, Download, FilePlus2, FileUp, FolderOpen, Search, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Archive, CloudUpload, Copy, Download, FilePlus2, FileUp, FolderOpen, RefreshCw, Search, Trash2, Unlink, Users } from 'lucide-react';
+import { useAuth } from '../../auth/AuthContext';
 import type { Project } from '../../app/useProject';
+import type { TeamRobotState } from '../../app/useTeamRobot';
+import { archiveTeamRobot, listTeamRobots, type TeamRobot } from '../../sync/teamRobotsApi';
 import { formatDateTime, normalizeSearch, pluralize } from '../../lib/format';
 import { isActuatorNode, isHubNode } from '../../utils/mapLayout';
 import type { LibraryItem } from '../../utils/projectStorage';
@@ -9,6 +12,7 @@ import { useConfirm, useToast } from '../ui/feedbackContext';
 
 type Props = {
   project: Project;
+  team: TeamRobotState;
   onClose: () => void;
 };
 
@@ -19,9 +23,11 @@ function summary(item: LibraryItem): string {
   return `${pluralize(hubs, 'hub', 'hubs')}, ${pluralize(actuators, 'componente', 'componentes')}`;
 }
 
-export default function ProjectsSheet({ project, onClose }: Props) {
+export default function ProjectsSheet({ project, team, onClose }: Props) {
   const toast = useToast();
   const confirm = useConfirm();
+  const auth = useAuth();
+  const isTeamRobot = Boolean(project.robot.teamId);
   const [query, setQuery] = useState('');
   const [name, setName] = useState(project.robot.name);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -30,6 +36,53 @@ export default function ProjectsSheet({ project, onClose }: Props) {
     const q = normalizeSearch(query);
     return project.library.filter((item) => !q || normalizeSearch(item.name).includes(q));
   }, [project.library, query]);
+
+  const showTeam = Boolean(auth.team && auth.accessToken && auth.mode === 'online');
+  const [teamRobots, setTeamRobots] = useState<TeamRobot[] | null>(null);
+  const [teamError, setTeamError] = useState('');
+  const token = auth.accessToken;
+  const loadTeamRobots = useCallback(async () => {
+    if (!showTeam || !token) return;
+    try {
+      setTeamRobots(await listTeamRobots(token));
+      setTeamError('');
+    } catch (error) {
+      setTeamError(error instanceof Error ? error.message : 'Não foi possível carregar os robôs da equipe.');
+    }
+  }, [showTeam, token]);
+  useEffect(() => {
+    if (!showTeam || !token) return;
+    let cancelled = false;
+    listTeamRobots(token)
+      .then((rows) => {
+        if (!cancelled) setTeamRobots(rows);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setTeamError(error instanceof Error ? error.message : 'Não foi possível carregar os robôs da equipe.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showTeam, token]);
+
+  async function archive(robot: TeamRobot) {
+    if (!token) return;
+    const ok = await confirm({
+      title: `Arquivar “${robot.name}”?`,
+      description:
+        'O robô some da lista da equipe e ninguém mais consegue editá-lo. Quem já tem uma cópia no dispositivo pode mantê-la só lá. O histórico continua guardado no servidor.',
+      confirmLabel: 'Arquivar',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    try {
+      await archiveTeamRobot(token, robot.id);
+      toast({ title: 'Robô arquivado', description: robot.name, tone: 'success' });
+      void loadTeamRobots();
+    } catch (error) {
+      toast({ title: 'Não foi possível arquivar', description: error instanceof Error ? error.message : undefined, tone: 'danger' });
+    }
+  }
 
   async function remove(item: LibraryItem) {
     const ok = await confirm({
@@ -69,8 +122,61 @@ export default function ProjectsSheet({ project, onClose }: Props) {
               Renomear
             </button>
           </form>
-          <p className="subtle small">Criado em {formatDateTime(project.robot.createdAt)}.</p>
+          <p className="subtle small">
+            Criado em {formatDateTime(project.robot.createdAt)}.{' '}
+            {isTeamRobot
+              ? 'Robô da equipe: todos os membros editam juntos e as mudanças aparecem em tempo real.'
+              : 'Robô só deste dispositivo.'}
+          </p>
+          {isTeamRobot && team.status?.state === 'error' && (
+            <div className="callout callout--danger callout--stack">
+              <p>{team.status.error}</p>
+              <div className="button-row">
+                <button type="button" className="btn btn--sm" onClick={team.retry}>
+                  <RefreshCw /> Tentar de novo
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: 'Parar de sincronizar este robô?',
+                      description:
+                        'O robô continua neste dispositivo como está agora, mas deixa de receber e enviar mudanças da equipe. Edições ainda não enviadas ficam só aqui.',
+                      confirmLabel: 'Manter só neste dispositivo',
+                    });
+                    if (ok) project.unlinkFromTeam();
+                  }}
+                >
+                  <Unlink /> Manter só neste dispositivo
+                </button>
+              </div>
+            </div>
+          )}
           <div className="button-row">
+            {team.canShare && (
+              <button
+                type="button"
+                className="btn btn--sm btn--primary"
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: `Enviar “${project.robot.name}” para a equipe?`,
+                    description: `Todos os membros da equipe ${auth.team?.name ?? ''} poderão abrir e editar este robô, e as mudanças passam a ser guardadas também no servidor do IRONLab. O técnico pode arquivá-lo depois.`,
+                    confirmLabel: 'Enviar para a equipe',
+                  });
+                  if (!ok) return;
+                  try {
+                    await team.shareToTeam();
+                    toast({ title: 'Robô enviado para a equipe', description: 'Agora a equipe edita junto, em tempo real.', tone: 'success' });
+                    void loadTeamRobots();
+                  } catch (error) {
+                    toast({ title: 'Não foi possível enviar', description: error instanceof Error ? error.message : undefined, tone: 'danger' });
+                  }
+                }}
+              >
+                <CloudUpload /> Enviar para a equipe
+              </button>
+            )}
             <button
               type="button"
               className="btn btn--sm"
@@ -108,6 +214,71 @@ export default function ProjectsSheet({ project, onClose }: Props) {
           </div>
         </section>
 
+        {showTeam && (
+          <section className="sheet-section">
+            <div className="section-title">
+              <span>
+                <Users aria-hidden="true" className="section-title__icon" /> Robôs da equipe{' '}
+                {teamRobots && <small>{pluralize(teamRobots.length, 'robô', 'robôs')}</small>}
+              </span>
+              <button type="button" className="icon-btn icon-btn--sm" aria-label="Atualizar lista" title="Atualizar lista" onClick={() => void loadTeamRobots()}>
+                <RefreshCw />
+              </button>
+            </div>
+            {teamError && <p className="text-danger small">{teamError}</p>}
+            {!teamRobots && !teamError && <p className="subtle small">Carregando…</p>}
+            {teamRobots && teamRobots.length === 0 && (
+              <p className="subtle small">Nenhum robô da equipe ainda. Abra um robô e use “Enviar para a equipe”.</p>
+            )}
+            {teamRobots && teamRobots.length > 0 && (
+              <ul className="project-list">
+                {teamRobots.map((robot) => {
+                  const current = robot.id === project.robot.id;
+                  return (
+                    <li key={robot.id} className={`project-item${current ? ' project-item--current' : ''}`}>
+                      <div className="project-item__info">
+                        <strong>
+                          {robot.name} {current && <span className="pill pill--accent">aberto</span>}
+                        </strong>
+                        <small>
+                          Alterado em {formatDateTime(robot.updated_at)}
+                          {robot.updated_by_name ? ` por ${robot.updated_by_name}` : ''}
+                        </small>
+                      </div>
+                      <span className="project-item__actions">
+                        {!current && (
+                          <button
+                            type="button"
+                            className="btn btn--sm"
+                            onClick={() => {
+                              project.openTeamRobot(robot.id, robot.name, auth.team!.id);
+                              toast({ title: `${robot.name} aberto`, description: 'Edição em equipe, em tempo real.' });
+                              onClose();
+                            }}
+                          >
+                            <FolderOpen /> Abrir
+                          </button>
+                        )}
+                        {auth.isTecnico && (
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn--sm"
+                            aria-label={`Arquivar ${robot.name}`}
+                            title="Arquivar (some da lista da equipe)"
+                            onClick={() => void archive(robot)}
+                          >
+                            <Archive />
+                          </button>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        )}
+
         <section className="sheet-section">
           <div className="section-title">
             <span>
@@ -142,7 +313,8 @@ export default function ProjectsSheet({ project, onClose }: Props) {
                 <li key={item.id} className={`project-item${current ? ' project-item--current' : ''}`}>
                   <div className="project-item__info">
                     <strong>
-                      {item.name} {current && <span className="pill pill--accent">aberto</span>}
+                      {item.name} {current && <span className="pill pill--accent">aberto</span>}{' '}
+                      {item.project.robot.teamId && <span className="pill">equipe</span>}
                     </strong>
                     <small>
                       {summary(item)}, alterado em {formatDateTime(item.updatedAt)}
@@ -177,8 +349,8 @@ export default function ProjectsSheet({ project, onClose }: Props) {
             })}
           </ul>
           <p className="subtle small">
-            A biblioteca fica no armazenamento deste navegador ou do app desktop. Para levar a outro computador, exporte o JSON.
-            A sincronização com a nuvem ainda não está disponível.
+            A biblioteca fica no armazenamento deste navegador ou do app desktop. Robôs da equipe também ficam no servidor e
+            abrem em qualquer dispositivo da equipe; os demais, exporte o JSON para levar a outro computador.
           </p>
         </section>
       </div>

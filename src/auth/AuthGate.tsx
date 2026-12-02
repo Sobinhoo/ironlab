@@ -205,6 +205,7 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
       openAdmin: () => (readyMode === 'offline' ? needsInternet('Administração') : setDialog('admin')),
       openAccount: () => setDialog('account'),
       pendingRequests: readyIsAdmin ? pendingRequests : 0,
+      accessToken: readySession.access_token,
     };
   }, [readyMe, readySession, readyMode, signOut, toast, readyIsAdmin, pendingRequests]);
 
@@ -311,6 +312,7 @@ function DevAuth({ children }: { children: ReactNode }) {
         toast({ title: 'Administração indisponível sem Supabase', description: 'O modo de desenvolvimento local não acessa o banco.', tone: 'warning' }),
       openAccount: () => setDialog(true),
       pendingRequests: 0,
+      accessToken: null,
     }),
     [profile, toast]
   );

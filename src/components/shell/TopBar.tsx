@@ -20,10 +20,13 @@ import type { SaveState } from '../../app/useProject';
 import type { Telemetry } from '../../app/useTelemetry';
 import { formatClock, formatNumber } from '../../lib/format';
 import { useDismiss } from '../ui/useDismiss';
+import type { TeamRobotState } from '../../app/useTeamRobot';
+import { TeamSyncBadge } from './TeamSync';
 
 type Props = {
   robotName: string;
   saveState: SaveState;
+  team: TeamRobotState;
   onOpenProjects: () => void;
   onOpenPalette: () => void;
   telemetry: Telemetry;
@@ -51,6 +54,9 @@ export default function TopBar(props: Props) {
           <span className="project-switch__name">{props.robotName || 'Robô sem nome'}</span>
           <ChevronDown aria-hidden="true" />
         </button>
+        {props.team.status && saveState.status !== 'error' ? (
+          <TeamSyncBadge team={props.team} />
+        ) : (
         <span
           className={`save-state save-state--${saveState.status}`}
           title={
@@ -64,6 +70,7 @@ export default function TopBar(props: Props) {
           {saveState.status === 'error' ? <CircleAlert aria-hidden="true" /> : <Check aria-hidden="true" />}
           <span>{saveState.status === 'error' ? 'Erro ao salvar' : 'Salvo'}</span>
         </span>
+        )}
       </div>
 
       <button type="button" className="command-trigger" onClick={props.onOpenPalette}>

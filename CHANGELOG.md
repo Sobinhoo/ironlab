@@ -1,5 +1,28 @@
 # Histórico de versões
 
+## 0.33.0 — dezembro de 2026
+
+A equipe passa a editar o **mesmo robô ao mesmo tempo**, com as mudanças dos colegas aparecendo em tempo real e sem conflitos.
+
+### Robôs da equipe
+- **Enviar para a equipe** (em Projetos): o robô aberto passa a ser da equipe e fica guardado também no servidor; qualquer membro ativo o abre pela nova lista **Robôs da equipe**, em qualquer dispositivo.
+- **Tempo real**: mover um hub, renomear, cadastrar componentes ou registrar manutenção aparece para os colegas em menos de um segundo.
+- **Sem conflitos**: o robô é dividido em peças (cada hub, componente, cabo, atuador e registro) e as mudanças viajam como diferenças por campo. Edições de pessoas diferentes em peças ou campos diferentes se combinam; no mesmo campo vale a última aceita pelo servidor; uma exclusão vence edições simultâneas da mesma peça.
+- **Offline**: sem internet, as edições ficam no dispositivo ("Offline · N") e são enviadas ao reconectar, por cima do que os colegas fizeram enquanto isso.
+- **Quem está no robô**: as iniciais dos colegas com o mesmo robô aberto aparecem ao lado do nome do robô.
+- O **desfazer** continua funcionando e não apaga o trabalho dos colegas.
+- O técnico pode **arquivar** um robô da equipe; quem estiver com ele aberto pode mantê-lo só no próprio dispositivo.
+
+### Segurança
+- Robôs guardados em tabelas fechadas; leitura e escrita só por funções do servidor que conferem equipe, papel e termos; limite de 50 robôs por equipe e 2 MB por robô.
+- Canal de tempo real **privado** por robô: o servidor só deixa entrar membros ativos da equipe dona; ninguém consegue publicar mudanças falsas no canal (as mudanças são transmitidas pelo próprio banco, com o autor real).
+- Cliente de tempo real próprio, sem dependências novas.
+
+### Engenharia
+- Motor de sincronização com "sombra" (differential sync) e merge patch JSON (RFC 7386), com testes de convergência, offline, reabertura e respostas fora de ordem.
+- Testes de integração no CI com o Supabase local: 20 gravações simultâneas sem perder nada e o canal privado do Realtime (membro recebe, outra equipe é barrada).
+- Política de Privacidade atualizada (minuta): robôs da equipe no servidor e presença não armazenada.
+
 ## 0.32.0 — dezembro de 2026
 
 O IRONLab passa a ser organizado por **equipes**, com um banco de dados fechado ao aplicativo e documentação legal de adesão.

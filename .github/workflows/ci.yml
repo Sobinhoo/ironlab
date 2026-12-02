@@ -42,7 +42,7 @@ jobs:
           version: 2.122.1
 
       - name: Subir Supabase local
-        run: supabase start -x studio,imgproxy,vector,logflare,supavisor,realtime,storage-api,postgres-meta,edge-runtime
+        run: supabase start -x studio,imgproxy,vector,logflare,supavisor,storage-api,postgres-meta,edge-runtime
 
       - name: Aplicar migrações do zero
         run: supabase db reset
@@ -59,5 +59,5 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Teste de corrida de vagas
+      - name: Testes de integração (vagas, edição simultânea, tempo real)
         run: npm run test:integration
