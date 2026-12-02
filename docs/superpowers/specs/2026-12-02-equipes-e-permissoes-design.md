@@ -260,8 +260,8 @@ quando quem chama é técnico: a equipe é sempre a do próprio técnico.
 4. **Termos:** leitura e aceite de cada termo em vigor, mais as declarações:
    - as informações enviadas são verdadeiras;
    - o responsável é maior de idade e responde pelas contas dos estudantes;
-   - obterá a autorização dos pais ou responsáveis para estudantes menores de
-     idade antes de convidá-los;
+   - confirmará que a instituição de ensino tem a autorização dos pais para
+     estudantes menores de idade, cobrindo o uso do IRONLab, antes de convidá-los;
    - avisará o IRONLab quando um estudante deixar a equipe.
 5. **Revisão e envio.**
 
