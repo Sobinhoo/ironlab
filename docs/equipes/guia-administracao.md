@@ -78,3 +78,24 @@ Faça **primeiro em um projeto de homologação**. Os passos, em ordem:
 **Nunca** rode `supabase test db --linked` contra um projeto real: os utilitários de teste (`supabase/tests/000_helpers.sql`) criariam funções que inserem usuários. Os testes são só para o banco local.
 
 As contas antigas (`owner` e `admin`) viram Administração geral, e o `owner` fica protegido. As demais ficam em "Contas sem equipe".
+
+## Homologação
+
+- Projeto Supabase **`ironlab-homolog`** (ref. `dwqgqxcxotrvzaepglrc`, us-east-1, plano gratuito).
+- Migrações aplicadas na mesma ordem da produção, com o histórico (`supabase_migrations.schema_migrations`) alinhado às versões dos arquivos de `supabase/migrations/`.
+- Edge Functions publicadas: `submit-team-request` (sem JWT), `approve-team-request`, `invite-member`, `delete-member`.
+- Segredos: `TURNSTILE_SECRET` com a chave **de teste** da Cloudflare (`1x0000000000000000000000000000000AA`, que sempre aprova) e `IP_HASH_SALT`.
+- E-mail: SMTP do **Brevo** (`smtp-relay.brevo.com`), remetente confirmado no Brevo. Na produção, prefira um domínio próprio (por exemplo, com o Resend), para os convites não caírem no spam.
+- Cadastro aberto desligado.
+- Conta de teste da Administração: `admin@homolog.ironlab.test`. Troque a senha pelo painel, em Authentication → Users, se for usar a homologação com outras pessoas.
+
+### Teste de ponta a ponta (2 de dezembro de 2026)
+
+- Cadastro aberto recusado (`signup_disabled`). Tabelas e funções internas recusadas para a chave pública.
+- Pedido de adesão com captcha → 200; sem captcha → 403.
+- Aprovação → 200, com o convite enviado pelo SMTP. Com o SMTP falhando, a resposta foi a mensagem neutra (502), sem usuário nem equipe pela metade.
+- Técnico com termos pendentes → bloqueado. Depois do aceite, os convites até lotar deram 200 / 200 / 200 / 409.
+- Reconvite não apagou a conta. Reenvio → 200.
+- Técnico convidando técnico → 403. Técnico chamando função da Administração → 403.
+- Exclusão liberou a vaga. Pedido de vagas → 200.
+- Equipe suspensa bloqueou o técnico. A auditoria registrou todos os passos.
