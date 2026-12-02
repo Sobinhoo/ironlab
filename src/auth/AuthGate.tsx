@@ -17,6 +17,7 @@ import { takeInitialRedirect } from './authRedirect';
 import { AuthLayout, AuthSplash, ConfigMissing, LoginForm, SetPasswordForm } from './AuthScreens';
 import { offlineProfileFor, readStoredSession, storeCachedProfile, storeSession } from './session';
 import RequestAccessForm from './request/RequestAccessForm';
+import TeamDialog from './TeamDialog';
 import TermsScreen from './TermsScreen';
 
 type Notice = { tone: 'danger' | 'ok' | 'info'; text: string };
@@ -241,6 +242,9 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={context}>
       {children}
+      {dialog === 'team' && phase.me.team && (
+        <TeamDialog token={phase.session.access_token} me={phase.me.profile} team={phase.me.team} onClose={() => setDialog(null)} />
+      )}
       {dialog === 'account' && (
         <AccountDialog
           profile={phase.me.profile}
