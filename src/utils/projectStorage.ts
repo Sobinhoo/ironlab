@@ -1,11 +1,53 @@
 import type { Edge, Node } from '@xyflow/react';
 import { createId } from '../lib/ids';
-import { readJSON, removeKey, writeJSON } from '../lib/storage';
+import { readJSON, readString, removeKey, writeJSON, writeString } from '../lib/storage';
 
 /** Projeto ativo. A chave antiga foi mantida para preservar dados existentes. */
 export const STORAGE_KEY = 'ftc-electrical-lab-project';
 /** Biblioteca local de projetos (todos os robôs deste dispositivo). */
 export const LIBRARY_KEY = 'ironlab-project-library-v1';
+/** Conta que recebeu os dados gravados antes da separação por conta (uma vez por dispositivo). */
+export const LEGACY_MIGRATED_KEY = 'ironlab.legacyMigratedTo';
+
+/**
+ * Cada conta tem a própria biblioteca neste dispositivo: num computador
+ * compartilhado do laboratório, quem entra não vê os robôs de outra conta.
+ */
+export function storageScope(userId: string): { libraryKey: string; projectKey: string; sessionsKey: string } {
+  return {
+    libraryKey: `${LIBRARY_KEY}:${userId}`,
+    projectKey: `${STORAGE_KEY}:${userId}`,
+    sessionsKey: `sessions-v1:${userId}`,
+  };
+}
+
+/**
+ * Move os dados gravados antes da separação por conta para a primeira conta
+ * que entrar neste dispositivo. Acontece uma única vez; devolve true se moveu.
+ */
+/** A conta pode receber dados antigos se ninguém os recebeu antes, ou se foi ela. */
+export function canClaimLegacy(userId: string): boolean {
+  const owner = readString(LEGACY_MIGRATED_KEY, '');
+  return owner === '' || owner === userId;
+}
+
+export function markLegacyClaimed(userId: string): void {
+  writeString(LEGACY_MIGRATED_KEY, userId);
+}
+
+export function migrateLegacyStorage(userId: string): boolean {
+  if (readString(LEGACY_MIGRATED_KEY, '')) return false;
+  const legacyProject = readString(STORAGE_KEY, '');
+  const legacyLibrary = readString(LIBRARY_KEY, '');
+  if (!legacyProject && !legacyLibrary) return false;
+  const scope = storageScope(userId);
+  if (legacyProject && !readString(scope.projectKey, '')) writeString(scope.projectKey, legacyProject);
+  if (legacyLibrary && !readString(scope.libraryKey, '')) writeString(scope.libraryKey, legacyLibrary);
+  removeKey(STORAGE_KEY);
+  removeKey(LIBRARY_KEY);
+  writeString(LEGACY_MIGRATED_KEY, userId);
+  return true;
+}
 
 export const SCHEMA_VERSION = 1;
 
@@ -152,26 +194,26 @@ export function normalizeProject(project: SavedProject): SavedProject {
 }
 
 /** Lança erro quando o navegador recusa a gravação. */
-export function saveProject(project: SavedProject): void {
-  if (!writeJSON(STORAGE_KEY, normalizeProject(project))) {
+export function saveProject(userId: string, project: SavedProject): void {
+  if (!writeJSON(storageScope(userId).projectKey, normalizeProject(project))) {
     throw new Error('Armazenamento do navegador cheio ou bloqueado.');
   }
 }
 
-export function loadProject(): SavedProject | null {
-  const parsed = readJSON<unknown>(STORAGE_KEY, null);
+export function loadProject(userId: string): SavedProject | null {
+  const parsed = readJSON<unknown>(storageScope(userId).projectKey, null);
   if (parsed === null) return null;
   const project = coerceProject(parsed);
   if (!project) console.warn('Projeto salvo incompatível com esta versão.');
   return project;
 }
 
-export function deleteSavedProject(): void {
-  removeKey(STORAGE_KEY);
+export function deleteSavedProject(userId: string): void {
+  removeKey(storageScope(userId).projectKey);
 }
 
-export function loadLibrary(): LibraryItem[] {
-  const data = readJSON<unknown>(LIBRARY_KEY, []);
+export function loadLibrary(userId: string): LibraryItem[] {
+  const data = readJSON<unknown>(storageScope(userId).libraryKey, []);
   if (!Array.isArray(data)) return [];
   const items: LibraryItem[] = [];
   for (const raw of data) {
@@ -193,8 +235,8 @@ export function loadLibrary(): LibraryItem[] {
     .filter((item) => (seen.has(item.id) ? false : (seen.add(item.id), true)));
 }
 
-export function saveLibrary(items: LibraryItem[]): boolean {
-  return writeJSON(LIBRARY_KEY, items);
+export function saveLibrary(userId: string, items: LibraryItem[]): boolean {
+  return writeJSON(storageScope(userId).libraryKey, items);
 }
 
 /** Insere ou atualiza o projeto na biblioteca, mais recente primeiro. */

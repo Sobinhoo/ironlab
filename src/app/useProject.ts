@@ -19,6 +19,7 @@ import {
   createRobotId,
   loadLibrary,
   loadProject,
+  migrateLegacyStorage,
   saveLibrary,
   saveProject,
   upsertLibrary,
@@ -92,8 +93,12 @@ function freeHubSlot(nodes: Node[]): XY {
   return hubPosition(hubs.length);
 }
 
-export function useProject() {
-  const [initial] = useState<SavedProject>(() => loadProject() ?? createBlankProject('Robô 01'));
+/** @param userId conta logada: cada conta tem a própria biblioteca neste dispositivo. */
+export function useProject(userId: string) {
+  const [initial] = useState<SavedProject>(() => {
+    migrateLegacyStorage(userId);
+    return loadProject(userId) ?? createBlankProject('Robô 01');
+  });
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initial.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initial.edges);
   const [robot, setRobot] = useState<RobotInfo>(initial.robot);
@@ -101,7 +106,7 @@ export function useProject() {
   const [ftcConfigurationName, setFtcConfigurationName] = useState<string | null>(
     initial.ftcConfigurationName
   );
-  const [library, setLibrary] = useState<LibraryItem[]>(loadLibrary);
+  const [library, setLibrary] = useState<LibraryItem[]>(() => loadLibrary(userId));
   const [saveState, setSaveState] = useState<SaveState>({ status: 'idle', at: null, error: '' });
   const [historyCounts, setHistoryCounts] = useState({ past: 0, future: 0 });
 
@@ -117,8 +122,8 @@ export function useProject() {
   const commitLibrary = useCallback((next: LibraryItem[]): boolean => {
     libraryRef.current = next;
     setLibrary(next);
-    return saveLibrary(next);
-  }, []);
+    return saveLibrary(userId, next);
+  }, [userId]);
 
   const buildProject = useCallback((): SavedProject => {
     const s = stateRef.current;
@@ -135,7 +140,7 @@ export function useProject() {
   const persist = useCallback(
     (project: SavedProject): boolean => {
       try {
-        saveProject(project);
+        saveProject(userId, project);
       } catch (error) {
         setSaveState({
           status: 'error',
@@ -156,7 +161,7 @@ export function useProject() {
       );
       return libraryOk;
     },
-    [commitLibrary]
+    [commitLibrary, userId]
   );
 
   // Salvamento automático: 400 ms após a última alteração (inclusive arrastes).

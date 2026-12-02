@@ -81,8 +81,8 @@ function Workspace() {
   const toast = useToast();
   const confirm = useConfirm();
   const [prefs, updatePrefs] = usePreferences();
-  const project = useProject();
-  const sessions = useSessions();
+  const project = useProject(auth.profile.id);
+  const sessions = useSessions(auth.profile.id);
 
   const simulatorTargets = useMemo(() => simulatorTargetsFrom(project.nodes), [project.nodes]);
   const telemetry = useTelemetry({
