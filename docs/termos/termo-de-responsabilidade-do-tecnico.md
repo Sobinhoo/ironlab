@@ -10,7 +10,7 @@ Aceito eletronicamente pelo responsável que envia o Formulário de Adesão e de
 > Como técnico, você é o **adulto responsável pela sua equipe no IRONLab**. Você se compromete a:
 > - informar a verdade no pedido;
 > - convidar **só estudantes da sua equipe**, cada um com e-mail próprio;
-> - **ter a autorização dos pais** de cada estudante menor de idade antes do convite, e guardá-la;
+> - **confirmar que a escola tem a autorização dos pais** de cada estudante menor de idade antes do convite;
 > - **remover quem sair** da equipe;
 > - não emprestar sua conta;
 > - **avisar o IRONLab** se algo der errado.
@@ -63,13 +63,13 @@ Comprometo-me a:
 
 Ciente da proteção especial prevista na Constituição (art. 227), no ECA (Lei 8.069/1990), na LGPD (art. 14) e no ECA Digital (Lei 15.211/2025), comprometo-me a:
 
-4.1. **antes de convidar** qualquer estudante menor de 18 anos, obter a **Autorização dos Pais ou Responsáveis** (modelo fornecido pelo IRONLab), assinada por **um dos pais ou pelo responsável legal**, em papel ou meio eletrônico;
+4.1. **antes de convidar** qualquer estudante menor de 18 anos, **confirmar com a instituição de ensino** que ela possui a autorização de um dos pais ou do responsável legal para a participação do estudante na equipe;
 
-4.2. fazer esforços razoáveis para **confirmar** que quem assinou é de fato pai, mãe ou responsável do estudante (LGPD, art. 14, §5º). Por exemplo: entregar e receber a autorização pela escola, conferir com o contato cadastrado na instituição ou fazer a conferência presencial;
+4.2. verificar se essa autorização **abrange o uso de ferramentas digitais** como o IRONLab e o tratamento do nome e do e-mail do estudante. Se não abranger, providenciar com a instituição uma autorização complementar **específica**, antes do convite (LGPD, art. 14, §1º);
 
-4.3. **guardar** a autorização enquanto o estudante tiver conta e por mais **5 anos** depois, e **apresentá-la ao IRONLab** em até [PREENCHER: 5] dias úteis, quando solicitado;
+4.3. quando solicitado pelo IRONLab, **obter da instituição a comprovação** dessa autorização em até [PREENCHER: 5] dias úteis. A guarda do documento fica com a instituição, conforme as regras dela;
 
-4.4. **suspender imediatamente** a conta do estudante e avisar o IRONLab se a autorização for **revogada**;
+4.4. **suspender imediatamente** a conta do estudante e avisar o IRONLab se souber que a autorização foi **revogada** ou se o estudante deixou a instituição;
 
 4.5. encaminhar ao IRONLab, em até [PREENCHER: 5] dias úteis, qualquer pedido de pais ou responsáveis para acesso, correção ou exclusão de dados (LGPD, art. 18);
 
@@ -111,11 +111,11 @@ sem prejuízo de outras medidas legais. Sempre que possível, serei avisado(a) d
 
 ## 8. Substituição do técnico
 
-Se eu deixar a equipe, avisarei o IRONLab com antecedência para que outro responsável seja nomeado. Só a Administração faz a troca. Até a nomeação, continuo responsável pelas contas da equipe. Entregarei ao novo técnico, ou ao IRONLab, as autorizações dos responsáveis que estiverem comigo.
+Se eu deixar a equipe, avisarei o IRONLab com antecedência para que outro responsável seja nomeado. Só a Administração faz a troca. Até a nomeação, continuo responsável pelas contas da equipe. Informarei ao novo técnico, ou ao IRONLab, o contato na instituição responsável pelas autorizações.
 
 ## 9. Vigência
 
-Este Termo vale enquanto eu for técnico da equipe. As obrigações dos itens 4.3 e 4.5 continuam pelo prazo nelas indicado.
+Este Termo vale enquanto eu for técnico da equipe. A obrigação do item 4.5 continua pelo prazo nele indicado.
 
 ---
 
@@ -128,7 +128,7 @@ Cada caixa é registrada com a versão do documento, a data e a hora:
 - [ ] Li e aceito este **Termo de Responsabilidade do Técnico** (v1.0).
 - [ ] Declaro que as informações deste pedido são **verdadeiras**.
 - [ ] Declaro ser **maior de 18 anos** e responsável pelas contas dos estudantes da equipe.
-- [ ] Obterei a **autorização dos pais ou responsáveis** antes de convidar estudantes menores de idade e a guardarei.
+- [ ] Antes de convidar estudantes menores de idade, confirmarei que a **instituição tem a autorização dos pais ou responsáveis** cobrindo o uso do IRONLab.
 - [ ] Removerei do IRONLab quem **deixar a equipe**.
 
 *Estudantes aceitam, no primeiro acesso, apenas os Termos de Uso e a ciência da Política de Privacidade.*

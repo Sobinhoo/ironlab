@@ -44,7 +44,7 @@ O tratamento observa a boa-fé e os princípios do art. 6º da LGPD:
 | Dados da equipe: nome, número FTC, instituição e tipo, cidade/UF, temporada, ano de início, estimativa de estudantes, hardware, uso pretendido, como conheceu | Equipe (formulário) | Analisar o pedido de adesão e definir as vagas | Procedimentos preliminares a contrato (art. 7º, V) |
 | Dados do responsável: nome, e-mail, telefone, vínculo com a equipe, declaração de maioridade | Técnico | Analisar o pedido, criar a conta de técnico e manter contato sobre a equipe | Procedimentos preliminares e execução de contrato (art. 7º, V) |
 | Dados de conta: nome de exibição, e-mail, papel, equipe, situação | Todos | Autenticar, controlar permissões e identificar o autor de cada registro | Execução de contrato (art. 7º, V) |
-| Dados de estudantes menores de idade: nome de exibição e e-mail | Estudante, via técnico | Permitir o uso pelo estudante | Consentimento específico de um dos pais ou responsável (art. 14, §1º), coletado pelo técnico; para adolescentes, também a execução de contrato no **melhor interesse** (art. 14, *caput*; Enunciado CD/ANPD 1/2023) |
+| Dados de estudantes menores de idade: nome de exibição e e-mail | Estudante, via técnico | Permitir o uso pelo estudante | Consentimento específico de um dos pais ou responsável (art. 14, §1º), coletado pela instituição de ensino e confirmado pelo técnico; para adolescentes, também a execução de contrato no **melhor interesse** (art. 14, *caput*; Enunciado CD/ANPD 1/2023) |
 | Aceites: versão e código de verificação de cada documento, declarações, data e hora | Todos | Comprovar o aceite e o cumprimento da lei | Cumprimento de obrigação legal e exercício regular de direitos (art. 7º, II e VI) |
 | Dados da equipe no laboratório: mapas, manutenção (com autor), sessões, telemetria do robô | Equipe | Prestar o serviço | Execução de contrato (art. 7º, V) |
 | Registros de acesso à aplicação: data, hora, IP | Todos | Cumprir o Marco Civil (art. 15) e garantir a segurança | Obrigação legal (art. 7º, II) |
@@ -75,7 +75,7 @@ O registro dessa avaliação fica disponível à ANPD (LGPD, art. 10, §3º).
 
 5.2. Medidas adotadas:
 
-a) **autorização de um dos pais ou do responsável legal** antes do convite de qualquer estudante menor de 18 anos, coletada e guardada pelo técnico (art. 14, §§ 1º e 5º). O consentimento é colhido mesmo para adolescentes, ainda que a ANPD admita outras bases legais (Enunciado CD/ANPD 1/2023), por ser a opção **mais protetiva**;
+a) **autorização de um dos pais ou do responsável legal** antes do convite de qualquer estudante menor de 18 anos. Ela é coletada pela **instituição de ensino** da equipe e **confirmada pelo técnico**, que se compromete a verificar se cobre o uso do IRONLab (art. 14, §§ 1º e 5º). O consentimento é colhido mesmo para adolescentes, ainda que a ANPD admita outras bases legais (Enunciado CD/ANPD 1/2023), por ser a opção **mais protetiva**;
 b) **minimização**: do estudante, só o nome de exibição e o e-mail;
 c) **privacidade por padrão**: o estudante só é visível para a própria equipe e, dentro dela, os colegas não veem o e-mail;
 d) nenhuma publicidade, perfilamento, venda de dados, conteúdo público, chat aberto ou contato com pessoas de fora da equipe;

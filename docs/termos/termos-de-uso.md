@@ -38,7 +38,7 @@ Para estes Termos:
 
 2.2. O aceite é feito eletronicamente, marcando a caixa correspondente. O IRONLab registra a conta, a versão do documento e a data e hora. As partes reconhecem esse meio como válido para comprovar o aceite (MP 2.200-2/2001, art. 10, §2º; Código Civil, art. 107).
 
-2.3. **Estudantes menores de 18 anos** só podem usar o IRONLab com a **autorização de um dos pais ou do responsável legal** (modelo em `autorizacao-dos-responsaveis.md`). O técnico coleta e guarda essa autorização antes do convite. Menores de 16 anos são **representados** e os de 16 e 17 anos são **assistidos** por seus responsáveis (Código Civil, arts. 3º, 4º, I, e 1.634, VII).
+2.3. **Estudantes menores de 18 anos** só podem usar o IRONLab com a **autorização de um dos pais ou do responsável legal**. Ela normalmente é coletada pela **instituição de ensino** à qual a equipe pertence. O técnico confirma, antes do convite, que essa autorização existe e cobre o uso do IRONLab. Menores de 16 anos são **representados** e os de 16 e 17 anos são **assistidos** por seus responsáveis (Código Civil, arts. 3º, 4º, I, e 1.634, VII).
 
 2.4. Quem não concordar com estes Termos não deve usar o IRONLab.
 

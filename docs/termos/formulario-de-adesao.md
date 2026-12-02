@@ -51,7 +51,7 @@ Cada documento abre para leitura antes de a caixa ser liberada. O aplicativo reg
 - [ ] Li e aceito o **Termo de Responsabilidade do Técnico** (v1.0). *
 - [ ] Declaro que as informações deste pedido são **verdadeiras**. *
 - [ ] Declaro ser **maior de 18 anos** e responsável pelas contas dos estudantes da equipe. *
-- [ ] Obterei a **autorização dos pais ou responsáveis** (modelo fornecido) antes de convidar estudantes menores de idade e a guardarei. *
+- [ ] Antes de convidar estudantes menores de idade, confirmarei que a **instituição tem a autorização dos pais ou responsáveis** cobrindo o uso do IRONLab. *
 - [ ] Removerei do IRONLab quem **deixar a equipe**. *
 - [ ] Verificação anti-robô. *
 
@@ -59,7 +59,7 @@ Cada documento abre para leitura antes de a caixa ser liberada. O aplicativo reg
 
 O responsável revisa todos os dados e envia. A tela de confirmação mostra a mesma mensagem em qualquer caso, para não revelar se o e-mail já existe:
 
-> **Pedido recebido.** Se estiver tudo certo, a Administração do IRONLab analisa em até [PREENCHER: 5] dias úteis. Você receberá a resposta no e-mail informado. Enquanto isso, baixe o [modelo de Autorização dos Pais ou Responsáveis](autorizacao-dos-responsaveis.md) e comece a coletar as autorizações dos estudantes menores de idade.
+> **Pedido recebido.** Se estiver tudo certo, a Administração do IRONLab analisa em até [PREENCHER: 5] dias úteis. Você receberá a resposta no e-mail informado. Enquanto isso, confirme com a sua escola se a autorização dos pais dos estudantes menores de idade cobre o uso de ferramentas digitais como o IRONLab.
 
 ---
 
