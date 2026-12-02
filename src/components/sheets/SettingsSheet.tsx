@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { DEFAULT_DIAGNOSTICS, type Preferences, type Theme } from '../../app/usePreferences';
-import { isValidIPv4, isValidPort } from '../../services/hubTelemetry';
+import { isLocalIPv4, isValidIPv4, isValidPort } from '../../services/hubTelemetry';
 import Dialog from '../ui/Dialog';
 import { Field, Switch } from '../ui/primitives';
 
@@ -84,7 +84,7 @@ export default function SettingsSheet({ prefs, onPrefs, connected, focus, onClos
             Comunicação com o Control Hub {connected && <small>Desconecte para alterar.</small>}
           </h3>
           <div className="form-row">
-            <Field label="Endereço IP" error={prefs.hubIp && !isValidIPv4(prefs.hubIp) ? 'IPv4 inválido.' : undefined}>
+            <Field label="Endereço IP" error={prefs.hubIp && !isValidIPv4(prefs.hubIp) ? 'IPv4 inválido.' : prefs.hubIp && !isLocalIPv4(prefs.hubIp) ? 'Use um endereço da rede local (ex.: 192.168.43.1).' : undefined}>
               <input
                 className="input"
                 value={prefs.hubIp}

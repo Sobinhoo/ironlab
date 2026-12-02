@@ -61,3 +61,25 @@ jobs:
 
       - name: Testes de integração (vagas, edição simultânea, tempo real)
         run: npm run test:integration
+
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Bibliotecas do WebView (Linux)
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - name: Build web (conferido)
+        run: npm ci && npm run build
+
+      - name: Testes do app desktop (navegação bloqueada)
+        working-directory: src-tauri
+        run: cargo test --locked

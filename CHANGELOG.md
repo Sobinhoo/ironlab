@@ -1,5 +1,23 @@
 # Histórico de versões
 
+## 0.34.0 — dezembro de 2026
+
+Blindagem do aplicativo desktop e do build. A proteção dos dados continua no servidor (o app não guarda segredos); estas camadas reduzem o que um código injetado ou um instalador adulterado conseguiriam fazer.
+
+### Desktop (Tauri)
+- **Nenhuma API nativa liberada para a página**: a interface não lê arquivos nem executa programas, mesmo que alguém injete código nela.
+- **Política de conteúdo (CSP) estrita**: só roda o código do app e o captcha; conexões apenas com o Supabase (HTTPS/WSS) e o hub.
+- **Navegação bloqueada**: a janela só exibe o próprio app (teste em Rust).
+- Binário de distribuição **sem símbolos**, com LTO; ícone PNG para Linux/macOS; `Cargo.lock` versionado.
+
+### Aplicativo
+- O endereço do hub precisa ser da **rede local**; endereços da internet são recusados nas Configurações e na conexão.
+
+### Engenharia
+- `scripts/check-dist.mjs`: o build falha se tiver chave secreta do Supabase, mapa de código-fonte ou o atalho de login de desenvolvimento.
+- Novo job de CI para o app desktop (`cargo test`).
+- `docs/seguranca.md`: modelo de segurança e o que falta fazer antes de distribuir (assinatura do instalador, atualização assinada).
+
 ## 0.33.0 — dezembro de 2026
 
 A equipe passa a editar o **mesmo robô ao mesmo tempo**, com as mudanças dos colegas aparecendo em tempo real e sem conflitos.

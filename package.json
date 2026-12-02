@@ -1,12 +1,12 @@
 {
   "name": "ironlab",
   "private": true,
-  "version": "0.33.0",
+  "version": "0.34.0",
   "description": "IRONLab — mapa elétrico, telemetria ao vivo e manutenção de robôs FTC (MCI Lab).",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/check-dist.mjs",
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "test": "vitest run",

@@ -17,6 +17,8 @@ O projeto inclui o *scaffold* Tauri, **não um executável pronto**. Para compil
 
 **Atenção:** O Windows WebView2 pode impor restrições de CORS/HTTP para o Hub. Não foi incluído bypass inseguro. Se ocorrer bloqueio, a próxima etapa é criar um comando nativo Tauri com escopo restrito de IP/porta e timeout, validado contra o firmware do Hub.
 
+Proteções do app desktop (CSP, nenhuma permissão nativa para a página, navegação bloqueada, hub só na rede local, binário sem símbolos): veja [seguranca.md](seguranca.md). No Linux, o build precisa de `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev` e `librsvg2-dev`.
+
 ## Situação na v0.31
 
 - Ping: tempo da própria requisição HTTP de telemetria (não é RSSI).
@@ -27,7 +29,7 @@ O projeto inclui o *scaffold* Tauri, **não um executável pronto**. Para compil
 
 ## Ainda não implementado
 
-- Sincronização multiusuário de projetos no Supabase, com resolução de conflitos.
 - Captura de RSSI real do Wi-Fi (exige comando nativo).
 - Comando nativo Tauri para HTTP com escopo restrito de IP e porta, caso o WebView2 bloqueie o Hub.
-- Executável assinado e testado no Windows.
+- Executável assinado e testado no Windows (veja "O que depende de você" em [seguranca.md](seguranca.md)).
+- Atualização automática assinada.
