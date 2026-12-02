@@ -3,9 +3,27 @@
  * A chave usada aqui é a publishable/anon — nunca a service role.
  */
 
-export type Role = 'owner' | 'admin' | 'mentor' | 'member' | 'viewer';
+import type { TeamRequestInput } from '../../supabase/functions/_shared/teamRequest';
 
-export type Profile = { id: string; display_name: string; role: Role; active: boolean };
+export type Role = 'admin_geral' | 'tecnico' | 'estudante';
+
+export type Profile = { id: string; display_name: string; role: Role; active: boolean; protected: boolean };
+
+export type Team = {
+  id: string;
+  name: string;
+  ftc_number: number;
+  status: 'active' | 'suspended';
+  seat_limit: number;
+  seats_used: number;
+};
+
+export type TermsKind = 'uso' | 'privacidade' | 'responsabilidade_tecnico';
+export type TermsRef = { id: string; kind: TermsKind; version: string; sha256: string };
+export type TermsVersion = TermsRef & { body_md: string };
+
+/** Resposta de iron_me: quem está logado, sua equipe e os termos que faltam aceitar. */
+export type Me = { profile: Profile; team: Team | null; pending_terms: TermsRef[] };
 
 export type Session = {
   access_token: string;
@@ -16,19 +34,21 @@ export type Session = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
-  owner: 'Proprietário',
-  admin: 'Administrador',
-  mentor: 'Mentor',
-  member: 'Integrante',
-  viewer: 'Leitor',
+  admin_geral: 'Administração geral',
+  tecnico: 'Técnico',
+  estudante: 'Estudante',
 };
 
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
-  owner: 'Controle total, inclusive administradores.',
-  admin: 'Gerencia integrantes, convites e acessos.',
-  mentor: 'Acompanha e orienta a equipe.',
-  member: 'Usa o laboratório e registra manutenções.',
-  viewer: 'Consulta, sem gerenciar acessos.',
+  admin_geral: 'Aprova equipes, define vagas e acompanha a auditoria de todo o IRONLab.',
+  tecnico: 'Responsável pela equipe: convida e gerencia os estudantes.',
+  estudante: 'Usa o laboratório da equipe e registra manutenções.',
+};
+
+export const TERMS_TITLES: Record<TermsKind, string> = {
+  uso: 'Termos de Uso',
+  privacidade: 'Política de Privacidade',
+  responsabilidade_tecnico: 'Termo de Responsabilidade do Técnico',
 };
 
 const endpoint = import.meta.env.VITE_SUPABASE_URL?.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
@@ -41,6 +61,16 @@ export class NetworkError extends Error {
   constructor(message = 'Sem conexão com o servidor do IRONLab.') {
     super(message);
     this.name = 'NetworkError';
+  }
+}
+
+/** O pedido de adesão tem campos inválidos (mensagens por campo). */
+export class ValidationError extends Error {
+  errors: Record<string, string>;
+  constructor(errors: Record<string, string>) {
+    super('Confira os campos destacados.');
+    this.name = 'ValidationError';
+    this.errors = errors;
   }
 }
 
@@ -98,7 +128,7 @@ const TRANSLATIONS: [RegExp, string][] = [
   [/password should be at least/i, 'A senha precisa ter pelo menos 8 caracteres.'],
   [/new password should be different/i, 'A nova senha precisa ser diferente da atual.'],
   [/weak password|password is known to be weak/i, 'Senha fraca. Use uma combinação mais longa e menos comum.'],
-  [/permission denied for table profiles/i, 'Sem permissão na tabela de perfis. Execute supabase/grants.sql no projeto.'],
+  [/permission denied for (table|function)/i, 'Sem permissão para esta ação.'],
   [/jwt expired/i, 'Sua sessão expirou. Entre novamente.'],
   [/user already registered|already been registered/i, 'Este e-mail já tem uma conta.'],
 ];
@@ -207,66 +237,58 @@ export async function updatePassword(token: string, password: string): Promise<v
   }
 }
 
-async function rest<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
-  const response = await request(`/rest/v1/${path}`, {
-    ...init,
-    headers: { ...headers(token), ...(init.headers as Record<string, string> | undefined) },
+/**
+ * Chama uma função do banco (RPC). As tabelas são fechadas ao app: tudo passa
+ * por funções que conferem papel, equipe e termos no servidor.
+ */
+export async function rpc<T>(fn: string, token: string | null, args: Record<string, unknown> = {}): Promise<T> {
+  const response = await request(`/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: headers(token ?? undefined),
+    body: JSON.stringify(args),
   });
   if (!response.ok) {
     const body = await readBody(response);
-    throw new AuthError(messageFrom(body, `Banco de dados respondeu HTTP ${response.status}.`), response.status);
+    if (body.code === '42501') throw new AuthError(messageFrom(body, 'Sem permissão para esta ação.'), 403);
+    throw new AuthError(messageFrom(body, `Servidor respondeu HTTP ${response.status}.`), response.status);
   }
   const text = await response.text();
-  return (text ? JSON.parse(text) : []) as T;
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
-export async function fetchProfile(token: string, userId: string): Promise<Profile | null> {
-  const rows = await rest<Profile[]>(
-    `profiles?select=id,display_name,role,active&id=eq.${encodeURIComponent(userId)}`,
-    token
-  );
-  return rows[0] ?? null;
+export function fetchMe(token: string): Promise<Me> {
+  return rpc<Me>('iron_me', token);
 }
 
-export function listProfiles(token: string): Promise<Profile[]> {
-  return rest<Profile[]>('profiles?select=id,display_name,role,active&order=display_name', token);
+export function fetchActiveTerms(): Promise<TermsVersion[]> {
+  return rpc<TermsVersion[]>('iron_active_terms', null);
 }
 
-export async function updateProfile(
-  token: string,
-  id: string,
-  patch: Partial<Pick<Profile, 'role' | 'active' | 'display_name'>>
-): Promise<void> {
-  await rest(`profiles?id=eq.${encodeURIComponent(id)}`, token, {
-    method: 'PATCH',
-    headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify(patch),
-  });
+export function acceptTerms(token: string, ids: string[]): Promise<void> {
+  return rpc<void>('iron_accept_terms', token, { p_ids: ids });
 }
 
-async function callFunction(name: string, token: string, payload: unknown): Promise<void> {
+export async function callFunction<T = unknown>(name: string, token: string | null, payload: unknown): Promise<T> {
   const response = await request(`/functions/v1/${name}`, {
     method: 'POST',
-    headers: headers(token),
+    headers: headers(token ?? undefined),
     body: JSON.stringify(payload),
   });
+  const body = await readBody(response);
   if (!response.ok) {
-    const body = await readBody(response);
+    if (response.status === 400 && body.errors && typeof body.errors === 'object') {
+      throw new ValidationError(body.errors as Record<string, string>);
+    }
     const fallback =
       response.status === 404
         ? `A função ${name} ainda não foi publicada no Supabase.`
         : `A função ${name} respondeu HTTP ${response.status}.`;
     throw new AuthError(messageFrom(body, fallback), response.status);
   }
+  return body as T;
 }
 
-export function inviteMember(
-  token: string,
-  payload: { email: string; display_name: string; role: Role }
-): Promise<void> {
-  return callFunction('invite-member', token, { ...payload, redirect_to: emailRedirectTarget() });
-}
-
-export function deleteMember(token: string, userId: string): Promise<void> {
-  return callFunction('delete-member', token, { user_id: userId });
+/** Envia o pedido de adesão (função pública, protegida por captcha). */
+export async function submitTeamRequest(input: TeamRequestInput, captchaToken: string): Promise<void> {
+  await callFunction('submit-team-request', null, { request: input, captchaToken });
 }
