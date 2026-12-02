@@ -101,6 +101,8 @@ export type RobotInfo = {
   name: string;
   createdAt: string;
   updatedAt: string;
+  /** Robô da equipe: editado por todos em tempo real (guardado também no servidor). */
+  teamId?: string;
 };
 
 export type SavedProject = {
@@ -159,6 +161,7 @@ export function coerceProject(value: unknown): SavedProject | null {
       name: typeof value.robot.name === 'string' && value.robot.name.trim() ? value.robot.name : 'Robô sem nome',
       createdAt: typeof value.robot.createdAt === 'string' ? value.robot.createdAt : now,
       updatedAt: typeof value.robot.updatedAt === 'string' ? value.robot.updatedAt : now,
+      ...(typeof value.robot.teamId === 'string' && value.robot.teamId ? { teamId: value.robot.teamId } : {}),
     },
     ftcConfigurationName:
       typeof value.ftcConfigurationName === 'string' ? value.ftcConfigurationName : null,

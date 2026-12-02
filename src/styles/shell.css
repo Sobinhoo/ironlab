@@ -774,3 +774,80 @@
     width: auto;
   }
 }
+
+/* Robô da equipe: situação da sincronização e quem está no robô */
+.team-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.team-sync__status {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm, 6px);
+  font: inherit;
+  cursor: default;
+}
+
+.team-sync__status:not(:disabled) {
+  cursor: pointer;
+}
+
+.team-sync__status:not(:disabled):hover {
+  background: var(--c-accent-soft);
+}
+
+.team-sync__status:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.save-state--busy svg {
+  color: var(--c-accent-text);
+}
+
+.save-state--off {
+  color: var(--c-warn);
+}
+
+.save-state .spin {
+  animation: spin 1.2s linear infinite;
+}
+
+.presence {
+  display: inline-flex;
+  align-items: center;
+}
+
+.presence__avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: -6px;
+  border: 2px solid var(--c-bg);
+  border-radius: 50%;
+  background: var(--c-active);
+  color: var(--c-accent-text);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.presence__avatar:first-child {
+  margin-left: 0;
+}
+
+.presence__avatar--more {
+  background: var(--c-line);
+  color: var(--c-text-2);
+}
+
+.section-title__icon {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+  color: var(--c-text-3);
+}

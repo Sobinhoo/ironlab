@@ -20,6 +20,8 @@ export type AuthContextValue = {
   /** Pedidos aguardando a Administração geral (0 para os demais). */
   pendingRequests: number;
   openAccount: () => void;
+  /** Token da sessão para as chamadas ao servidor (null no modo de desenvolvimento). */
+  accessToken: string | null;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

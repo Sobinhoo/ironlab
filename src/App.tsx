@@ -39,6 +39,7 @@ import type { ComponentType, SheetId, ViewId } from './app/types';
 import { useHotkeys } from './app/useHotkeys';
 import { batteryLevel, usePreferences } from './app/usePreferences';
 import { useProject, type ComponentDraft } from './app/useProject';
+import { useTeamRobot } from './app/useTeamRobot';
 import { useSessions } from './app/useSessions';
 import { useTelemetry } from './app/useTelemetry';
 import ActuatorInspector from './components/inspector/ActuatorInspector';
@@ -82,6 +83,13 @@ function Workspace() {
   const confirm = useConfirm();
   const [prefs, updatePrefs] = usePreferences();
   const project = useProject(auth.profile.id);
+  const team = useTeamRobot(project, {
+    userId: auth.profile.id,
+    displayName: auth.profile.display_name,
+    role: auth.profile.role,
+    teamId: auth.team?.id ?? null,
+    accessToken: auth.accessToken,
+  });
   const sessions = useSessions(auth.profile.id);
 
   const simulatorTargets = useMemo(() => simulatorTargetsFrom(project.nodes), [project.nodes]);
@@ -606,6 +614,7 @@ function Workspace() {
       <TopBar
         robotName={project.robot.name}
         saveState={project.saveState}
+        team={team}
         onOpenProjects={() => setSheet('projects')}
         onOpenPalette={() => setPaletteOpen(true)}
         telemetry={telemetry}
@@ -727,6 +736,7 @@ function Workspace() {
       {sheet === 'projects' && (
         <ProjectsSheet
           project={project}
+          team={team}
           onClose={() => {
             setSheet(null);
             setSelectedId(null);

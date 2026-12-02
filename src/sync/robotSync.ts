@@ -39,9 +39,21 @@ export type RobotSync = ReturnType<typeof createRobotSync>;
 
 const FLUSH_DELAY_MS = 300;
 const RETRY_DELAY_MS = 5_000;
+/** Limite do servidor por gravação; o restante vai na próxima. */
+const MAX_OPS = 500;
 
 function defaultIsNetworkError(error: unknown): boolean {
   return error instanceof Error && (error.name === 'NetworkError' || (error as { network?: boolean }).network === true);
+}
+
+/** Grava a sombra logo após criar o robô no servidor ("Enviar para a equipe"). */
+export function storeShadow(storage: RobotSyncOptions['storage'], key: string, entities: EntityMap, seq: number): void {
+  storage.set(key, JSON.stringify({ seq, shadow: entities }));
+}
+
+/** Chave da sombra no dispositivo: por conta e por robô. */
+export function shadowKey(userId: string, robotId: string): string {
+  return `robot-sync-v1:${userId}:${robotId}`;
 }
 
 export function createRobotSync(options: RobotSyncOptions) {
@@ -139,15 +151,6 @@ export function createRobotSync(options: RobotSyncOptions) {
     emit();
   }
 
-  /** Semeia a sombra logo após criar o robô no servidor ("Enviar para a equipe"). */
-  function seed(entities: EntityMap, initialSeq: number): void {
-    shadow = { ...entities };
-    local = { ...entities };
-    seq = initialSeq;
-    persist();
-    emit();
-  }
-
   function setLocal(entities: EntityMap): void {
     local = entities;
     emit();
@@ -170,7 +173,7 @@ export function createRobotSync(options: RobotSyncOptions) {
       emit();
       return;
     }
-    const ops = diffEntities(shadow, local ?? shadow);
+    const ops = diffEntities(shadow, local ?? shadow).slice(0, MAX_OPS);
     if (!ops.length) {
       offline = false;
       emit();
@@ -197,6 +200,7 @@ export function createRobotSync(options: RobotSyncOptions) {
     await inflight;
     inflight = null;
     emit();
+    if (!offline && !error && pending() > 0 && ops.length === MAX_OPS) await flush();
   }
 
   /** Mudanças publicadas no canal do robô. */
@@ -211,9 +215,21 @@ export function createRobotSync(options: RobotSyncOptions) {
     emit();
   }
 
+  /** Busca o que mudou (ex.: o canal reconectou e pode ter perdido transmissões) e envia o pendente. */
+  async function refresh(): Promise<void> {
+    if (!shadow || stopped) return;
+    try {
+      await pullAndApply();
+    } catch (failure) {
+      handleError(failure);
+    }
+    emit();
+    await flush();
+  }
+
   return {
     start,
-    seed,
+    refresh,
     setLocal,
     flush,
     receive,

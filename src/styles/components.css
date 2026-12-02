@@ -1087,3 +1087,7 @@
     transform: rotate(360deg);
   }
 }
+
+.callout--stack {
+  flex-direction: column;
+}

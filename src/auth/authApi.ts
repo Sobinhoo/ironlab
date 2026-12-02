@@ -56,6 +56,9 @@ const publicKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 
 export const authConfigured = Boolean(endpoint && publicKey);
 
+/** Endereço e chave pública do projeto (para o canal de tempo real). */
+export const supabaseEndpoint = { url: endpoint ?? '', apiKey: publicKey ?? '' };
+
 /** Servidor inalcançável (sem internet, DNS, Wi-Fi do robô…). */
 export class NetworkError extends Error {
   constructor(message = 'Sem conexão com o servidor do IRONLab.') {
