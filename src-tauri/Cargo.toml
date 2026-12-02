@@ -1,6 +1,6 @@
 [package]
 name = "ironlab"
-version = "0.33.0"
+version = "0.34.0"
 description = "IRONLab Engineering Workspace"
 authors = ["MCI Lab"]
 edition = "2021"
@@ -14,3 +14,13 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+
+# Binário de distribuição: otimizado, sem símbolos de depuração e sem
+# informações que facilitem a engenharia reversa.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
+debug = false

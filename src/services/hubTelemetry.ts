@@ -95,6 +95,11 @@ export async function fetchHubTelemetry(
   port: number,
   signal: AbortSignal
 ): Promise<HubTelemetry> {
+  // O app só conversa com o hub na rede local: um endereço da internet aqui seria
+  // engano ou tentativa de enviar dados para fora.
+  if (!isLocalIPv4(hubIp)) {
+    throw new Error('O endereço do hub precisa ser da rede local (ex.: 192.168.43.1)');
+  }
   const address = `${hubIp.trim()}:${port}`;
   let response: Response;
   try {
@@ -122,6 +127,13 @@ export async function fetchHubTelemetry(
 export function isValidIPv4(value: string): boolean {
   const parts = value.trim().split('.');
   return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
+}
+
+/** Rede local (RFC 1918), o próprio computador ou link-local: onde o Control Hub pode estar. */
+export function isLocalIPv4(value: string): boolean {
+  if (!isValidIPv4(value)) return false;
+  const [a, b] = value.trim().split('.').map(Number);
+  return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
 }
 
 export function isValidPort(value: string): boolean {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isValidIPv4, isValidPort, parseHubPayload } from './hubTelemetry';
+import { fetchHubTelemetry, isLocalIPv4, isValidIPv4, isValidPort, parseHubPayload } from './hubTelemetry';
 
 describe('parseHubPayload', () => {
   it('aceita a resposta de espera do OpMode', () => {
@@ -51,5 +51,25 @@ describe('validação de endereço', () => {
     expect(isValidPort('8765')).toBe(true);
     expect(isValidPort('0')).toBe(false);
     expect(isValidPort('70000')).toBe(false);
+  });
+});
+
+describe('isLocalIPv4', () => {
+  it('aceita endereços da rede local e do próprio computador', () => {
+    for (const ip of ['192.168.43.1', '192.168.49.1', '10.0.0.5', '172.16.0.1', '172.31.255.254', '127.0.0.1', '169.254.10.20']) {
+      expect(isLocalIPv4(ip)).toBe(true);
+    }
+  });
+
+  it('recusa endereços da internet e formatos inválidos', () => {
+    for (const ip of ['8.8.8.8', '172.32.0.1', '172.15.0.1', '1.2.3.4', '192.169.0.1', 'evil.com', '', '192.168.1']) {
+      expect(isLocalIPv4(ip)).toBe(false);
+    }
+  });
+});
+
+describe('fetchHubTelemetry fora da rede local', () => {
+  it('nem tenta conectar a um endereço da internet', async () => {
+    await expect(fetchHubTelemetry('8.8.8.8', 80, new AbortController().signal)).rejects.toThrow(/rede local/);
   });
 });

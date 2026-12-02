@@ -1,8 +1,7 @@
-
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "IRONLab",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "identifier": "com.mcilab.ironlab",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -11,18 +10,30 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [
-      {
-        "title": "IRONLab",
-        "width": 1440,
-        "height": 900,
-        "minWidth": 900,
-        "minHeight": 620
-      }
-    ],
+    "windows": [],
     "security": {
-      "csp": null
-    }
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' https://challenges.cloudflare.com",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "font-src": "'self' data:",
+        "connect-src": "'self' ipc: http://ipc.localhost https://*.supabase.co wss://*.supabase.co http://*:*",
+        "frame-src": "https://challenges.cloudflare.com",
+        "worker-src": "'self' blob:",
+        "object-src": "'none'",
+        "base-uri": "'self'",
+        "form-action": "'none'"
+      },
+      "freezePrototype": false,
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ],
+      "assetProtocol": {
+        "enable": false
+      }
+    },
+    "withGlobalTauri": false
   },
   "bundle": {
     "active": true,
@@ -31,6 +42,7 @@
       "msi"
     ],
     "icon": [
+      "icons/icon.png",
       "icons/icon.ico"
     ]
   }
