@@ -47,6 +47,7 @@ O tratamento observa a boa-fé e os princípios do art. 6º da LGPD:
 | Dados de estudantes menores de idade: nome de exibição e e-mail | Estudante, via técnico | Permitir o uso pelo estudante | Consentimento específico de um dos pais ou responsável (art. 14, §1º), coletado pela instituição de ensino e confirmado pelo técnico; para adolescentes, também a execução de contrato no **melhor interesse** (art. 14, *caput*; Enunciado CD/ANPD 1/2023) |
 | Aceites: versão e código de verificação de cada documento, declarações, data e hora | Todos | Comprovar o aceite e o cumprimento da lei | Cumprimento de obrigação legal e exercício regular de direitos (art. 7º, II e VI) |
 | Dados da equipe no laboratório: mapas, manutenção (com autor), sessões, telemetria do robô | Equipe | Prestar o serviço | Execução de contrato (art. 7º, V) |
+| Presença: quem está com um robô da equipe aberto agora (nome de exibição e papel), mostrada só aos colegas da equipe e **não armazenada** | Membros da equipe | Evitar que duas pessoas mudem a mesma peça sem saber | Execução de contrato (art. 7º, V) |
 | Registros de acesso à aplicação: data, hora, IP | Todos | Cumprir o Marco Civil (art. 15) e garantir a segurança | Obrigação legal (art. 7º, II) |
 | Registros de auditoria: quem fez qual ação administrativa | Técnico, Administração | Segurança, prevenção de fraude e prestação de contas | Legítimo interesse (art. 7º, IX, e art. 10) e exercício regular de direitos (art. 7º, VI) |
 | IP e sinal anti-robô no envio do formulário | Quem envia | Evitar spam e abuso | Legítimo interesse (art. 7º, IX) |
@@ -112,6 +113,7 @@ f) **supervisão por adulto**: o técnico responsável gerencia, suspende e remo
 | Registros de aceite e auditoria | **5 anos** após o fim da relação | Exercício regular de direitos (art. 16, I e II; Código Civil, art. 206, §5º, I) |
 | Registro de incidentes de segurança | **5 anos** | Res. CD/ANPD 15/2024 |
 | Sessão e perfil no dispositivo | Até sair da conta ou expirar o acesso offline | — |
+| Robôs da equipe no servidor (inclusive os arquivados pelo técnico), com o autor da última alteração | Enquanto a equipe estiver ativa | Execução do contrato (art. 15, I) |
 | Robôs e sessões de teste no dispositivo | Até a própria pessoa excluí-los ou limpar os dados do navegador | Dados locais da conta |
 | Convites não aceitos | Removidos após **7 dias** sem uso, liberando a vaga | Minimização (art. 6º, III) |
 
@@ -155,9 +157,11 @@ Você, ou um dos pais ou o responsável legal, no caso de estudante menor de ida
 
 ## 10. Dados no seu dispositivo
 
-Para funcionar sem internet por tempo limitado, o IRONLab guarda no seu dispositivo a sessão e o seu perfil. Enquanto os robôs não forem sincronizados com o servidor, os mapas, os registros de manutenção e as sessões de teste da sua conta também ficam **apenas neste dispositivo**, separados por conta: quem entrar com outra conta no mesmo computador não os vê.
+Para funcionar sem internet por tempo limitado, o IRONLab guarda no seu dispositivo a sessão e o seu perfil. Os robôs, os registros de manutenção e as sessões de teste da sua conta também ficam no dispositivo, separados por conta: quem entrar com outra conta no mesmo computador não os vê.
 
-Ao **sair da conta**, a sessão e o perfil são removidos do dispositivo. Os robôs e as sessões de teste continuam guardados para a sua conta, para quando você entrar de novo. Em computadores compartilhados, para apagar também esses dados, exclua os robôs em **Projetos** antes de sair ou limpe os dados do navegador.
+Um robô só sai do dispositivo quando alguém da equipe usa **"Enviar para a equipe"**. A partir daí ele fica guardado também no servidor, acessível **somente aos membros ativos da equipe**, que o editam juntos em tempo real; o servidor registra quem fez a última alteração. Para continuar editando sem internet, o dispositivo guarda uma cópia do robô e as alterações ainda não enviadas, que são enviadas ao reconectar. As sessões de teste continuam apenas no dispositivo.
+
+Ao **sair da conta**, a sessão e o perfil são removidos do dispositivo. Os robôs e as sessões de teste continuam guardados para a sua conta, para quando você entrar de novo. Em computadores compartilhados, para apagar também esses dados, exclua os robôs em **Projetos** antes de sair ou limpe os dados do navegador. Excluir um robô da equipe do dispositivo não o apaga do servidor; o técnico pode arquivá-lo.
 
 ## 11. Alterações desta Política
 

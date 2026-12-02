@@ -40,6 +40,14 @@ Depois, escolha uma ação:
   - Destaque no texto as mudanças que reduzam direitos ou ampliem o uso de dados.
   - Atualize também o arquivo em `docs/termos/`.
 
+## Robôs da equipe
+
+Cada equipe pode ter até 50 robôs ativos no servidor, de até 2 MB cada. Os membros editam juntos em tempo real (veja [Editar o robô em equipe](edicao-em-equipe.md)). O técnico pode arquivar um robô. A Administração geral não abre robôs pelo aplicativo; se precisar consultar um robô por um pedido da equipe, use o SQL Editor e registre o motivo.
+
+O tempo real usa o **Realtime** do Supabase com canais privados (`robot:<id>`). Em **Project Settings → Realtime**, deixe desligada a opção que permite canais públicos ("Allow public access"), para que só canais com autorização funcionem.
+
+> No plano gratuito, o Supabase pausa o projeto depois de uma semana sem uso. Enquanto estiver pausado, o app mostra **Offline** e guarda as edições no dispositivo. Reative o projeto no painel.
+
 ## Implantação (Supabase)
 
 Faça **primeiro em um projeto de homologação**. Os passos, em ordem:
