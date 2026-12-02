@@ -125,3 +125,10 @@ export async function inviteTecnico(token: string, payload: { email: string; dis
 }
 
 export { deleteMember } from './teamApi';
+
+export type UnassignedAccount = { id: string; display_name: string; email: string; role: Role; active: boolean; created_at: string };
+
+/** Contas sem equipe (as antigas, bloqueadas na migração, aguardando atribuição). */
+export function listUnassigned(token: string): Promise<UnassignedAccount[]> {
+  return rpc('iron_admin_list_unassigned', token);
+}

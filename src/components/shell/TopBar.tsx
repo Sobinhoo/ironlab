@@ -255,6 +255,7 @@ function AccountMenu() {
             {auth.isAdminGeral && (
               <button type="button" role="menuitem" className="menu__item" onClick={run(auth.openAdmin)}>
                 <ShieldCheck /> Administração
+                {auth.pendingRequests > 0 && <span className="pill pill--warn">{auth.pendingRequests}</span>}
               </button>
             )}
             {auth.mode === 'online' && (

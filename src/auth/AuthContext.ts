@@ -17,6 +17,8 @@ export type AuthContextValue = {
   openTeam: () => void;
   /** Painel da Administração geral. */
   openAdmin: () => void;
+  /** Pedidos aguardando a Administração geral (0 para os demais). */
+  pendingRequests: number;
   openAccount: () => void;
 };
 

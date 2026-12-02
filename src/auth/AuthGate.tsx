@@ -17,6 +17,8 @@ import { takeInitialRedirect } from './authRedirect';
 import { AuthLayout, AuthSplash, ConfigMissing, LoginForm, SetPasswordForm } from './AuthScreens';
 import { offlineProfileFor, readStoredSession, storeCachedProfile, storeSession } from './session';
 import RequestAccessForm from './request/RequestAccessForm';
+import AdminPanel from '../admin/AdminPanel';
+import { listRequests } from './adminApi';
 import TeamDialog from './TeamDialog';
 import TermsScreen from './TermsScreen';
 
@@ -170,6 +172,23 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
   }, [readySession, readyMode, signOut, toast]);
 
   const readyMe = phase.name === 'ready' ? phase.me : null;
+
+  // Contador de pedidos pendentes para a Administração geral.
+  const [pendingRequests, setPendingRequests] = useState(0);
+  const [pendingTick, setPendingTick] = useState(0);
+  const readyIsAdmin = readyMe?.profile.role === 'admin_geral';
+  useEffect(() => {
+    if (!readySession || readyMode !== 'online' || !readyIsAdmin) return;
+    let cancelled = false;
+    listRequests(readySession.access_token)
+      .then((rows) => {
+        if (!cancelled) setPendingRequests(rows.length);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [readySession, readyMode, readyIsAdmin, pendingTick]);
   const context = useMemo<AuthContextValue | null>(() => {
     if (!readyMe || !readySession || !readyMode) return null;
     const needsInternet = (what: string) =>
@@ -185,8 +204,9 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
       openTeam: () => (readyMode === 'offline' ? needsInternet('Minha equipe') : setDialog('team')),
       openAdmin: () => (readyMode === 'offline' ? needsInternet('Administração') : setDialog('admin')),
       openAccount: () => setDialog('account'),
+      pendingRequests: readyIsAdmin ? pendingRequests : 0,
     };
-  }, [readyMe, readySession, readyMode, signOut, toast]);
+  }, [readyMe, readySession, readyMode, signOut, toast, readyIsAdmin, pendingRequests]);
 
   if (phase.name === 'checking') return <AuthSplash text="Verificando sua sessão…" />;
 
@@ -245,6 +265,14 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
       {dialog === 'team' && phase.me.team && (
         <TeamDialog token={phase.session.access_token} me={phase.me.profile} team={phase.me.team} onClose={() => setDialog(null)} />
       )}
+      {dialog === 'admin' && context.isAdminGeral && (
+        <AdminPanel
+          token={phase.session.access_token}
+          pending={pendingRequests}
+          onPendingChanged={() => setPendingTick((n) => n + 1)}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog === 'account' && (
         <AccountDialog
           profile={phase.me.profile}
@@ -282,6 +310,7 @@ function DevAuth({ children }: { children: ReactNode }) {
       openAdmin: () =>
         toast({ title: 'Administração indisponível sem Supabase', description: 'O modo de desenvolvimento local não acessa o banco.', tone: 'warning' }),
       openAccount: () => setDialog(true),
+      pendingRequests: 0,
     }),
     [profile, toast]
   );
