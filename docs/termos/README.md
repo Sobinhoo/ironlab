@@ -62,16 +62,17 @@ Todo aceite fica registrado no banco com a pessoa, a **versão exata** do docume
 
 ## 4. Antes de publicar: checklist
 
-- [ ] Definir o **controlador** dos dados: a pessoa física ou jurídica que responde pelo IRONLab. Se for pessoa física, avaliar com advogado a constituição de pessoa jurídica ou associação, por causa da responsabilidade pessoal.
+- [x] Definir o **controlador** dos dados: pessoa física (Roberto Patrício de Almeida Sobrinho). Ainda falta avaliar com advogado a constituição de pessoa jurídica ou associação, por causa da responsabilidade pessoal.
 - [ ] Confirmar se o IRONLab se enquadra como **agente de pequeno porte** (Res. CD/ANPD 2/2022). Mesmo dispensado de nomear encarregado, é obrigatório manter um **canal de comunicação** com os titulares.
-- [ ] Preencher todos os `[PREENCHER]`: nome, CPF ou CNPJ, e-mail, comarca e região do Supabase.
-- [ ] Confirmar a **região** do projeto Supabase e o mecanismo de transferência internacional (cláusulas-padrão, Res. 19/2024).
+- [x] Preencher os `[PREENCHER]`: nome, CPF, e-mail, encarregado, prazos, comarca (Fortaleza/CE) e região do Supabase. A data de vigência é preenchida por `npm run terms:build` no dia da publicação.
+- [x] Região do projeto Supabase de produção: **us-east-1** (Estados Unidos). - [ ] Confirmar com o advogado o mecanismo de transferência internacional (cláusulas-padrão, Res. 19/2024).
 - [ ] Elaborar o **Relatório de Impacto à Proteção de Dados (RIPD)**. Ele não é obrigatório em todos os casos, mas é recomendado por haver tratamento de dados de adolescentes.
 - [ ] Confirmar com as escolas que a **autorização dos pais já coletada por elas** menciona o uso de ferramentas digitais de terceiros e o tratamento de nome e e-mail do estudante. O consentimento da LGPD, art. 14, §1º, precisa ser **específico e destacado** para a finalidade. Se a autorização da escola for genérica, ela precisa ser complementada.
 - [ ] Revisão jurídica dos pontos **⚠ Verificar**, sobretudo o ECA Digital.
 - [ ] **Licença do código:** o repositório no GitHub está **público** e **não tem arquivo de licença**. Sem licença, todos os direitos ficam reservados, mas qualquer pessoa consegue ler o código. Para que as cláusulas de propriedade intelectual e contra engenharia reversa tenham força prática, recomenda-se tornar o repositório **privado** e incluir um aviso de licença proprietária.
 - [ ] Verificar se a marca "IRONLab" está registrada no INPI ou pode ser registrada.
-- [ ] Publicar os textos no app (versão 1.0) e guardar os PDFs datados.
+- [ ] Depois da revisão, remover os avisos **⚠ Verificar** e a marca "minuta para revisão jurídica" (a versão final se recusa a sair com eles).
+- [ ] Publicar os textos no app (versão 1.0, `npm run terms:build`) e guardar os PDFs datados.
 
 ## 5. Como atualizar um documento
 

@@ -22,8 +22,8 @@ Elaborada conforme a Lei Geral de Proteção de Dados Pessoais (**LGPD — Lei 1
 
 | Papel (LGPD, art. 5º) | Quem |
 |---|---|
-| **Controlador**: decide sobre o tratamento | [PREENCHER: nome ou razão social], [PREENCHER: CPF/CNPJ], [PREENCHER: endereço] |
-| **Encarregado** ou **canal de comunicação** com os titulares (art. 41; Res. CD/ANPD 2/2022, art. 11) | [PREENCHER: nome] · [PREENCHER: e-mail de privacidade] |
+| **Controlador**: decide sobre o tratamento | Roberto Patrício de Almeida Sobrinho, CPF 079.170.623-09, Rua Agapito dos Santos, 750, CEP 60010-250, Fortaleza/CE |
+| **Encarregado** ou **canal de comunicação** com os titulares (art. 41; Res. CD/ANPD 2/2022, art. 11) | Antonio Gabriel de Sousa Silva · ironhideftc@gmail.com |
 | **Operadores**: tratam dados em nome do controlador | Supabase Inc. (banco de dados, autenticação e e-mails do serviço); Cloudflare Inc. (verificação anti-robô do formulário de adesão) |
 
 > ⚠ Verificar: se o IRONLab se enquadrar como agente de tratamento de pequeno porte (Res. CD/ANPD 2/2022), fica dispensado de nomear encarregado, mas **deve manter o canal de comunicação** acima.
@@ -76,12 +76,12 @@ O registro dessa avaliação fica disponível à ANPD (LGPD, art. 10, §3º).
 
 5.2. Medidas adotadas:
 
-a) **autorização de um dos pais ou do responsável legal** antes do convite de qualquer estudante menor de 18 anos. Ela é coletada pela **instituição de ensino** da equipe e **confirmada pelo técnico**, que se compromete a verificar se cobre o uso do IRONLab (art. 14, §§ 1º e 5º). O consentimento é colhido mesmo para adolescentes, ainda que a ANPD admita outras bases legais (Enunciado CD/ANPD 1/2023), por ser a opção **mais protetiva**;
-b) **minimização**: do estudante, só o nome de exibição e o e-mail;
-c) **privacidade por padrão**: o estudante só é visível para a própria equipe e, dentro dela, os colegas não veem o e-mail;
-d) nenhuma publicidade, perfilamento, venda de dados, conteúdo público, chat aberto ou contato com pessoas de fora da equipe;
-e) **informação clara e acessível** (art. 14, §6º), com o resumo no topo desta Política;
-f) **supervisão por adulto**: o técnico responsável gerencia, suspende e remove as contas, e os pais ou responsáveis podem exercer os direitos do estudante a qualquer momento (seção 8).
+- a) **autorização de um dos pais ou do responsável legal** antes do convite de qualquer estudante menor de 18 anos. Ela é coletada pela **instituição de ensino** da equipe e **confirmada pelo técnico**, que se compromete a verificar se cobre o uso do IRONLab (art. 14, §§ 1º e 5º). O consentimento é colhido mesmo para adolescentes, ainda que a ANPD admita outras bases legais (Enunciado CD/ANPD 1/2023), por ser a opção **mais protetiva**;
+- b) **minimização**: do estudante, só o nome de exibição e o e-mail;
+- c) **privacidade por padrão**: o estudante só é visível para a própria equipe e, dentro dela, os colegas não veem o e-mail;
+- d) nenhuma publicidade, perfilamento, venda de dados, conteúdo público, chat aberto ou contato com pessoas de fora da equipe;
+- e) **informação clara e acessível** (art. 14, §6º), com o resumo no topo desta Política;
+- f) **supervisão por adulto**: o técnico responsável gerencia, suspende e remove as contas, e os pais ou responsáveis podem exercer os direitos do estudante a qualquer momento (seção 8).
 
 5.3. Desde 17/03/2026 está em vigor o **ECA Digital (Lei 15.211/2025)**, aplicável a produtos e serviços de tecnologia direcionados a crianças e adolescentes ou de **acesso provável** por eles (art. 1º). As medidas acima foram desenhadas com base na proteção por padrão e na supervisão por adulto previstas nessa lei.
 
@@ -100,7 +100,7 @@ f) **supervisão por adulto**: o técnico responsável gerencia, suspende e remo
 
 **Nenhuma equipe tem acesso a dados de outra equipe.** O próprio servidor impõe essa separação, não só o aplicativo.
 
-**Transferência internacional (arts. 33 a 36).** Os operadores podem processar dados fora do Brasil. A transferência ocorre com base em [PREENCHER: cláusulas-padrão contratuais da ANPD (Res. CD/ANPD 19/2024) ou outro mecanismo válido]. A região de armazenamento principal é [PREENCHER: região do projeto Supabase].
+**Transferência internacional (arts. 33 a 36).** Os operadores podem processar dados fora do Brasil. A transferência ocorre com base em cláusulas-padrão contratuais da ANPD (Res. CD/ANPD 19/2024). A região de armazenamento principal é a região us-east-1 (Virgínia do Norte, Estados Unidos).
 
 ## 7. Por quanto tempo guardamos
 
@@ -134,7 +134,7 @@ Você, ou um dos pais ou o responsável legal, no caso de estudante menor de ida
 9. revogação do consentimento (art. 8º, §5º);
 10. oposição a tratamento irregular (art. 18, §2º).
 
-**Como pedir:** pelo e-mail [PREENCHER: e-mail de privacidade] ou por meio do técnico da equipe. Podemos pedir informações para **confirmar a identidade** de quem solicita, para proteger os seus dados.
+**Como pedir:** pelo e-mail ironhideftc@gmail.com ou por meio do técnico da equipe. Podemos pedir informações para **confirmar a identidade** de quem solicita, para proteger os seus dados.
 
 **Prazo:** a confirmação e o acesso em formato simplificado são imediatos. A **declaração completa** é entregue em até **15 dias** (art. 19, II). Para agentes de pequeno porte, os prazos podem ser contados em dobro (Res. CD/ANPD 2/2022).
 
@@ -169,4 +169,4 @@ Mudanças relevantes geram nova versão, **destacada** no aplicativo, que precis
 
 ## 12. Contato
 
-Dúvidas e pedidos sobre privacidade: **[PREENCHER: e-mail de privacidade]**.
+Dúvidas e pedidos sobre privacidade: **ironhideftc@gmail.com**.

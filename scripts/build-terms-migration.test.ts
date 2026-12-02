@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTermsMigration } from './build-terms-migration.mjs';
+import { buildTermsMigration, formatVigencia } from './build-terms-migration.mjs';
 
 const docs = [
   { kind: 'uso', version: '1.0', body: 'abc' },
@@ -34,5 +34,23 @@ describe('buildTermsMigration', () => {
 
   it('recusa tipo desconhecido', () => {
     expect(() => buildTermsMigration([{ kind: 'outro', version: '1.0', body: 'x' }])).toThrow(/tipo/);
+  });
+});
+
+describe('data de vigência e revisão jurídica', () => {
+  const doc = (body: string) => [{ kind: 'uso', version: '1.0', body }];
+
+  it('preenche a data de vigência no dia da publicação', () => {
+    const sql = buildTermsMigration(doc('Vigente a partir de [PREENCHER: data].'), { vigencia: '2027-02-01' });
+    expect(sql).toContain('Vigente a partir de 1 de fevereiro de 2027.');
+  });
+
+  it('recusa data inválida', () => {
+    expect(() => formatVigencia('01/02/2027')).toThrow(/inválida/);
+  });
+
+  it('a versão final recusa avisos da revisão jurídica', () => {
+    expect(() => buildTermsMigration(doc('texto\n> ⚠ Verificar: prazo'))).toThrow(/revisão jurídica/);
+    expect(() => buildTermsMigration(doc('Versão 1.0 · minuta para revisão jurídica'))).toThrow(/revisão jurídica/);
   });
 });

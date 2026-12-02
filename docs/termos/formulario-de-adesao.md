@@ -59,7 +59,7 @@ Cada documento abre para leitura antes de a caixa ser liberada. O aplicativo reg
 
 O responsável revisa todos os dados e envia. A tela de confirmação mostra a mesma mensagem em qualquer caso, para não revelar se o e-mail já existe:
 
-> **Pedido recebido.** Se estiver tudo certo, a Administração do IRONLab analisa em até [PREENCHER: 5] dias úteis. Você receberá a resposta no e-mail informado. Enquanto isso, confirme com a sua escola se a autorização dos pais dos estudantes menores de idade cobre o uso de ferramentas digitais como o IRONLab.
+> **Pedido recebido.** Se estiver tudo certo, a Administração do IRONLab analisa em até 5 dias úteis. Você receberá a resposta no e-mail informado. Enquanto isso, confirme com a sua escola se a autorização dos pais dos estudantes menores de idade cobre o uso de ferramentas digitais como o IRONLab.
 
 ---
 
