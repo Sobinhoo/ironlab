@@ -13,7 +13,10 @@
     "test:watch": "vitest",
     "preview": "vite preview",
     "desktop:dev": "tauri dev",
-    "desktop:build": "tauri build"
+    "desktop:build": "tauri build",
+    "db:start": "npx -y supabase@2 start",
+    "db:reset": "npx -y supabase@2 db reset",
+    "db:test": "npx -y supabase@2 test db"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",
