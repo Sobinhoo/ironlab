@@ -16,6 +16,7 @@ import { AuthContext, type AuthContextValue, type AuthMode } from './AuthContext
 import { takeInitialRedirect } from './authRedirect';
 import { AuthLayout, AuthSplash, ConfigMissing, LoginForm, SetPasswordForm } from './AuthScreens';
 import { offlineProfileFor, readStoredSession, storeCachedProfile, storeSession } from './session';
+import RequestAccessForm from './request/RequestAccessForm';
 import TermsScreen from './TermsScreen';
 
 type Notice = { tone: 'danger' | 'ok' | 'info'; text: string };
@@ -25,6 +26,7 @@ type Phase =
   | { name: 'signed-out'; notice?: Notice }
   | { name: 'set-password'; session: Session; flow: 'invite' | 'recovery' }
   | { name: 'terms'; session: Session; me: Me }
+  | { name: 'request-access' }
   | { name: 'ready'; session: Session; me: Me; mode: Exclude<AuthMode, 'dev'> };
 
 const DEV_BYPASS = import.meta.env.DEV && import.meta.env.VITE_DEV_AUTH_BYPASS === 'true';
@@ -213,11 +215,20 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
     );
   }
 
+  if (phase.name === 'request-access') {
+    return (
+      <AuthLayout>
+        <RequestAccessForm onBack={() => setPhase({ name: 'signed-out' })} />
+      </AuthLayout>
+    );
+  }
+
   if (phase.name === 'signed-out' || !context || phase.name !== 'ready') {
     return (
       <AuthLayout>
         <LoginForm
           initialNotice={phase.name === 'signed-out' ? phase.notice : null}
+          onRequestAccess={() => setPhase({ name: 'request-access' })}
           onSignedIn={(session) => {
             storeSession(session);
             setPhase({ name: 'checking', session });

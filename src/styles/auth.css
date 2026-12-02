@@ -398,3 +398,102 @@
 .terms-md a {
   color: var(--c-accent-text);
 }
+
+/* ---------- Pedido de adesão ---------- */
+.request-form {
+  max-width: 640px;
+}
+.request-form__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--c-text-3);
+}
+.request-form__steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.request-form__steps span {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--c-line-strong);
+}
+.request-form__steps .is-current {
+  color: var(--c-text);
+  font-weight: 600;
+}
+.request-form__steps .is-current span {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+.request-form__steps .is-done span {
+  border-color: var(--c-accent-line);
+  color: var(--c-accent-text);
+}
+.request-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+.request-form__wide {
+  grid-column: 1 / -1;
+}
+.request-form__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.request-form__options legend {
+  width: 100%;
+  margin-bottom: var(--space-1);
+}
+.request-form__terms {
+  display: grid;
+  gap: var(--space-3);
+}
+.request-form__review {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.request-form__review dt {
+  color: var(--c-text-3);
+}
+.request-form__review dd {
+  margin: 0;
+  color: var(--c-text);
+  overflow-wrap: anywhere;
+}
+.request-form__nav {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.request-form__done-icon {
+  width: 40px;
+  height: 40px;
+  color: var(--c-ok);
+}
+.turnstile {
+  min-height: 65px;
+}
+@media (max-width: 560px) {
+  .request-form__grid,
+  .request-form__review {
+    grid-template-columns: 1fr;
+  }
+}

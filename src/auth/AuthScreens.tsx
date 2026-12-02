@@ -108,9 +108,12 @@ function PasswordInput({
 
 export function LoginForm({
   onSignedIn,
+  onRequestAccess,
   initialNotice,
 }: {
   onSignedIn: (session: Session) => void;
+  /** Abre o formulário público de adesão de equipe. */
+  onRequestAccess?: () => void;
   initialNotice?: { tone: 'danger' | 'ok' | 'info'; text: string } | null;
 }) {
   const [mode, setMode] = useState<'login' | 'recovery'>('login');
@@ -223,6 +226,14 @@ export function LoginForm({
       )}
 
       <p className="auth-form__footnote">Acesso exclusivo a integrantes autorizados.</p>
+      {onRequestAccess && mode === 'login' && (
+        <p className="auth-form__footnote">
+          Sua equipe ainda não usa o IRONLab?{' '}
+          <button type="button" className="auth-form__link" onClick={onRequestAccess}>
+            Solicitar acesso para minha equipe
+          </button>
+        </p>
+      )}
     </form>
   );
 }
