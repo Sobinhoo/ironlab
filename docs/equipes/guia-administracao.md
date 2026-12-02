@@ -95,6 +95,7 @@ As contas antigas (`owner` e `admin`) viram Administração geral, e o `owner` f
 - Segredos: `TURNSTILE_SECRET` com a chave **de teste** da Cloudflare (`1x0000000000000000000000000000000AA`, que sempre aprova) e `IP_HASH_SALT`.
 - E-mail: SMTP do **Brevo** (`smtp-relay.brevo.com`), remetente confirmado no Brevo. Na produção, prefira um domínio próprio (por exemplo, com o Resend), para os convites não caírem no spam.
 - Cadastro aberto desligado.
+- Robôs da equipe (0.33): migração `20261203000900_iron_robots` aplicada em 2 de dezembro de 2026; teste em transação desfeita confirmou criar, mesclar, buscar, canal autorizado e transmissão pelo Realtime.
 - Conta de teste da Administração: `admin@homolog.ironlab.test`. Troque a senha pelo painel, em Authentication → Users, se for usar a homologação com outras pessoas.
 
 ### Teste de ponta a ponta (2 de dezembro de 2026)
