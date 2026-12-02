@@ -270,6 +270,11 @@ de cada declaração, para que haja prova do que foi aceito.
 
 ## 10. Documentação a escrever
 
+> **Redigido em 2026-12-02:** `docs/termos/` contém a versão 1.0 (minuta) de todos os documentos abaixo, mais o **modelo de Autorização dos Pais ou Responsáveis** e o **Formulário de Adesão** com os campos finais, que substitui a lista da seção 9.1 onde houver diferença. Também estão lá a fundamentação legal (`README.md`) e o checklist antes da publicação. Impactos no sistema:
+> - guardar **registros de acesso por 6 meses** (Marco Civil, art. 15);
+> - o pedido ganha os campos *faixa etária dos estudantes* e *a instituição autorizou?*;
+> - cada termo é registrado com hash SHA-256.
+
 - **Termos** (Markdown em `docs/termos/`, carregados como primeira versão de
   `iron_terms_versions` pela migração):
   - `termos-de-uso.md`: quem pode usar, contas individuais e intransferíveis,
