@@ -99,7 +99,18 @@ docs/equipes/*.md  docs/user-management.md  docs/autenticacao.md  CHANGELOG.md  
 **Files:**
 - Create: `supabase/config.toml`, `supabase/tests/000_helpers.sql`, `supabase/tests/001_smoke.test.sql`
 - Modify: `.github/workflows/ci.yml`, `package.json` (scripts)
-- Delete: `supabase/schema.sql` e `supabase/grants.sql`. O conteúdo deles vira a migração base `supabase/migrations/20261001000000_base.sql`, idêntica ao `schema.sql` + `grants.sql` atuais, para que `db reset` reproduza a produção.
+- Delete: `supabase/schema.sql` e `supabase/grants.sql`. O conteúdo vira a migração base `supabase/migrations/20261001000000_base.sql`, que precisa reproduzir **o que está em produção** (inspecionado em 2026-12-02, projeto `avdlxtbbswwkoywsldcm`, sem histórico de migrações):
+  - `schema.sql`;
+  - as migrações `20261023_iron_cloud_foundation.sql` e `20261024_iron_atomic_project_saves.sql` da branch `origin/feature/ironlab-roadmap-foundations`, que já estão aplicadas;
+  - `20261023_fix_profile_guard_auth_deletion.sql`.
+
+  **Não** inclui `grants.sql`: em produção não há nenhum grant a `anon` ou `authenticated`.
+
+  Estado de produção:
+  - tabelas `profiles`, `audit_logs`, `iron_teams`, `iron_team_members`, `iron_projects`, `iron_project_revisions` (as quatro `iron_*` vazias);
+  - funções `iron_can_access_team`, `iron_join_creator`, `iron_save_project`, `is_active`, `is_staff`, `profile_guard`, `rls_auto_enable`;
+  - um único usuário, `owner`;
+  - nenhuma Edge Function publicada.
 
 **Interfaces:**
 - Produces (schema `tests`, só em teste):
@@ -112,6 +123,7 @@ docs/equipes/*.md  docs/user-management.md  docs/autenticacao.md  CHANGELOG.md  
 
 - [ ] **Step 1:** `npx supabase@2 init`. Em `config.toml`: `[auth] enable_signup = false`, `site_url = "http://localhost:5173"`, `additional_redirect_urls = ["http://localhost:5173"]`, `[db] major_version = 15`.
 - [ ] **Step 2:** Mova `schema.sql` + `grants.sql` para a migração base; a migração existente `20261023_fix_profile_guard_auth_deletion.sql` fica depois dela. Rode `supabase db reset` e confira que termina sem erro.
+- [ ] **Step 2b:** Compare o catálogo local com o de produção: a mesma consulta de tabelas, colunas e tipos (`information_schema.columns`) e de funções (`pg_proc` em `public`) rodada no local e na produção (via `POST https://api.supabase.com/v1/projects/{ref}/database/query` com `read_only: true`). As listas devem ser iguais.
 - [ ] **Step 3:** Escreva `000_helpers.sql` (`create extension if not exists pgtap; create schema tests;` + funções acima) e `001_smoke.test.sql` com `select plan(1); select has_table('public','profiles'); select * from finish();`.
 - [ ] **Step 4:** `npm run db:test` → `All tests successful`.
 - [ ] **Step 5:** No CI, crie o job `database`: `supabase/setup-cli@v1` (version `2.x`), depois `supabase start -x studio,imgproxy,inbucket`, `supabase db reset`, `supabase test db`.
@@ -141,7 +153,12 @@ docs/equipes/*.md  docs/user-management.md  docs/autenticacao.md  CHANGELOG.md  
 
 - [ ] **Step 2:** `npm run db:test` → falham.
 - [ ] **Step 3:** Escreva a migração, nesta ordem:
-  1. cria `iron_teams`;
+  0. remove os objetos da branch roadmap, vazios em produção e que o projeto 2 vai redesenhar:
+     - tabelas `iron_project_revisions`, `iron_projects`, `iron_team_members`;
+     - funções `iron_save_project`, `iron_can_access_team`, `iron_join_creator`, `is_active`.
+
+     Antes de remover, a migração aborta se alguma dessas tabelas tiver linhas: `do $$ begin if exists(select 1 from public.iron_projects) then raise exception ...`;
+  1. recria `iron_teams` com as colunas novas (a tabela antiga está vazia, então `drop table` + `create table`);
   2. adiciona as colunas;
   3. converte o enum (`alter column role type ... using case ...`);
   4. `drop trigger profile_guard` e `drop function public.profile_guard`, `public.is_staff`;
