@@ -2,6 +2,7 @@
 begin;
 select plan(8);
 
+delete from public.iron_team_requests;
 update public.iron_terms_versions set active = false;
 insert into public.iron_terms_versions (kind, version, body_md, sha256, active) values
   ('uso', 'r1', 'uso', encode(extensions.digest('uso', 'sha256'), 'hex'), true),
