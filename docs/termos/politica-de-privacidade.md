@@ -22,8 +22,8 @@ Elaborada conforme a Lei Geral de Proteção de Dados Pessoais (**LGPD — Lei 1
 
 | Papel (LGPD, art. 5º) | Quem |
 |---|---|
-| **Controlador**: decide sobre o tratamento | [PREENCHER: nome ou razão social], [PREENCHER: CPF/CNPJ], [PREENCHER: endereço] |
-| **Encarregado** ou **canal de comunicação** com os titulares (art. 41; Res. CD/ANPD 2/2022, art. 11) | [PREENCHER: nome] · [PREENCHER: e-mail] |
+| **Controlador**: decide sobre o tratamento | Roberto Patrício de Almeida Sobrinho, CPF 079.170.623-09, Rua Agapito dos Santos, 750, CEP 60010-250, Fortaleza/CE |
+| **Encarregado** ou **canal de comunicação** com os titulares (art. 41; Res. CD/ANPD 2/2022, art. 11) | Antonio Gabriel de Sousa Silva · ironhideftc@gmail.com |
 | **Operadores**: tratam dados em nome do controlador | Supabase Inc. (banco de dados, autenticação e e-mails do serviço); Cloudflare Inc. (verificação anti-robô do formulário de adesão) |
 
 > ⚠ Verificar: se o IRONLab se enquadrar como agente de tratamento de pequeno porte (Res. CD/ANPD 2/2022), fica dispensado de nomear encarregado, mas **deve manter o canal de comunicação** acima.
@@ -134,7 +134,7 @@ Você, ou um dos pais ou o responsável legal, no caso de estudante menor de ida
 9. revogação do consentimento (art. 8º, §5º);
 10. oposição a tratamento irregular (art. 18, §2º).
 
-**Como pedir:** pelo e-mail [PREENCHER: e-mail] ou por meio do técnico da equipe. Podemos pedir informações para **confirmar a identidade** de quem solicita, para proteger os seus dados.
+**Como pedir:** pelo e-mail ironhideftc@gmail.com ou por meio do técnico da equipe. Podemos pedir informações para **confirmar a identidade** de quem solicita, para proteger os seus dados.
 
 **Prazo:** a confirmação e o acesso em formato simplificado são imediatos. A **declaração completa** é entregue em até **15 dias** (art. 19, II). Para agentes de pequeno porte, os prazos podem ser contados em dobro (Res. CD/ANPD 2/2022).
 
@@ -169,4 +169,4 @@ Mudanças relevantes geram nova versão, **destacada** no aplicativo, que precis
 
 ## 12. Contato
 
-Dúvidas e pedidos sobre privacidade: **[PREENCHER: e-mail]**.
+Dúvidas e pedidos sobre privacidade: **ironhideftc@gmail.com**.

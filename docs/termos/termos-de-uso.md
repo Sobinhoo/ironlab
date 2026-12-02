@@ -23,7 +23,7 @@
 
 Para estes Termos:
 
-- **IRONLab:** o aplicativo (web e desktop), seus servidores e serviços, mantidos por [PREENCHER: nome ou razão social], inscrito no [PREENCHER: CPF/CNPJ], com contato em [PREENCHER: e-mail].
+- **IRONLab:** o aplicativo (web e desktop), seus servidores e serviços, mantidos por Roberto Patrício de Almeida Sobrinho, inscrito no CPF 079.170.623-09, com contato em ironhideftc@gmail.com.
 - **Administração:** as pessoas autorizadas pelo IRONLab a aprovar equipes, conceder vagas e suspender contas.
 - **Equipe:** a equipe de robótica cujo pedido de adesão foi aprovado.
 - **Técnico:** o adulto responsável pela equipe no IRONLab, que aceitou o Termo de Responsabilidade do Técnico.
@@ -62,7 +62,7 @@ Para estes Termos:
 - criar contas para contornar o limite de vagas;
 - informar dados falsos.
 
-4.3. O usuário é responsável pelo sigilo da senha e pelas ações feitas com a sua conta. Suspeitas de uso indevido devem ser comunicadas de imediato ao técnico ou a [PREENCHER: e-mail].
+4.3. O usuário é responsável pelo sigilo da senha e pelas ações feitas com a sua conta. Suspeitas de uso indevido devem ser comunicadas de imediato ao técnico ou a ironhideftc@gmail.com.
 
 4.4. Quem deixar a equipe deve ter a conta suspensa ou removida pelo técnico, conforme o Termo de Responsabilidade do Técnico.
 
@@ -82,7 +82,7 @@ Para estes Termos:
 
 ## 6. Propriedade intelectual
 
-6.1. O IRONLab é protegido como programa de computador e obra intelectual (Lei 9.609/1998, art. 2º; Lei 9.610/1998). Isso inclui código, banco de dados, interface, textos, ícones, identidade visual e marca. Todos os direitos são reservados a [PREENCHER: nome ou razão social].
+6.1. O IRONLab é protegido como programa de computador e obra intelectual (Lei 9.609/1998, art. 2º; Lei 9.610/1998). Isso inclui código, banco de dados, interface, textos, ícones, identidade visual e marca. Todos os direitos são reservados a Roberto Patrício de Almeida Sobrinho.
 
 6.2. O usuário recebe uma **licença de uso pessoal, limitada, revogável, não exclusiva e intransferível**, válida enquanto tiver conta ativa e apenas para os fins da cláusula 5 (Lei 9.609/1998, art. 9º).
 
@@ -103,7 +103,7 @@ Para estes Termos:
 
 7.2. O usuário fica ciente de que a **invasão de dispositivo informático** é crime (Código Penal, art. 154-A, Leis 12.737/2012 e 14.155/2021). Também é crime a violação de direitos de autor de programa de computador (Lei 9.609/1998, art. 12). O IRONLab poderá comunicar as autoridades e preservar registros para esse fim.
 
-7.3. **Divulgação responsável.** Quem encontrar uma falha de segurança deve comunicá-la a [PREENCHER: e-mail] e deve:
+7.3. **Divulgação responsável.** Quem encontrar uma falha de segurança deve comunicá-la a ironhideftc@gmail.com e deve:
 - não explorar a falha além do mínimo necessário para demonstrá-la;
 - não acessar dados de terceiros;
 - não divulgá-la antes da correção.
@@ -131,7 +131,7 @@ Quem agir de boa-fé dessa forma não será alvo de medidas do IRONLab por causa
 
 9.3. A suspensão **bloqueia o acesso sem apagar dados**. Persistindo a violação, a conta ou a equipe pode ser encerrada.
 
-9.4. A equipe pode pedir o **encerramento** a qualquer momento pelo e-mail [PREENCHER: e-mail]. Cada usuário pode pedir o encerramento da própria conta. Os dados são eliminados conforme a Política de Privacidade (Marco Civil, art. 7º, X; LGPD, arts. 15 e 16).
+9.4. A equipe pode pedir o **encerramento** a qualquer momento pelo e-mail ironhideftc@gmail.com. Cada usuário pode pedir o encerramento da própria conta. Os dados são eliminados conforme a Política de Privacidade (Marco Civil, art. 7º, X; LGPD, arts. 15 e 16).
 
 ## 10. Funcionamento do serviço
 
@@ -175,4 +175,4 @@ Quem agir de boa-fé dessa forma não será alvo de medidas do IRONLab por causa
 
 ## 14. Contato
 
-[PREENCHER: nome ou razão social] · [PREENCHER: e-mail] · [PREENCHER: endereço]
+Roberto Patrício de Almeida Sobrinho · ironhideftc@gmail.com · Rua Agapito dos Santos, 750, CEP 60010-250, Fortaleza/CE

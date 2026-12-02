@@ -83,7 +83,7 @@ Comprometo-me a:
 
 5.2. **sair da conta** em computadores compartilhados, como os do laboratório e da escola;
 
-5.3. comunicar a [PREENCHER: e-mail], **em até 24 horas** depois de saber do fato:
+5.3. comunicar a ironhideftc@gmail.com, **em até 24 horas** depois de saber do fato:
 - suspeita de acesso indevido à minha conta ou à de um estudante;
 - perda de dispositivo com sessão aberta;
 - uso do IRONLab em desacordo com os Termos por alguém da equipe;
