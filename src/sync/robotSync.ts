@@ -1,0 +1,226 @@
+/**
+ * Sincronização de um robô da equipe (differential sync com "sombra").
+ *
+ * - `shadow`: última versão confirmada pelo servidor, com o seu `seq`.
+ * - `local`: o que está na tela (inclui edições ainda não enviadas).
+ * - Enviar: diferença shadow → local, uma requisição por vez.
+ * - Receber: aplica as entidades do servidor na sombra e reaplica as edições
+ *   locais pendentes por cima (rebase). A exclusão vence.
+ * Sombra e seq ficam no armazenamento do dispositivo, então edições feitas
+ * offline sobrevivem a fechar o app e são enviadas ao reconectar.
+ */
+import { diffEntities, entityKey, rebase, type EntityKind, type EntityMap, type EntityOp, type JsonObject } from './entities';
+
+export type ServerEntity = { kind: EntityKind; id: string; data: JsonObject | null; deleted: boolean; rev: number };
+export type ServerChanges = { seq: number; entities: ServerEntity[] };
+
+export type RobotTransport = {
+  pull(robotId: string, since: number): Promise<ServerChanges>;
+  push(robotId: string, ops: EntityOp[]): Promise<ServerChanges>;
+};
+
+export type SyncState = 'loading' | 'synced' | 'pending' | 'sending' | 'offline' | 'error';
+export type SyncStatus = { state: SyncState; pending: number; error?: string };
+
+export type RobotSyncOptions = {
+  robotId: string;
+  /** Chave no armazenamento do dispositivo (por conta e por robô). */
+  storageKey: string;
+  transport: RobotTransport;
+  storage: { get(key: string): string | null; set(key: string, value: string): void };
+  /** Estado a mostrar na tela depois de receber mudanças do servidor. */
+  onRemote(entities: EntityMap): void;
+  onStatus(status: SyncStatus): void;
+  schedule?: (fn: () => void, ms: number) => unknown;
+  isNetworkError?: (error: unknown) => boolean;
+};
+
+export type RobotSync = ReturnType<typeof createRobotSync>;
+
+const FLUSH_DELAY_MS = 300;
+const RETRY_DELAY_MS = 5_000;
+
+function defaultIsNetworkError(error: unknown): boolean {
+  return error instanceof Error && (error.name === 'NetworkError' || (error as { network?: boolean }).network === true);
+}
+
+export function createRobotSync(options: RobotSyncOptions) {
+  const schedule = options.schedule ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
+  const isNetworkError = options.isNetworkError ?? defaultIsNetworkError;
+  let shadow: EntityMap | null = null;
+  let seq = 0;
+  let local: EntityMap | null = null;
+  let inflight: Promise<void> | null = null;
+  let offline = false;
+  let error: string | undefined;
+  let stopped = false;
+  let flushTimer = false;
+
+  function pending(): number {
+    return shadow && local ? diffEntities(shadow, local).length : 0;
+  }
+
+  function emit(): void {
+    const count = pending();
+    const state: SyncState = !shadow
+      ? offline ? 'offline' : 'loading'
+      : inflight ? 'sending' : offline ? 'offline' : error ? 'error' : count ? 'pending' : 'synced';
+    options.onStatus({ state, pending: count, ...(error ? { error } : {}) });
+  }
+
+  function persist(): void {
+    if (shadow) options.storage.set(options.storageKey, JSON.stringify({ seq, shadow }));
+  }
+
+  function applyServer(changes: ServerChanges): void {
+    const base = shadow ?? {};
+    const next: EntityMap = { ...base };
+    for (const entity of changes.entities) {
+      const key = entityKey(entity.kind, entity.id);
+      if (entity.deleted || !entity.data) delete next[key];
+      else next[key] = entity.data;
+    }
+    const rebased = rebase(base, local ?? base, next);
+    shadow = next;
+    seq = Math.max(seq, changes.seq);
+    persist();
+    if (JSON.stringify(rebased) !== JSON.stringify(local)) {
+      local = rebased;
+      options.onRemote(rebased);
+    }
+  }
+
+  function handleError(failure: unknown): void {
+    if (isNetworkError(failure)) {
+      offline = true;
+      schedule(() => void flush(), RETRY_DELAY_MS);
+    } else {
+      error = failure instanceof Error ? failure.message : 'Não foi possível sincronizar o robô.';
+    }
+  }
+
+  async function pullAndApply(): Promise<void> {
+    const changes = await options.transport.pull(options.robotId, seq);
+    offline = false;
+    applyServer(changes);
+  }
+
+  /** Abre o robô. `fromDevice`: o estado salvo neste dispositivo (pode ter edições offline). */
+  async function start(fromDevice: EntityMap | null): Promise<void> {
+    const stored = options.storage.get(options.storageKey);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as { seq: number; shadow: EntityMap };
+        shadow = parsed.shadow;
+        seq = parsed.seq;
+        local = fromDevice ?? parsed.shadow;
+        options.onRemote(local);
+      } catch {
+        shadow = null;
+      }
+    }
+    try {
+      if (shadow) {
+        await pullAndApply();
+      } else {
+        const changes = await options.transport.pull(options.robotId, 0);
+        offline = false;
+        shadow = {};
+        local = null;
+        applyServer(changes);
+        if (local === null) {
+          local = { ...shadow };
+          options.onRemote(local);
+        }
+      }
+    } catch (failure) {
+      handleError(failure);
+    }
+    emit();
+  }
+
+  /** Semeia a sombra logo após criar o robô no servidor ("Enviar para a equipe"). */
+  function seed(entities: EntityMap, initialSeq: number): void {
+    shadow = { ...entities };
+    local = { ...entities };
+    seq = initialSeq;
+    persist();
+    emit();
+  }
+
+  function setLocal(entities: EntityMap): void {
+    local = entities;
+    emit();
+    if (!flushTimer) {
+      flushTimer = true;
+      schedule(() => {
+        flushTimer = false;
+        void flush();
+      }, FLUSH_DELAY_MS);
+    }
+  }
+
+  async function flush(): Promise<void> {
+    if (stopped) return;
+    if (inflight) {
+      await inflight;
+      return flush();
+    }
+    if (!shadow) {
+      emit();
+      return;
+    }
+    const ops = diffEntities(shadow, local ?? shadow);
+    if (!ops.length) {
+      offline = false;
+      emit();
+      return;
+    }
+    const sentFrom = seq;
+    inflight = (async () => {
+      try {
+        const result = await options.transport.push(options.robotId, ops);
+        offline = false;
+        error = undefined;
+        if (result.seq <= seq) {
+          // Já aplicado pela transmissão em tempo real.
+        } else if (result.seq === sentFrom + 1 && seq === sentFrom) {
+          applyServer(result);
+        } else {
+          await pullAndApply();
+        }
+      } catch (failure) {
+        handleError(failure);
+      }
+    })();
+    emit();
+    await inflight;
+    inflight = null;
+    emit();
+  }
+
+  /** Mudanças publicadas no canal do robô. */
+  async function receive(changes: ServerChanges): Promise<void> {
+    if (!shadow || stopped || changes.seq <= seq) return;
+    try {
+      if (changes.seq === seq + 1) applyServer(changes);
+      else await pullAndApply();
+    } catch (failure) {
+      handleError(failure);
+    }
+    emit();
+  }
+
+  return {
+    start,
+    seed,
+    setLocal,
+    flush,
+    receive,
+    current: (): EntityMap => local ?? shadow ?? {},
+    seq: () => seq,
+    stop: () => {
+      stopped = true;
+    },
+  };
+}
