@@ -35,8 +35,8 @@ Ninguém vê dados de outras equipes.
 ## Vagas
 
 - Cada estudante ocupa **uma vaga**, inclusive quando está com o acesso suspenso.
-- Um convite enviado já ocupa a vaga.
-- **Excluir** um estudante libera a vaga.
+- Um convite enviado já ocupa a vaga. Se a pessoa não entrar em **7 dias**, o convite expira e a vaga é liberada. Em **Minha equipe**, você vê quem está com "convite pendente" e pode **reenviar o convite**.
+- **Excluir** um estudante libera a vaga. **Suspender** bloqueia o acesso, mas mantém a vaga ocupada.
 - Precisa de mais vagas? Em **Minha equipe → Pedir mais vagas**. A Administração decide.
 
 ## Estudantes menores de idade

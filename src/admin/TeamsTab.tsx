@@ -171,7 +171,7 @@ export default function TeamsTab({ token }: { token: string }) {
               </span>
               <div className="member__who">
                 <strong>{m.display_name}</strong>
-                <small>{ROLE_LABELS[m.role]} · {m.email}{m.active ? '' : ' · suspenso'}</small>
+                <small>{ROLE_LABELS[m.role]} · {m.email}{m.active ? '' : ' · suspenso'}{m.pending ? ' · convite pendente' : ''}</small>
               </div>
               <div className="member__actions">
                 <button type="button" className="btn btn--sm" disabled={busy} onClick={() => void act(() => setProfileActive(token, m.id, !m.active), m.active ? 'Conta suspensa' : 'Conta reativada')}>

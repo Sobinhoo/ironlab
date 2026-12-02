@@ -51,7 +51,7 @@ Comprometo-me a:
 
 3.2. **não compartilhar** minha conta de técnico nem permitir que outra pessoa a use;
 
-3.3. **suspender ou remover**, em até [PREENCHER: 15] dias, a conta de quem deixar a equipe, liberando a vaga;
+3.3. **excluir**, em até [PREENCHER: 15] dias, a conta de quem deixar a equipe, liberando a vaga. A suspensão bloqueia o acesso, mas mantém a vaga ocupada;
 
 3.4. pedir mais vagas **somente pelo aplicativo**, sem criar contas por outros meios para contornar o limite;
 

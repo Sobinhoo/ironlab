@@ -76,3 +76,24 @@ export async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+/** Mensagem neutra quando o serviço de e-mail recusa o convite (limite, SMTP, endereço inválido). */
+export function inviteFailedResponse(): Response {
+  return json(
+    { error: 'Não foi possível enviar o convite agora. Confira o e-mail e tente de novo; se persistir, avise a Administração do IRONLab.' },
+    502,
+  );
+}
+
+/**
+ * Desfaz um convite cuja etapa no banco falhou. Só apaga o usuário se ele não
+ * tiver perfil — ou seja, se foi criado agora por esta chamada. Nunca apaga
+ * uma conta existente (o convite do Supabase devolve o id de quem já existe).
+ */
+export async function rollbackInvite(admin: SupabaseClient, userId: string): Promise<void> {
+  const { data: canDelete } = await admin.rpc('iron_svc_can_rollback_invite', { p_user: userId });
+  if (canDelete === true) await admin.auth.admin.deleteUser(userId);
+}
+
+export const EMAIL_IN_USE =
+  'Este e-mail já tem uma conta no IRONLab. Se for um convite pendente da sua equipe, use "Reenviar convite".';

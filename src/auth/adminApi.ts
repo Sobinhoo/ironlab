@@ -63,7 +63,7 @@ export type AuditEntry = {
   after_state: Record<string, unknown> | null;
 };
 
-export type AdminMember = { id: string; display_name: string; email: string; role: Role; active: boolean };
+export type AdminMember = { id: string; display_name: string; email: string; role: Role; active: boolean; pending: boolean };
 export type TeamDetail = { team: Team; members: AdminMember[]; audit: AuditEntry[] };
 
 export function listRequests(token: string, status: 'pending' | 'approved' | 'rejected' = 'pending'): Promise<(TeamRequest | SeatRequest)[]> {

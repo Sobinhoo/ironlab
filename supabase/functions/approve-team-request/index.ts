@@ -4,8 +4,18 @@
 // POST {request_id, seat_limit, redirect_to?}
 // 1. confere o JWT; 2. lê o pedido pendente; 3. convida o responsável por e-mail;
 // 4. iron_svc_approve_team_request cria a equipe e o perfil de técnico — e confere
-//    que quem chama é admin_geral. Se o passo 4 falhar, o convite é desfeito.
-import { dbErrorResponse, getCaller, json, preflight, redirectOrigin, serviceClient } from '../_shared/http.ts';
+//    que quem chama é admin_geral. E-mail já cadastrado → 409, sem convite. Se o
+//    passo 4 falhar, só o usuário criado agora é apagado.
+import {
+  dbErrorResponse,
+  getCaller,
+  inviteFailedResponse,
+  json,
+  preflight,
+  redirectOrigin,
+  rollbackInvite,
+  serviceClient,
+} from '../_shared/http.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -36,14 +46,19 @@ Deno.serve(async (request) => {
     if (!req) return json({ error: 'Pedido não encontrado.' }, 404);
     if (req.status !== 'pending') return json({ error: 'Este pedido já foi analisado.' }, 409);
 
+    // Nunca reaproveita uma conta existente (por exemplo, o mesmo responsável em dois pedidos).
+    const { data: exists, error: existsError } = await admin.rpc('iron_svc_email_exists', { p_email: req.contact_email });
+    if (existsError) return dbErrorResponse(existsError);
+    if (exists === true) {
+      return json({ error: 'O e-mail do responsável já tem uma conta no IRONLab. Recuse este pedido e oriente o uso de outro e-mail, ou transfira a conta existente.' }, 409);
+    }
+
     const redirectTo = redirectOrigin(body.redirect_to);
     const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(req.contact_email, {
       data: { display_name: req.contact_name },
       ...(redirectTo ? { redirectTo } : {}),
     });
-    if (inviteError || !invited.user) {
-      return json({ error: 'Não foi possível enviar o convite. Confira se o e-mail já tem uma conta.' }, 409);
-    }
+    if (inviteError || !invited.user) return inviteFailedResponse();
 
     const { data: teamId, error } = await admin.rpc('iron_svc_approve_team_request', {
       p_actor: caller.id,
@@ -52,7 +67,7 @@ Deno.serve(async (request) => {
       p_tecnico: invited.user.id,
     });
     if (error) {
-      await admin.auth.admin.deleteUser(invited.user.id);
+      await rollbackInvite(admin, invited.user.id);
       return dbErrorResponse(error);
     }
     return json({ ok: true, team_id: teamId });

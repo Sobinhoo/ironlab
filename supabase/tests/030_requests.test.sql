@@ -21,6 +21,7 @@ create function tests.request_payload(p_email text, p_ftc int) returns jsonb lan
     'terms_versions', (select jsonb_agg(id) from public.iron_terms_versions where active),
     'declarations', jsonb_build_array('teste'));
 $$;
+grant execute on function tests.request_payload(text, int) to service_role, authenticated;
 
 select tests.as_service();
 select lives_ok($$select public.iron_svc_submit_team_request(tests.request_payload('Resp@Escola.dev', 12001), 'ip-a')$$, 'envio aceito');

@@ -8,7 +8,8 @@ O IRONLab passa a ser organizado por **equipes**, com um banco de dados fechado 
 - Três papéis: **Administração geral** (vê e gerencia todas as equipes), **técnico** (um por equipe, o adulto responsável) e **estudante** (até o número de vagas definido para cada equipe).
 - **Pedido de adesão público** ("Solicitar acesso para minha equipe"): formulário em cinco etapas com rascunho salvo, captcha (Cloudflare Turnstile) e limite de envios; a resposta não revela se um e-mail já existe.
 - **Painel da Administração geral**: fila de pedidos de adesão e de vagas, aprovação com número de vagas (o técnico recebe o convite por e-mail), equipes (vagas, suspensão, transferência, troca de técnico), contas sem equipe, auditoria e publicação de termos.
-- **Minha equipe**: o técnico convida, suspende e exclui estudantes, com contador de vagas, e pede mais vagas; o estudante consulta (sem ver e-mails).
+- **Minha equipe**: o técnico convida, suspende e exclui estudantes, com contador de vagas, vê quem está com convite pendente, reenvia convites e pede mais vagas; o estudante consulta (sem ver e-mails).
+- Convites não aceitos em 7 dias expiram e liberam a vaga.
 
 ### Termos e LGPD
 - Termos de Uso, Política de Privacidade e Termo de Responsabilidade do Técnico em `docs/termos/` (minuta para revisão jurídica), com fundamentação legal.
@@ -18,7 +19,8 @@ O IRONLab passa a ser organizado por **equipes**, com um banco de dados fechado 
 ### Segurança
 - **Banco fechado**: nenhuma tabela é acessível com a chave pública; tudo passa por funções do servidor que conferem conta, equipe, papel e termos.
 - Vagas garantidas no banco com a equipe travada durante o convite (teste automático de corrida com 5 convites simultâneos).
-- Edge Functions reescritas: regras no banco (`iron_svc_*`), convite desfeito se o banco recusar.
+- Edge Functions reescritas: regras conferidas no banco **antes** de enviar o e-mail; um convite nunca apaga uma conta existente (só o usuário criado na própria chamada é desfeito).
+- Funções do banco fechadas por padrão (teste de invariante cobre todas as funções e tabelas); leituras da Administração auditadas; provas de aceite e registros de acesso sobrevivem à exclusão da conta.
 - Cadastro aberto desligado: contas só por convite.
 
 ### Aplicativo

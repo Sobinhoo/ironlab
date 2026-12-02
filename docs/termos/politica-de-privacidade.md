@@ -111,7 +111,9 @@ f) **supervisão por adulto**: o técnico responsável gerencia, suspende e remo
 | Registros de acesso à aplicação | **6 meses** (mínimo legal) | Marco Civil, art. 15 |
 | Registros de aceite e auditoria | **5 anos** após o fim da relação | Exercício regular de direitos (art. 16, I e II; Código Civil, art. 206, §5º, I) |
 | Registro de incidentes de segurança | **5 anos** | Res. CD/ANPD 15/2024 |
-| Cópias no dispositivo | Até sair da conta ou expirar o acesso offline | — |
+| Sessão e perfil no dispositivo | Até sair da conta ou expirar o acesso offline | — |
+| Robôs e sessões de teste no dispositivo | Até a própria pessoa excluí-los ou limpar os dados do navegador | Dados locais da conta |
+| Convites não aceitos | Removidos após **7 dias** sem uso, liberando a vaga | Minimização (art. 6º, III) |
 
 > ⚠ Verificar: prazos sugeridos, a confirmar na revisão jurídica.
 
@@ -153,7 +155,9 @@ Você, ou um dos pais ou o responsável legal, no caso de estudante menor de ida
 
 ## 10. Dados no seu dispositivo
 
-Para funcionar sem internet por tempo limitado, o IRONLab guarda no seu dispositivo a sessão, o perfil e uma cópia dos dados da equipe. **Saia da conta** ao usar computadores compartilhados. Ao sair, esses dados são removidos do dispositivo.
+Para funcionar sem internet por tempo limitado, o IRONLab guarda no seu dispositivo a sessão e o seu perfil. Enquanto os robôs não forem sincronizados com o servidor, os mapas, os registros de manutenção e as sessões de teste da sua conta também ficam **apenas neste dispositivo**, separados por conta: quem entrar com outra conta no mesmo computador não os vê.
+
+Ao **sair da conta**, a sessão e o perfil são removidos do dispositivo. Os robôs e as sessões de teste continuam guardados para a sua conta, para quando você entrar de novo. Em computadores compartilhados, para apagar também esses dados, exclua os robôs em **Projetos** antes de sair ou limpe os dados do navegador.
 
 ## 11. Alterações desta Política
 

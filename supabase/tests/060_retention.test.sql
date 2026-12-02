@@ -22,7 +22,7 @@ select tests.req('rejected', interval '11 months', 2);
 select tests.req('pending', interval '13 months', 3);
 select tests.req('approved', interval '13 months', 4);
 
-select is(public.iron_purge_expired(), '{"access_log": 1, "rejected_requests": 1}'::jsonb, 'purge informa o que removeu');
+select is(public.iron_purge_expired() - 'expired_invites', '{"access_log": 1, "rejected_requests": 1}'::jsonb, 'purge informa o que removeu');
 select is((select count(*)::int from public.iron_access_log where at < now() - interval '6 months'), 0, 'purge_removes_only_expired: acesso de 7 meses saiu');
 select is((select count(*)::int from public.iron_access_log), 1, 'purge_removes_only_expired: acesso de 5 meses ficou');
 select results_eq($$select ftc_number from public.iron_team_requests order by 1$$, $$values (2), (3), (4)$$,

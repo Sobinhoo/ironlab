@@ -297,7 +297,9 @@ f) **supervisão por adulto**: o técnico responsável gerencia, suspende e remo
 | Registros de acesso à aplicação | **6 meses** (mínimo legal) | Marco Civil, art. 15 |
 | Registros de aceite e auditoria | **5 anos** após o fim da relação | Exercício regular de direitos (art. 16, I e II; Código Civil, art. 206, §5º, I) |
 | Registro de incidentes de segurança | **5 anos** | Res. CD/ANPD 15/2024 |
-| Cópias no dispositivo | Até sair da conta ou expirar o acesso offline | — |
+| Sessão e perfil no dispositivo | Até sair da conta ou expirar o acesso offline | — |
+| Robôs e sessões de teste no dispositivo | Até a própria pessoa excluí-los ou limpar os dados do navegador | Dados locais da conta |
+| Convites não aceitos | Removidos após **7 dias** sem uso, liberando a vaga | Minimização (art. 6º, III) |
 
 > ⚠ Verificar: prazos sugeridos, a confirmar na revisão jurídica.
 
@@ -339,7 +341,9 @@ Você, ou um dos pais ou o responsável legal, no caso de estudante menor de ida
 
 ## 10. Dados no seu dispositivo
 
-Para funcionar sem internet por tempo limitado, o IRONLab guarda no seu dispositivo a sessão, o perfil e uma cópia dos dados da equipe. **Saia da conta** ao usar computadores compartilhados. Ao sair, esses dados são removidos do dispositivo.
+Para funcionar sem internet por tempo limitado, o IRONLab guarda no seu dispositivo a sessão e o seu perfil. Enquanto os robôs não forem sincronizados com o servidor, os mapas, os registros de manutenção e as sessões de teste da sua conta também ficam **apenas neste dispositivo**, separados por conta: quem entrar com outra conta no mesmo computador não os vê.
+
+Ao **sair da conta**, a sessão e o perfil são removidos do dispositivo. Os robôs e as sessões de teste continuam guardados para a sua conta, para quando você entrar de novo. Em computadores compartilhados, para apagar também esses dados, exclua os robôs em **Projetos** antes de sair ou limpe os dados do navegador.
 
 ## 11. Alterações desta Política
 
@@ -348,7 +352,7 @@ Mudanças relevantes geram nova versão, **destacada** no aplicativo, que precis
 ## 12. Contato
 
 Dúvidas e pedidos sobre privacidade: **[PREENCHER: e-mail de privacidade]**.
-$iron_terms$, 'f3a95a6c1480d5892cc4d248d124da911caa4f153140dd9745a8f7a8831efaf6', true);
+$iron_terms$, '216077a3e493d3981a333ef4572f6c7156083f05c59039ad7f8d5238f0057e13', true);
 update public.iron_terms_versions set active = false where kind = 'responsabilidade_tecnico' and active;
 insert into public.iron_terms_versions (kind, version, body_md, sha256, active)
 values ('responsabilidade_tecnico', '1.0-minuta', $iron_terms$# Termo de Responsabilidade do Técnico
@@ -404,7 +408,7 @@ Comprometo-me a:
 
 3.2. **não compartilhar** minha conta de técnico nem permitir que outra pessoa a use;
 
-3.3. **suspender ou remover**, em até [PREENCHER: 15] dias, a conta de quem deixar a equipe, liberando a vaga;
+3.3. **excluir**, em até [PREENCHER: 15] dias, a conta de quem deixar a equipe, liberando a vaga. A suspensão bloqueia o acesso, mas mantém a vaga ocupada;
 
 3.4. pedir mais vagas **somente pelo aplicativo**, sem criar contas por outros meios para contornar o limite;
 
@@ -485,5 +489,5 @@ Cada caixa é registrada com a versão do documento, a data e a hora:
 - [ ] Removerei do IRONLab quem **deixar a equipe**.
 
 *Estudantes aceitam, no primeiro acesso, apenas os Termos de Uso e a ciência da Política de Privacidade.*
-$iron_terms$, '0bb26b91e103641266154a73403d94e78f75921753eea72f464c691e226b8d63', true);
+$iron_terms$, 'c678d3753642a20bd11d5af2634323db444bd695d12d7794951990953cbf5cf9', true);
 commit;

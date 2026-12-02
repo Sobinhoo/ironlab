@@ -29,4 +29,8 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   'profile.transfer': 'Conta transferida',
   'terms.accept': 'Termos aceitos',
   'terms.publish': 'Nova versão de termo',
+  'profile.invite_expired': 'Convite expirado',
+  'admin.view_team': 'Administração abriu a equipe',
+  'admin.view_requests': 'Administração consultou pedidos',
+  'admin.view_unassigned': 'Administração consultou contas sem equipe',
 };

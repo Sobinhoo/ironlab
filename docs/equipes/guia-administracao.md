@@ -18,12 +18,14 @@ Depois, escolha uma ação:
 
 **Pedidos de vagas** aparecem na mesma lista. Para aprovar, defina o novo limite total.
 
+**Convites pendentes:** quem foi convidado e ainda não entrou aparece com o selo "convite pendente". O técnico pode **reenviar o convite**. Convites não aceitos em **7 dias** são removidos automaticamente, e a vaga é liberada (a remoção fica na auditoria como "Convite expirado").
+
 ## Equipes (aba Equipes)
 
 | Ação | Como | Efeito |
 |---|---|---|
 | Alterar vagas | Abra a equipe → "Vagas" → Salvar | Não pode ficar abaixo das vagas ocupadas. |
-| Suspender equipe | Abra a equipe → "Suspender equipe" | Todos os integrantes perdem o acesso, inclusive offline, na revalidação seguinte. Nada é apagado. |
+| Suspender equipe | Abra a equipe → "Suspender equipe" | Todos os integrantes perdem o acesso na próxima verificação com o servidor (ao entrar ou reconectar). Um computador que esteja sem internet mantém o acesso offline até reconectar, por no máximo 7 dias. Nada é apagado. |
 | Reativar equipe | "Reativar equipe" | O acesso volta. |
 | Suspender ou reativar uma pessoa | Lista de integrantes | Contas protegidas não podem ser suspensas. |
 | Transferir uma pessoa | "Mover para…" + papel | A pessoa sai da equipe antiga; o histórico continua com o nome dela. |
@@ -62,14 +64,17 @@ Faça **primeiro em um projeto de homologação**. Os passos, em ordem:
    npx supabase@2 secrets set TURNSTILE_SECRET=... IP_HASH_SALT=<texto aleatório longo>
    ```
    Nunca defina `TURNSTILE_VERIFY_URL` em produção.
-7. **Auth:**
+7. **E-mail (obrigatório):** em Authentication → SMTP Settings, configure um **SMTP próprio**, como um provedor de e-mail transacional. O envio padrão do Supabase serve só para testes: ele tem limite baixo por hora e, segundo a documentação, só entrega para os membros do projeto. Sem SMTP próprio, aprovações e convites falham com "Não foi possível enviar o convite agora". Confira o limite atual na documentação do Supabase.
+8. **Auth:**
    - em Authentication → Providers → Email, **desligue** "Allow new users to sign up";
    - em URL Configuration, preencha Site URL e Redirect URLs com os endereços do app.
-8. **Cloudflare Turnstile:** crie um site e use a *site key* em `VITE_TURNSTILE_SITE_KEY` no build do app.
-9. **Teste em homologação:**
+9. **Cloudflare Turnstile:** crie um site e use a *site key* em `VITE_TURNSTILE_SITE_KEY` no build do app.
+10. **Teste em homologação:**
    - envie um pedido;
    - aprove;
    - entre como técnico, aceite os termos e convide até lotar;
    - suspenda a equipe.
+
+**Nunca** rode `supabase test db --linked` contra um projeto real: os utilitários de teste (`supabase/tests/000_helpers.sql`) criariam funções que inserem usuários. Os testes são só para o banco local.
 
 As contas antigas (`owner` e `admin`) viram Administração geral, e o `owner` fica protegido. As demais ficam em "Contas sem equipe".

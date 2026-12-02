@@ -5,7 +5,7 @@ import { useConfirm, useToast } from '../components/ui/feedbackContext';
 import { normalizeSearch } from '../lib/format';
 import { fetchMe, ROLE_LABELS, type Profile, type Team } from './authApi';
 import { initials } from './AuthContext';
-import { deleteMember, inviteStudent, listTeamMembers, requestMoreSeats, setStudentActive, type TeamMember } from './teamApi';
+import { deleteMember, inviteStudent, listTeamMembers, requestMoreSeats, resendInvite, setStudentActive, type TeamMember } from './teamApi';
 
 type Props = { token: string; me: Profile; team: Team; onClose: () => void };
 
@@ -70,6 +70,19 @@ export default function TeamDialog({ token, me, team: initialTeam, onClose }: Pr
       toast({ title: member.active ? `${member.display_name} suspenso` : `${member.display_name} reativado`, tone: 'success' });
     } catch (err) {
       toast({ title: 'Alteração não aplicada', description: err instanceof Error ? err.message : undefined, tone: 'danger' });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function resend(member: TeamMember) {
+    if (!member.email) return;
+    setBusyId(member.id);
+    try {
+      await resendInvite(token, member.email);
+      toast({ title: 'Convite reenviado', description: member.email, tone: 'success' });
+    } catch (err) {
+      toast({ title: 'Convite não reenviado', description: err instanceof Error ? err.message : undefined, tone: 'danger' });
     } finally {
       setBusyId(null);
     }
@@ -180,6 +193,7 @@ export default function TeamDialog({ token, me, team: initialTeam, onClose }: Pr
                     <strong>
                       {member.display_name}
                       {member.id === me.id && <span className="pill">você</span>}
+                      {member.pending && <span className="pill pill--warn">convite pendente</span>}
                     </strong>
                     <small>
                       {ROLE_LABELS[member.role]}
@@ -189,6 +203,11 @@ export default function TeamDialog({ token, me, team: initialTeam, onClose }: Pr
                   </div>
                   {manageable && (
                     <div className="member__actions">
+                      {member.pending && (
+                        <button type="button" className="btn btn--sm" disabled={busy} onClick={() => void resend(member)} title="O convite expira em 7 dias sem uso">
+                          Reenviar convite
+                        </button>
+                      )}
                       <button type="button" className="btn btn--sm" disabled={busy} onClick={() => void toggle(member)}>
                         {member.active ? 'Suspender' : 'Reativar'}
                       </button>
