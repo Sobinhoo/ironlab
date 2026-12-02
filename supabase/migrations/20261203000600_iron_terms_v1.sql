@@ -77,17 +77,17 @@ Para estes Termos:
 
 5.2. É vedado:
 
-a) acessar, ou tentar acessar, dados de outras equipes ou funções para as quais o usuário não tem permissão;
-b) usar robôs, scripts ou outros meios automatizados fora das funções oferecidas pelo aplicativo;
-c) sobrecarregar, interromper ou prejudicar o serviço;
-d) inserir conteúdo ilegal, ofensivo, discriminatório, que exponha terceiros ou que viole direitos alheios;
-e) inserir dados pessoais de terceiros sem necessidade, como fotos de pessoas ou documentos;
-f) usar o IRONLab para fins comerciais sem autorização por escrito;
-g) praticar qualquer conduta das cláusulas 6 e 7.
+- a) acessar, ou tentar acessar, dados de outras equipes ou funções para as quais o usuário não tem permissão;
+- b) usar robôs, scripts ou outros meios automatizados fora das funções oferecidas pelo aplicativo;
+- c) sobrecarregar, interromper ou prejudicar o serviço;
+- d) inserir conteúdo ilegal, ofensivo, discriminatório, que exponha terceiros ou que viole direitos alheios;
+- e) inserir dados pessoais de terceiros sem necessidade, como fotos de pessoas ou documentos;
+- f) usar o IRONLab para fins comerciais sem autorização por escrito;
+- g) praticar qualquer conduta das cláusulas 6 e 7.
 
 ## 6. Propriedade intelectual
 
-6.1. O IRONLab é protegido como programa de computador e obra intelectual (Lei 9.609/1998, art. 2º; Lei 9.610/1998). Isso inclui código, banco de dados, interface, textos, ícones, identidade visual e marca. Todos os direitos são reservados a [PREENCHER: titular].
+6.1. O IRONLab é protegido como programa de computador e obra intelectual (Lei 9.609/1998, art. 2º; Lei 9.610/1998). Isso inclui código, banco de dados, interface, textos, ícones, identidade visual e marca. Todos os direitos são reservados a [PREENCHER: nome ou razão social].
 
 6.2. O usuário recebe uma **licença de uso pessoal, limitada, revogável, não exclusiva e intransferível**, válida enquanto tiver conta ativa e apenas para os fins da cláusula 5 (Lei 9.609/1998, art. 9º).
 
@@ -108,7 +108,7 @@ g) praticar qualquer conduta das cláusulas 6 e 7.
 
 7.2. O usuário fica ciente de que a **invasão de dispositivo informático** é crime (Código Penal, art. 154-A, Leis 12.737/2012 e 14.155/2021). Também é crime a violação de direitos de autor de programa de computador (Lei 9.609/1998, art. 12). O IRONLab poderá comunicar as autoridades e preservar registros para esse fim.
 
-7.3. **Divulgação responsável.** Quem encontrar uma falha de segurança deve comunicá-la a [PREENCHER: e-mail de segurança] e deve:
+7.3. **Divulgação responsável.** Quem encontrar uma falha de segurança deve comunicá-la a [PREENCHER: e-mail] e deve:
 - não explorar a falha além do mínimo necessário para demonstrá-la;
 - não acessar dados de terceiros;
 - não divulgá-la antes da correção.
@@ -132,11 +132,11 @@ Quem agir de boa-fé dessa forma não será alvo de medidas do IRONLab por causa
 - falta de autorização dos responsáveis para estudante menor de idade;
 - ordem de autoridade competente.
 
-9.2. Sempre que possível e sem prejuízo à segurança, o técnico é **avisado do motivo** e pode apresentar esclarecimentos em até [PREENCHER: 10] dias. Com base neles, a Administração pode reativar o acesso.
+9.2. Sempre que possível e sem prejuízo à segurança, o técnico é **avisado do motivo** e pode apresentar esclarecimentos em até 10 dias. Com base neles, a Administração pode reativar o acesso.
 
 9.3. A suspensão **bloqueia o acesso sem apagar dados**. Persistindo a violação, a conta ou a equipe pode ser encerrada.
 
-9.4. A equipe pode pedir o **encerramento** a qualquer momento pelo e-mail [PREENCHER]. Cada usuário pode pedir o encerramento da própria conta. Os dados são eliminados conforme a Política de Privacidade (Marco Civil, art. 7º, X; LGPD, arts. 15 e 16).
+9.4. A equipe pode pedir o **encerramento** a qualquer momento pelo e-mail [PREENCHER: e-mail]. Cada usuário pode pedir o encerramento da própria conta. Os dados são eliminados conforme a Política de Privacidade (Marco Civil, art. 7º, X; LGPD, arts. 15 e 16).
 
 ## 10. Funcionamento do serviço
 
@@ -176,12 +176,12 @@ Quem agir de boa-fé dessa forma não será alvo de medidas do IRONLab por causa
 
 13.3. Estes Termos são regidos pelas leis da República Federativa do Brasil.
 
-13.4. Fica eleito o foro da comarca de [PREENCHER] (CPC, art. 63). Quando o usuário for consumidor, prevalece o foro do seu domicílio (CDC, art. 101, I).
+13.4. Fica eleito o foro da comarca de Fortaleza/CE (CPC, art. 63). Quando o usuário for consumidor, prevalece o foro do seu domicílio (CDC, art. 101, I).
 
 ## 14. Contato
 
-[PREENCHER: nome do responsável] · [PREENCHER: e-mail] · [PREENCHER: endereço para correspondência, se houver]
-$iron_terms$, '5bd5b02a5dd0e2a990d8077a48109ef4f4218aa6be6712af6f77cea17511fcc9', true);
+[PREENCHER: nome ou razão social] · [PREENCHER: e-mail] · [PREENCHER: endereço]
+$iron_terms$, '8e68979c4af8aeab299ca223bad06af0eb403d8b9eab574bc031fa8ce8ecee32', true);
 update public.iron_terms_versions set active = false where kind = 'privacidade' and active;
 insert into public.iron_terms_versions (kind, version, body_md, sha256, active)
 values ('privacidade', '1.0-minuta', $iron_terms$# Política de Privacidade do IRONLab
@@ -209,7 +209,7 @@ Elaborada conforme a Lei Geral de Proteção de Dados Pessoais (**LGPD — Lei 1
 | Papel (LGPD, art. 5º) | Quem |
 |---|---|
 | **Controlador**: decide sobre o tratamento | [PREENCHER: nome ou razão social], [PREENCHER: CPF/CNPJ], [PREENCHER: endereço] |
-| **Encarregado** ou **canal de comunicação** com os titulares (art. 41; Res. CD/ANPD 2/2022, art. 11) | [PREENCHER: nome] · [PREENCHER: e-mail de privacidade] |
+| **Encarregado** ou **canal de comunicação** com os titulares (art. 41; Res. CD/ANPD 2/2022, art. 11) | [PREENCHER: nome] · [PREENCHER: e-mail] |
 | **Operadores**: tratam dados em nome do controlador | Supabase Inc. (banco de dados, autenticação e e-mails do serviço); Cloudflare Inc. (verificação anti-robô do formulário de adesão) |
 
 > ⚠ Verificar: se o IRONLab se enquadrar como agente de tratamento de pequeno porte (Res. CD/ANPD 2/2022), fica dispensado de nomear encarregado, mas **deve manter o canal de comunicação** acima.
@@ -262,12 +262,12 @@ O registro dessa avaliação fica disponível à ANPD (LGPD, art. 10, §3º).
 
 5.2. Medidas adotadas:
 
-a) **autorização de um dos pais ou do responsável legal** antes do convite de qualquer estudante menor de 18 anos. Ela é coletada pela **instituição de ensino** da equipe e **confirmada pelo técnico**, que se compromete a verificar se cobre o uso do IRONLab (art. 14, §§ 1º e 5º). O consentimento é colhido mesmo para adolescentes, ainda que a ANPD admita outras bases legais (Enunciado CD/ANPD 1/2023), por ser a opção **mais protetiva**;
-b) **minimização**: do estudante, só o nome de exibição e o e-mail;
-c) **privacidade por padrão**: o estudante só é visível para a própria equipe e, dentro dela, os colegas não veem o e-mail;
-d) nenhuma publicidade, perfilamento, venda de dados, conteúdo público, chat aberto ou contato com pessoas de fora da equipe;
-e) **informação clara e acessível** (art. 14, §6º), com o resumo no topo desta Política;
-f) **supervisão por adulto**: o técnico responsável gerencia, suspende e remove as contas, e os pais ou responsáveis podem exercer os direitos do estudante a qualquer momento (seção 8).
+- a) **autorização de um dos pais ou do responsável legal** antes do convite de qualquer estudante menor de 18 anos. Ela é coletada pela **instituição de ensino** da equipe e **confirmada pelo técnico**, que se compromete a verificar se cobre o uso do IRONLab (art. 14, §§ 1º e 5º). O consentimento é colhido mesmo para adolescentes, ainda que a ANPD admita outras bases legais (Enunciado CD/ANPD 1/2023), por ser a opção **mais protetiva**;
+- b) **minimização**: do estudante, só o nome de exibição e o e-mail;
+- c) **privacidade por padrão**: o estudante só é visível para a própria equipe e, dentro dela, os colegas não veem o e-mail;
+- d) nenhuma publicidade, perfilamento, venda de dados, conteúdo público, chat aberto ou contato com pessoas de fora da equipe;
+- e) **informação clara e acessível** (art. 14, §6º), com o resumo no topo desta Política;
+- f) **supervisão por adulto**: o técnico responsável gerencia, suspende e remove as contas, e os pais ou responsáveis podem exercer os direitos do estudante a qualquer momento (seção 8).
 
 5.3. Desde 17/03/2026 está em vigor o **ECA Digital (Lei 15.211/2025)**, aplicável a produtos e serviços de tecnologia direcionados a crianças e adolescentes ou de **acesso provável** por eles (art. 1º). As medidas acima foram desenhadas com base na proteção por padrão e na supervisão por adulto previstas nessa lei.
 
@@ -286,7 +286,7 @@ f) **supervisão por adulto**: o técnico responsável gerencia, suspende e remo
 
 **Nenhuma equipe tem acesso a dados de outra equipe.** O próprio servidor impõe essa separação, não só o aplicativo.
 
-**Transferência internacional (arts. 33 a 36).** Os operadores podem processar dados fora do Brasil. A transferência ocorre com base em [PREENCHER: cláusulas-padrão contratuais da ANPD (Res. CD/ANPD 19/2024) ou outro mecanismo válido]. A região de armazenamento principal é [PREENCHER: região do projeto Supabase].
+**Transferência internacional (arts. 33 a 36).** Os operadores podem processar dados fora do Brasil. A transferência ocorre com base em cláusulas-padrão contratuais da ANPD (Res. CD/ANPD 19/2024). A região de armazenamento principal é a região us-east-1 (Virgínia do Norte, Estados Unidos).
 
 ## 7. Por quanto tempo guardamos
 
@@ -320,7 +320,7 @@ Você, ou um dos pais ou o responsável legal, no caso de estudante menor de ida
 9. revogação do consentimento (art. 8º, §5º);
 10. oposição a tratamento irregular (art. 18, §2º).
 
-**Como pedir:** pelo e-mail [PREENCHER: e-mail de privacidade] ou por meio do técnico da equipe. Podemos pedir informações para **confirmar a identidade** de quem solicita, para proteger os seus dados.
+**Como pedir:** pelo e-mail [PREENCHER: e-mail] ou por meio do técnico da equipe. Podemos pedir informações para **confirmar a identidade** de quem solicita, para proteger os seus dados.
 
 **Prazo:** a confirmação e o acesso em formato simplificado são imediatos. A **declaração completa** é entregue em até **15 dias** (art. 19, II). Para agentes de pequeno porte, os prazos podem ser contados em dobro (Res. CD/ANPD 2/2022).
 
@@ -355,8 +355,8 @@ Mudanças relevantes geram nova versão, **destacada** no aplicativo, que precis
 
 ## 12. Contato
 
-Dúvidas e pedidos sobre privacidade: **[PREENCHER: e-mail de privacidade]**.
-$iron_terms$, 'be2fe9618745c194e29e8fc08b1ad3c187f7a830b731e1d0416301b5df4c4bb1', true);
+Dúvidas e pedidos sobre privacidade: **[PREENCHER: e-mail]**.
+$iron_terms$, '3b0246b514ddbbef5083381c5017c5ad212bc08ef0fd07d95fd457d13bc5d043', true);
 update public.iron_terms_versions set active = false where kind = 'responsabilidade_tecnico' and active;
 insert into public.iron_terms_versions (kind, version, body_md, sha256, active)
 values ('responsabilidade_tecnico', '1.0-minuta', $iron_terms$# Termo de Responsabilidade do Técnico
@@ -412,7 +412,7 @@ Comprometo-me a:
 
 3.2. **não compartilhar** minha conta de técnico nem permitir que outra pessoa a use;
 
-3.3. **excluir**, em até [PREENCHER: 15] dias, a conta de quem deixar a equipe, liberando a vaga. A suspensão bloqueia o acesso, mas mantém a vaga ocupada;
+3.3. **excluir**, em até 15 dias, a conta de quem deixar a equipe, liberando a vaga. A suspensão bloqueia o acesso, mas mantém a vaga ocupada;
 
 3.4. pedir mais vagas **somente pelo aplicativo**, sem criar contas por outros meios para contornar o limite;
 
@@ -428,11 +428,11 @@ Ciente da proteção especial prevista na Constituição (art. 227), no ECA (Lei
 
 4.2. verificar se essa autorização **abrange o uso de ferramentas digitais** como o IRONLab e o tratamento do nome e do e-mail do estudante. Se não abranger, providenciar com a instituição uma autorização complementar **específica**, antes do convite (LGPD, art. 14, §1º);
 
-4.3. quando solicitado pelo IRONLab, **obter da instituição a comprovação** dessa autorização em até [PREENCHER: 5] dias úteis. A guarda do documento fica com a instituição, conforme as regras dela;
+4.3. quando solicitado pelo IRONLab, **obter da instituição a comprovação** dessa autorização em até 5 dias úteis. A guarda do documento fica com a instituição, conforme as regras dela;
 
 4.4. **suspender imediatamente** a conta do estudante e avisar o IRONLab se souber que a autorização foi **revogada** ou se o estudante deixou a instituição;
 
-4.5. encaminhar ao IRONLab, em até [PREENCHER: 5] dias úteis, qualquer pedido de pais ou responsáveis para acesso, correção ou exclusão de dados (LGPD, art. 18);
+4.5. encaminhar ao IRONLab, em até 5 dias úteis, qualquer pedido de pais ou responsáveis para acesso, correção ou exclusão de dados (LGPD, art. 18);
 
 4.6. não inserir no IRONLab dados pessoais de estudantes além do necessário: nada de fotos de pessoas, documentos, endereços ou telefones de estudantes.
 
@@ -444,7 +444,7 @@ Comprometo-me a:
 
 5.2. **sair da conta** em computadores compartilhados, como os do laboratório e da escola;
 
-5.3. comunicar a [PREENCHER: e-mail de segurança], **em até 24 horas** depois de saber do fato:
+5.3. comunicar a [PREENCHER: e-mail], **em até 24 horas** depois de saber do fato:
 - suspeita de acesso indevido à minha conta ou à de um estudante;
 - perda de dispositivo com sessão aberta;
 - uso do IRONLab em desacordo com os Termos por alguém da equipe;
@@ -493,5 +493,5 @@ Cada caixa é registrada com a versão do documento, a data e a hora:
 - [ ] Removerei do IRONLab quem **deixar a equipe**.
 
 *Estudantes aceitam, no primeiro acesso, apenas os Termos de Uso e a ciência da Política de Privacidade.*
-$iron_terms$, 'c678d3753642a20bd11d5af2634323db444bd695d12d7794951990953cbf5cf9', true);
+$iron_terms$, '978a9d83ba8f8b51ac99296b38185beb818a6b729d0322e7ab39dd1bd59d4df5', true);
 commit;

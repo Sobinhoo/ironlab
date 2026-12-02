@@ -72,17 +72,17 @@ Para estes Termos:
 
 5.2. É vedado:
 
-a) acessar, ou tentar acessar, dados de outras equipes ou funções para as quais o usuário não tem permissão;
-b) usar robôs, scripts ou outros meios automatizados fora das funções oferecidas pelo aplicativo;
-c) sobrecarregar, interromper ou prejudicar o serviço;
-d) inserir conteúdo ilegal, ofensivo, discriminatório, que exponha terceiros ou que viole direitos alheios;
-e) inserir dados pessoais de terceiros sem necessidade, como fotos de pessoas ou documentos;
-f) usar o IRONLab para fins comerciais sem autorização por escrito;
-g) praticar qualquer conduta das cláusulas 6 e 7.
+- a) acessar, ou tentar acessar, dados de outras equipes ou funções para as quais o usuário não tem permissão;
+- b) usar robôs, scripts ou outros meios automatizados fora das funções oferecidas pelo aplicativo;
+- c) sobrecarregar, interromper ou prejudicar o serviço;
+- d) inserir conteúdo ilegal, ofensivo, discriminatório, que exponha terceiros ou que viole direitos alheios;
+- e) inserir dados pessoais de terceiros sem necessidade, como fotos de pessoas ou documentos;
+- f) usar o IRONLab para fins comerciais sem autorização por escrito;
+- g) praticar qualquer conduta das cláusulas 6 e 7.
 
 ## 6. Propriedade intelectual
 
-6.1. O IRONLab é protegido como programa de computador e obra intelectual (Lei 9.609/1998, art. 2º; Lei 9.610/1998). Isso inclui código, banco de dados, interface, textos, ícones, identidade visual e marca. Todos os direitos são reservados a [PREENCHER: titular].
+6.1. O IRONLab é protegido como programa de computador e obra intelectual (Lei 9.609/1998, art. 2º; Lei 9.610/1998). Isso inclui código, banco de dados, interface, textos, ícones, identidade visual e marca. Todos os direitos são reservados a [PREENCHER: nome ou razão social].
 
 6.2. O usuário recebe uma **licença de uso pessoal, limitada, revogável, não exclusiva e intransferível**, válida enquanto tiver conta ativa e apenas para os fins da cláusula 5 (Lei 9.609/1998, art. 9º).
 
@@ -103,7 +103,7 @@ g) praticar qualquer conduta das cláusulas 6 e 7.
 
 7.2. O usuário fica ciente de que a **invasão de dispositivo informático** é crime (Código Penal, art. 154-A, Leis 12.737/2012 e 14.155/2021). Também é crime a violação de direitos de autor de programa de computador (Lei 9.609/1998, art. 12). O IRONLab poderá comunicar as autoridades e preservar registros para esse fim.
 
-7.3. **Divulgação responsável.** Quem encontrar uma falha de segurança deve comunicá-la a [PREENCHER: e-mail de segurança] e deve:
+7.3. **Divulgação responsável.** Quem encontrar uma falha de segurança deve comunicá-la a [PREENCHER: e-mail] e deve:
 - não explorar a falha além do mínimo necessário para demonstrá-la;
 - não acessar dados de terceiros;
 - não divulgá-la antes da correção.
@@ -127,11 +127,11 @@ Quem agir de boa-fé dessa forma não será alvo de medidas do IRONLab por causa
 - falta de autorização dos responsáveis para estudante menor de idade;
 - ordem de autoridade competente.
 
-9.2. Sempre que possível e sem prejuízo à segurança, o técnico é **avisado do motivo** e pode apresentar esclarecimentos em até [PREENCHER: 10] dias. Com base neles, a Administração pode reativar o acesso.
+9.2. Sempre que possível e sem prejuízo à segurança, o técnico é **avisado do motivo** e pode apresentar esclarecimentos em até 10 dias. Com base neles, a Administração pode reativar o acesso.
 
 9.3. A suspensão **bloqueia o acesso sem apagar dados**. Persistindo a violação, a conta ou a equipe pode ser encerrada.
 
-9.4. A equipe pode pedir o **encerramento** a qualquer momento pelo e-mail [PREENCHER]. Cada usuário pode pedir o encerramento da própria conta. Os dados são eliminados conforme a Política de Privacidade (Marco Civil, art. 7º, X; LGPD, arts. 15 e 16).
+9.4. A equipe pode pedir o **encerramento** a qualquer momento pelo e-mail [PREENCHER: e-mail]. Cada usuário pode pedir o encerramento da própria conta. Os dados são eliminados conforme a Política de Privacidade (Marco Civil, art. 7º, X; LGPD, arts. 15 e 16).
 
 ## 10. Funcionamento do serviço
 
@@ -171,8 +171,8 @@ Quem agir de boa-fé dessa forma não será alvo de medidas do IRONLab por causa
 
 13.3. Estes Termos são regidos pelas leis da República Federativa do Brasil.
 
-13.4. Fica eleito o foro da comarca de [PREENCHER] (CPC, art. 63). Quando o usuário for consumidor, prevalece o foro do seu domicílio (CDC, art. 101, I).
+13.4. Fica eleito o foro da comarca de Fortaleza/CE (CPC, art. 63). Quando o usuário for consumidor, prevalece o foro do seu domicílio (CDC, art. 101, I).
 
 ## 14. Contato
 
-[PREENCHER: nome do responsável] · [PREENCHER: e-mail] · [PREENCHER: endereço para correspondência, se houver]
+[PREENCHER: nome ou razão social] · [PREENCHER: e-mail] · [PREENCHER: endereço]

@@ -51,7 +51,7 @@ Comprometo-me a:
 
 3.2. **não compartilhar** minha conta de técnico nem permitir que outra pessoa a use;
 
-3.3. **excluir**, em até [PREENCHER: 15] dias, a conta de quem deixar a equipe, liberando a vaga. A suspensão bloqueia o acesso, mas mantém a vaga ocupada;
+3.3. **excluir**, em até 15 dias, a conta de quem deixar a equipe, liberando a vaga. A suspensão bloqueia o acesso, mas mantém a vaga ocupada;
 
 3.4. pedir mais vagas **somente pelo aplicativo**, sem criar contas por outros meios para contornar o limite;
 
@@ -67,11 +67,11 @@ Ciente da proteção especial prevista na Constituição (art. 227), no ECA (Lei
 
 4.2. verificar se essa autorização **abrange o uso de ferramentas digitais** como o IRONLab e o tratamento do nome e do e-mail do estudante. Se não abranger, providenciar com a instituição uma autorização complementar **específica**, antes do convite (LGPD, art. 14, §1º);
 
-4.3. quando solicitado pelo IRONLab, **obter da instituição a comprovação** dessa autorização em até [PREENCHER: 5] dias úteis. A guarda do documento fica com a instituição, conforme as regras dela;
+4.3. quando solicitado pelo IRONLab, **obter da instituição a comprovação** dessa autorização em até 5 dias úteis. A guarda do documento fica com a instituição, conforme as regras dela;
 
 4.4. **suspender imediatamente** a conta do estudante e avisar o IRONLab se souber que a autorização foi **revogada** ou se o estudante deixou a instituição;
 
-4.5. encaminhar ao IRONLab, em até [PREENCHER: 5] dias úteis, qualquer pedido de pais ou responsáveis para acesso, correção ou exclusão de dados (LGPD, art. 18);
+4.5. encaminhar ao IRONLab, em até 5 dias úteis, qualquer pedido de pais ou responsáveis para acesso, correção ou exclusão de dados (LGPD, art. 18);
 
 4.6. não inserir no IRONLab dados pessoais de estudantes além do necessário: nada de fotos de pessoas, documentos, endereços ou telefones de estudantes.
 
@@ -83,7 +83,7 @@ Comprometo-me a:
 
 5.2. **sair da conta** em computadores compartilhados, como os do laboratório e da escola;
 
-5.3. comunicar a [PREENCHER: e-mail de segurança], **em até 24 horas** depois de saber do fato:
+5.3. comunicar a [PREENCHER: e-mail], **em até 24 horas** depois de saber do fato:
 - suspeita de acesso indevido à minha conta ou à de um estudante;
 - perda de dispositivo com sessão aberta;
 - uso do IRONLab em desacordo com os Termos por alguém da equipe;
