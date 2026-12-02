@@ -964,6 +964,24 @@ code {
   gap: var(--space-2);
 }
 
+.members__invite-grid--two {
+  grid-template-columns: 1fr 1.2fr auto;
+}
+
+.seat-meter {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--c-raised);
+  overflow: hidden;
+}
+
+.seat-meter span {
+  display: block;
+  height: 100%;
+  background: var(--c-accent);
+  border-radius: inherit;
+}
+
 .account {
   display: flex;
   flex-direction: column;
@@ -1074,7 +1092,8 @@ code {
     grid-column: 2;
   }
 
-  .members__invite-grid {
+  .members__invite-grid,
+  .members__invite-grid--two {
     grid-template-columns: 1fr;
   }
 

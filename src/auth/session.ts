@@ -1,8 +1,9 @@
 import { readJSON, removeKey, writeJSON } from '../lib/storage';
-import type { Profile, Session } from './authApi';
+import type { Me, Session } from './authApi';
 
 const SESSION_KEY = 'ironlab.auth.session.v1';
-const PROFILE_KEY = 'ironlab.auth.profile.v1';
+/** v2: guarda a resposta completa de iron_me (perfil, equipe e termos pendentes). */
+const PROFILE_KEY = 'ironlab.auth.profile.v2';
 
 /**
  * Quanto tempo um perfil validado continua aceito sem internet. Ao conectar
@@ -11,7 +12,7 @@ const PROFILE_KEY = 'ironlab.auth.profile.v1';
  */
 export const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type CachedProfile = { userId: string; profile: Profile; validatedAt: number };
+export type CachedProfile = { userId: string; me: Me; validatedAt: number };
 
 export function readStoredSession(): Session | null {
   const value = readJSON<unknown>(SESSION_KEY, null);
@@ -38,7 +39,14 @@ export function readCachedProfile(): CachedProfile | null {
   const value = readJSON<unknown>(PROFILE_KEY, null);
   if (!value || typeof value !== 'object') return null;
   const cached = value as Partial<CachedProfile>;
-  if (typeof cached.userId !== 'string' || typeof cached.validatedAt !== 'number' || !cached.profile) return null;
+  if (
+    typeof cached.userId !== 'string' ||
+    typeof cached.validatedAt !== 'number' ||
+    !cached.me?.profile ||
+    !Array.isArray(cached.me.pending_terms)
+  ) {
+    return null;
+  }
   return cached as CachedProfile;
 }
 
@@ -47,10 +55,14 @@ export function storeCachedProfile(cached: CachedProfile | null): void {
   else removeKey(PROFILE_KEY);
 }
 
-/** Perfil aceito offline: mesma conta, ativo e validado dentro do prazo. */
+/**
+ * Conta aceita offline: mesma conta, ativa, equipe não suspensa, sem termos
+ * pendentes e validada dentro do prazo.
+ */
 export function offlineProfileFor(session: Session, now = Date.now()): CachedProfile | null {
   const cached = readCachedProfile();
-  if (!cached || cached.userId !== session.user.id || !cached.profile.active) return null;
+  if (!cached || cached.userId !== session.user.id || !cached.me.profile.active) return null;
+  if (cached.me.team?.status === 'suspended' || cached.me.pending_terms.length > 0) return null;
   if (now - cached.validatedAt > OFFLINE_GRACE_MS) return null;
   return cached;
 }

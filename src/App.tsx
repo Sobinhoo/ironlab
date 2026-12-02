@@ -81,8 +81,8 @@ function Workspace() {
   const toast = useToast();
   const confirm = useConfirm();
   const [prefs, updatePrefs] = usePreferences();
-  const project = useProject();
-  const sessions = useSessions();
+  const project = useProject(auth.profile.id);
+  const sessions = useSessions(auth.profile.id);
 
   const simulatorTargets = useMemo(() => simulatorTargetsFrom(project.nodes), [project.nodes]);
   const telemetry = useTelemetry({
@@ -530,7 +530,8 @@ function Workspace() {
       { id: 'help', group: 'Aplicativo', title: 'Ajuda e atalhos', hint: '?', icon: <CircleHelp />, run: () => setSheet('help') },
       { id: 'account', group: 'Conta', title: 'Minha conta', icon: <User />, run: auth.openAccount }
     );
-    if (auth.isStaff) list.push({ id: 'members', group: 'Conta', title: 'Integrantes e acessos', icon: <Users />, run: auth.openMembers });
+    if (auth.team) list.push({ id: 'team', group: 'Conta', title: 'Minha equipe', icon: <Users />, run: auth.openTeam });
+    if (auth.isAdminGeral) list.push({ id: 'admin', group: 'Conta', title: 'Administração', icon: <Users />, run: auth.openAdmin });
     list.push({ id: 'signout', group: 'Conta', title: 'Sair', icon: <LogOut />, run: auth.signOut });
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recalculado ao abrir a paleta

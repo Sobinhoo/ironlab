@@ -5,18 +5,22 @@ import {
   AuthError,
   NetworkError,
   authConfigured,
-  fetchProfile,
+  fetchMe,
   getUser,
   refreshSession,
   signOutRemote,
-  type Profile,
+  type Me,
   type Session,
 } from './authApi';
 import { AuthContext, type AuthContextValue, type AuthMode } from './AuthContext';
 import { takeInitialRedirect } from './authRedirect';
 import { AuthLayout, AuthSplash, ConfigMissing, LoginForm, SetPasswordForm } from './AuthScreens';
-import MembersDialog from './MembersDialog';
 import { offlineProfileFor, readStoredSession, storeCachedProfile, storeSession } from './session';
+import RequestAccessForm from './request/RequestAccessForm';
+import AdminPanel from '../admin/AdminPanel';
+import { listRequests } from './adminApi';
+import TeamDialog from './TeamDialog';
+import TermsScreen from './TermsScreen';
 
 type Notice = { tone: 'danger' | 'ok' | 'info'; text: string };
 
@@ -24,13 +28,15 @@ type Phase =
   | { name: 'checking'; session: Session }
   | { name: 'signed-out'; notice?: Notice }
   | { name: 'set-password'; session: Session; flow: 'invite' | 'recovery' }
-  | { name: 'ready'; session: Session; profile: Profile; mode: Exclude<AuthMode, 'dev'> };
+  | { name: 'terms'; session: Session; me: Me }
+  | { name: 'request-access' }
+  | { name: 'ready'; session: Session; me: Me; mode: Exclude<AuthMode, 'dev'> };
 
 const DEV_BYPASS = import.meta.env.DEV && import.meta.env.VITE_DEV_AUTH_BYPASS === 'true';
 const REFRESH_MARGIN_MS = 90_000;
 const OFFLINE_RETRY_MS = 60_000;
 
-type Validation = { session: Session; profile: Profile; mode: 'online' | 'offline' };
+type Validation = { session: Session; me: Me; mode: 'online' | 'offline' };
 
 /** Valida a sessão no servidor; sem rede, aceita o perfil em cache dentro do prazo. */
 async function validateSession(session: Session): Promise<Validation> {
@@ -43,15 +49,18 @@ async function validateSession(session: Session): Promise<Validation> {
     const user = await getUser(current.access_token);
     if (user.id !== current.user.id) throw new AuthError('A identidade da sessão não corresponde.', 401);
     if (user.email && !current.user.email) current = { ...current, user: { ...current.user, email: user.email } };
-    const profile = await fetchProfile(current.access_token, user.id);
-    if (!profile) throw new AuthError('Esta conta não tem um perfil autorizado no IRONLab.', 403);
-    if (!profile.active) throw new AuthError('Seu acesso está suspenso. Fale com a administração da equipe.', 403);
-    storeCachedProfile({ userId: user.id, profile, validatedAt: Date.now() });
-    return { session: current, profile, mode: 'online' };
+    const me = await fetchMe(current.access_token);
+    if (!me.profile.active) throw new AuthError('Seu acesso está suspenso. Fale com o técnico da sua equipe.', 403);
+    if (me.team?.status === 'suspended') {
+      throw new AuthError('O acesso da sua equipe está suspenso. O técnico foi informado pela Administração do IRONLab.', 403);
+    }
+    // Com termos pendentes não há acesso offline: o cache só guarda contas liberadas.
+    storeCachedProfile(me.pending_terms.length === 0 ? { userId: user.id, me, validatedAt: Date.now() } : null);
+    return { session: current, me, mode: 'online' };
   } catch (error) {
     if (error instanceof NetworkError) {
       const cached = offlineProfileFor(session);
-      if (cached) return { session, profile: cached.profile, mode: 'offline' };
+      if (cached) return { session, me: cached.me, mode: 'offline' };
       throw new Error(
         'Sem conexão com o servidor e sem acesso offline válido neste computador. Conecte-se à internet para entrar.'
       );
@@ -77,7 +86,7 @@ function initialPhase(): Phase {
 function SupabaseAuth({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [phase, setPhase] = useState<Phase>(initialPhase);
-  const [dialog, setDialog] = useState<'members' | 'account' | null>(null);
+  const [dialog, setDialog] = useState<'team' | 'admin' | 'account' | null>(null);
 
   /** Encerra a sessão. Com token, também revoga o refresh token no servidor. */
   const signOut = useCallback((token: string | null, notice?: Notice) => {
@@ -94,7 +103,9 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
     let cancelled = false;
     validateSession(phase.session)
       .then((result) => {
-        if (!cancelled) setPhase({ name: 'ready', ...result });
+        if (cancelled) return;
+        if (result.me.pending_terms.length > 0) setPhase({ name: 'terms', session: result.session, me: result.me });
+        else setPhase({ name: 'ready', ...result });
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -140,7 +151,8 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
       validateSession(readySession)
         .then((result) => {
           if (cancelled || result.mode !== 'online') return;
-          setPhase({ name: 'ready', ...result });
+          if (result.me.pending_terms.length > 0) setPhase({ name: 'terms', session: result.session, me: result.me });
+          else setPhase({ name: 'ready', ...result });
           toast({ title: 'Conexão com o servidor restabelecida', tone: 'success' });
         })
         .catch((error: unknown) => {
@@ -159,29 +171,42 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
     };
   }, [readySession, readyMode, signOut, toast]);
 
-  const readyProfile = phase.name === 'ready' ? phase.profile : null;
+  const readyMe = phase.name === 'ready' ? phase.me : null;
+
+  // Contador de pedidos pendentes para a Administração geral.
+  const [pendingRequests, setPendingRequests] = useState(0);
+  const [pendingTick, setPendingTick] = useState(0);
+  const readyIsAdmin = readyMe?.profile.role === 'admin_geral';
+  useEffect(() => {
+    if (!readySession || readyMode !== 'online' || !readyIsAdmin) return;
+    let cancelled = false;
+    listRequests(readySession.access_token)
+      .then((rows) => {
+        if (!cancelled) setPendingRequests(rows.length);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [readySession, readyMode, readyIsAdmin, pendingTick]);
   const context = useMemo<AuthContextValue | null>(() => {
-    if (!readyProfile || !readySession || !readyMode) return null;
+    if (!readyMe || !readySession || !readyMode) return null;
+    const needsInternet = (what: string) =>
+      toast({ title: `${what} indisponível offline`, description: 'Conecte-se à internet para continuar.', tone: 'warning' });
     return {
-      profile: readyProfile,
+      profile: readyMe.profile,
+      team: readyMe.team,
       email: readySession.user.email ?? null,
       mode: readyMode,
-      isStaff: readyProfile.role === 'owner' || readyProfile.role === 'admin',
+      isAdminGeral: readyMe.profile.role === 'admin_geral',
+      isTecnico: readyMe.profile.role === 'tecnico',
       signOut: () => signOut(readySession.access_token),
-      openMembers: () => {
-        if (readyMode === 'offline') {
-          toast({
-            title: 'Gestão de integrantes indisponível offline',
-            description: 'Conecte-se à internet para convidar, suspender ou excluir contas.',
-            tone: 'warning',
-          });
-          return;
-        }
-        setDialog('members');
-      },
+      openTeam: () => (readyMode === 'offline' ? needsInternet('Minha equipe') : setDialog('team')),
+      openAdmin: () => (readyMode === 'offline' ? needsInternet('Administração') : setDialog('admin')),
       openAccount: () => setDialog('account'),
+      pendingRequests: readyIsAdmin ? pendingRequests : 0,
     };
-  }, [readyProfile, readySession, readyMode, signOut, toast]);
+  }, [readyMe, readySession, readyMode, signOut, toast, readyIsAdmin, pendingRequests]);
 
   if (phase.name === 'checking') return <AuthSplash text="Verificando sua sessão…" />;
 
@@ -198,11 +223,33 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
     );
   }
 
+  if (phase.name === 'terms') {
+    return (
+      <AuthLayout>
+        <TermsScreen
+          me={phase.me}
+          token={phase.session.access_token}
+          onAccepted={() => setPhase({ name: 'checking', session: phase.session })}
+          onSignOut={() => signOut(phase.session.access_token)}
+        />
+      </AuthLayout>
+    );
+  }
+
+  if (phase.name === 'request-access') {
+    return (
+      <AuthLayout>
+        <RequestAccessForm onBack={() => setPhase({ name: 'signed-out' })} />
+      </AuthLayout>
+    );
+  }
+
   if (phase.name === 'signed-out' || !context || phase.name !== 'ready') {
     return (
       <AuthLayout>
         <LoginForm
           initialNotice={phase.name === 'signed-out' ? phase.notice : null}
+          onRequestAccess={() => setPhase({ name: 'request-access' })}
           onSignedIn={(session) => {
             storeSession(session);
             setPhase({ name: 'checking', session });
@@ -215,12 +262,20 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={context}>
       {children}
-      {dialog === 'members' && context.isStaff && (
-        <MembersDialog token={phase.session.access_token} me={phase.profile} onClose={() => setDialog(null)} />
+      {dialog === 'team' && phase.me.team && (
+        <TeamDialog token={phase.session.access_token} me={phase.me.profile} team={phase.me.team} onClose={() => setDialog(null)} />
+      )}
+      {dialog === 'admin' && context.isAdminGeral && (
+        <AdminPanel
+          token={phase.session.access_token}
+          pending={pendingRequests}
+          onPendingChanged={() => setPendingTick((n) => n + 1)}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog === 'account' && (
         <AccountDialog
-          profile={phase.profile}
+          profile={phase.me.profile}
           email={context.email}
           mode={phase.mode}
           token={phase.mode === 'online' ? phase.session.access_token : null}
@@ -236,8 +291,8 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
 function DevAuth({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [dialog, setDialog] = useState(false);
-  const profile: Profile = useMemo(
-    () => ({ id: 'dev-local', display_name: 'Desenvolvimento local', role: 'owner', active: true }),
+  const profile: Me['profile'] = useMemo(
+    () => ({ id: 'dev-local', display_name: 'Desenvolvimento local', role: 'admin_geral', active: true, protected: false }),
     []
   );
   const context = useMemo<AuthContextValue>(
@@ -245,16 +300,17 @@ function DevAuth({ children }: { children: ReactNode }) {
       profile,
       email: 'dev@localhost',
       mode: 'dev',
-      isStaff: true,
+      team: null,
+      isAdminGeral: true,
+      isTecnico: false,
       signOut: () =>
         toast({ title: 'Modo de desenvolvimento', description: 'Remova VITE_DEV_AUTH_BYPASS para usar o login real.' }),
-      openMembers: () =>
-        toast({
-          title: 'Integrantes indisponíveis sem Supabase',
-          description: 'O modo de desenvolvimento local não acessa o banco.',
-          tone: 'warning',
-        }),
+      openTeam: () =>
+        toast({ title: 'Equipe indisponível sem Supabase', description: 'O modo de desenvolvimento local não acessa o banco.', tone: 'warning' }),
+      openAdmin: () =>
+        toast({ title: 'Administração indisponível sem Supabase', description: 'O modo de desenvolvimento local não acessa o banco.', tone: 'warning' }),
       openAccount: () => setDialog(true),
+      pendingRequests: 0,
     }),
     [profile, toast]
   );

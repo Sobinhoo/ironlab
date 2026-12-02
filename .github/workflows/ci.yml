@@ -29,3 +29,35 @@ jobs:
 
       - name: Build web
         run: npm run build
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      - name: Subir Supabase local
+        run: supabase start -x studio,imgproxy,vector,logflare,supavisor,realtime,storage-api,postgres-meta,edge-runtime
+
+      - name: Aplicar migrações do zero
+        run: supabase db reset
+
+      - name: Testes do banco (pgTAP)
+        run: supabase test db
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Teste de corrida de vagas
+        run: npm run test:integration

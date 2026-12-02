@@ -1,31 +1,33 @@
-# Gestão de integrantes — IRONLab
+# Gestão de pessoas e equipes — IRONLab
 
-Abra pelo menu da conta (avatar no canto superior direito) → **Integrantes e acessos**. Disponível para proprietário e administradores, com conexão à internet.
+Desde a versão 0.32, o IRONLab é organizado **por equipe**.
 
-## Publicação
+| Papel | Quem | Onde gerencia |
+|---|---|---|
+| **Administração geral** | Mantenedores do IRONLab | Menu da conta → **Administração** ([guia](equipes/guia-administracao.md)) |
+| **Técnico** | 1 adulto responsável por equipe | Menu da conta → **Minha equipe** |
+| **Estudante** | Até o número de vagas da equipe | Menu da conta → **Minha equipe** (só leitura) |
 
-1. Aplique ao banco, em ordem: `supabase/schema.sql` (projeto novo), `supabase/grants.sql` e `supabase/migrations/20261023_fix_profile_guard_auth_deletion.sql`.
-2. Publique as Edge Functions com verificação de JWT **habilitada**:
-   ```bash
-   supabase functions deploy invite-member
-   supabase functions deploy delete-member
-   ```
-3. Configure os segredos `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` no ambiente das funções. Nunca exponha a service role em variáveis `VITE_*` nem no app desktop.
-4. Em **Authentication → URL Configuration**, cadastre o endereço onde o IRONLab web roda (por exemplo `http://localhost:5173`). Os links de convite e de recuperação voltam para ele.
+Como uma equipe entra: [docs/equipes/como-solicitar-acesso.md](equipes/como-solicitar-acesso.md).
 
 ## Ações
 
 | Ação | Quem pode | Observações |
-| --- | --- | --- |
-| Convidar | Proprietário e administradores | Só o proprietário convida administradores. O convidado define a senha pela tela do próprio IRONLab. |
-| Alterar função | Proprietário e administradores | Ninguém altera o proprietário nem a própria função. |
-| Suspender / reativar | Proprietário e administradores | Bloqueia o acesso sem apagar dados. Prefira esta opção. |
-| Excluir | Proprietário; administradores só excluem não administradores | Permanente. Exige digitar o nome do integrante para confirmar. |
+|---|---|---|
+| Aprovar ou recusar equipe | Administração geral | Aprovar cria a equipe e convida o técnico por e-mail. |
+| Definir vagas | Administração geral | Não pode ficar abaixo das vagas ocupadas. |
+| Convidar estudante | Técnico (própria equipe) | Bloqueado quando as vagas acabam. O convite ocupa vaga. |
+| Convidar técnico | Administração geral | Um técnico ativo por equipe. |
+| Suspender / reativar | Técnico (estudantes da equipe); Administração geral (qualquer conta não protegida) | Bloqueia o acesso sem apagar dados. |
+| Excluir | Técnico (estudantes da equipe); Administração geral (qualquer conta não protegida, exceto a própria) | Permanente; exige digitar o nome. Libera a vaga. |
+| Transferir de equipe | Administração geral | A pessoa perde o acesso à equipe antiga. |
+| Suspender equipe | Administração geral | Todos os integrantes perdem o acesso. |
 
-## Garantias e limitações
+## Garantias
 
-- A autorização real está no banco (RLS e o trigger `profile_guard`) e nas Edge Functions; a interface apenas evita ações inválidas.
-- `delete-member` valida o JWT, consulta o perfil ativo de quem chama, recusa autoexclusão e exclusão do proprietário, e só permite ao proprietário excluir administradores.
-- A exclusão remove o usuário de `auth.users`; o perfil sai por CASCADE. Um registro `profile.delete` com o estado anterior fica em `audit_logs`.
-- Faça backup e teste em homologação antes de excluir contas reais.
-- Registros de manutenção ficam nos dispositivos da equipe com o nome do autor; a exclusão da conta não os apaga.
+- **O banco é fechado ao app.** Nenhuma tabela pode ser lida ou escrita diretamente com a chave pública. Tudo passa por funções do servidor (`iron_*`) que conferem conta ativa, equipe ativa, papel e termos aceitos. A interface só evita cliques inválidos.
+- **Os limites de vagas valem no banco.** A equipe é travada durante o convite, e cliques simultâneos não ultrapassam o limite. Há um teste automático de corrida para isso.
+- As Edge Functions só fazem o que exige a service role (convites e exclusão em `auth.users`, captcha) e delegam as regras às funções `iron_svc_*`, testadas com pgTAP em `supabase/tests/`.
+- Toda ação administrativa fica em `audit_logs`.
+
+Publicação e segredos: veja a seção **Implantação** do [guia da Administração](equipes/guia-administracao.md) e [supabase/functions/README.md](../supabase/functions/README.md).

@@ -11,8 +11,9 @@ import type { TelemetryReading } from './useTelemetry';
 
 const SAMPLE_INTERVAL_MS = 1000;
 
-export function useSessions() {
-  const [store] = useState(createSessionStore);
+/** @param userId conta logada: cada conta tem as próprias sessões neste dispositivo. */
+export function useSessions(userId: string) {
+  const [store] = useState(() => createSessionStore(userId));
   const [sessions, setSessions] = useState<TestSession[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [storageError, setStorageError] = useState('');

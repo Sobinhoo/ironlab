@@ -236,6 +236,7 @@ function AccountMenu() {
           <div className="account-menu__head">
             <strong>{auth.profile.display_name}</strong>
             <span>{auth.email}</span>
+            {auth.team && <span className="subtle">{auth.team.name} · FTC {auth.team.ftc_number}</span>}
             <span className="account-menu__role">
               <span className="pill pill--accent">{ROLE_LABELS[auth.profile.role]}</span>
               {auth.mode === 'offline' && <span className="pill pill--warn">Offline</span>}
@@ -246,9 +247,15 @@ function AccountMenu() {
             <button type="button" role="menuitem" className="menu__item" onClick={run(auth.openAccount)}>
               <User /> Minha conta
             </button>
-            {auth.isStaff && (
-              <button type="button" role="menuitem" className="menu__item" onClick={run(auth.openMembers)}>
-                <Users /> Integrantes e acessos
+            {auth.team && (
+              <button type="button" role="menuitem" className="menu__item" onClick={run(auth.openTeam)}>
+                <Users /> Minha equipe
+              </button>
+            )}
+            {auth.isAdminGeral && (
+              <button type="button" role="menuitem" className="menu__item" onClick={run(auth.openAdmin)}>
+                <ShieldCheck /> Administração
+                {auth.pendingRequests > 0 && <span className="pill pill--warn">{auth.pendingRequests}</span>}
               </button>
             )}
             {auth.mode === 'online' && (

@@ -1,5 +1,37 @@
 # Histórico de versões
 
+## 0.32.0 — dezembro de 2026
+
+O IRONLab passa a ser organizado por **equipes**, com um banco de dados fechado ao aplicativo e documentação legal de adesão.
+
+### Equipes e papéis
+- Três papéis: **Administração geral** (vê e gerencia todas as equipes), **técnico** (um por equipe, o adulto responsável) e **estudante** (até o número de vagas definido para cada equipe).
+- **Pedido de adesão público** ("Solicitar acesso para minha equipe"): formulário em cinco etapas com rascunho salvo, captcha (Cloudflare Turnstile) e limite de envios; a resposta não revela se um e-mail já existe.
+- **Painel da Administração geral**: fila de pedidos de adesão e de vagas, aprovação com número de vagas (o técnico recebe o convite por e-mail), equipes (vagas, suspensão, transferência, troca de técnico), contas sem equipe, auditoria e publicação de termos.
+- **Minha equipe**: o técnico convida, suspende e exclui estudantes, com contador de vagas, vê quem está com convite pendente, reenvia convites e pede mais vagas; o estudante consulta (sem ver e-mails).
+- Convites não aceitos em 7 dias expiram e liberam a vaga.
+
+### Termos e LGPD
+- Termos de Uso, Política de Privacidade e Termo de Responsabilidade do Técnico em `docs/termos/` (minuta para revisão jurídica), com fundamentação legal.
+- Termos **versionados** no banco com hash SHA-256; aceite registrado por pessoa e versão; uma nova versão exige novo aceite antes de usar o app.
+- Registros de acesso guardados por 6 meses (Marco Civil, art. 15) e limpeza automática diária; pedidos recusados apagados após 12 meses.
+
+### Segurança
+- **Banco fechado**: nenhuma tabela é acessível com a chave pública; tudo passa por funções do servidor que conferem conta, equipe, papel e termos.
+- Vagas garantidas no banco com a equipe travada durante o convite (teste automático de corrida com 5 convites simultâneos).
+- Edge Functions reescritas: regras conferidas no banco **antes** de enviar o e-mail; um convite nunca apaga uma conta existente (só o usuário criado na própria chamada é desfeito).
+- Funções do banco fechadas por padrão (teste de invariante cobre todas as funções e tabelas); leituras da Administração auditadas; provas de aceite e registros de acesso sobrevivem à exclusão da conta.
+- Cadastro aberto desligado: contas só por convite.
+
+### Aplicativo
+- Robôs, projeto aberto e sessões de teste **separados por conta** no dispositivo; dados anteriores vão para a primeira conta que entrar.
+- Acesso offline bloqueado com equipe suspensa ou termos pendentes.
+
+### Engenharia
+- Supabase local com migrações versionadas (a primeira reproduz a produção), 9 suítes pgTAP e job de banco no CI.
+- Testes do formulário de adesão, cliente RPC, cache offline e armazenamento por conta (Vitest).
+- Removidos `schema.sql`, `grants.sql`, os papéis antigos (proprietário, administrador, mentor, integrante, leitor) e as tabelas da nuvem experimental, que estavam vazias e serão redesenhadas no projeto de edição em tempo real.
+
 ## 0.31.0 — dezembro de 2026
 
 Redesenho completo da interface e reorganização do código, preservando a essência: mapa sobre as fotos reais dos hubs REV, identidade preto/grafite/verde e as mesmas regras de telemetria.

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Profile } from './authApi';
+import type { Profile, Team } from './authApi';
 
 export type AuthMode = 'online' | 'offline' | 'dev';
 
@@ -8,9 +8,17 @@ export type AuthContextValue = {
   email: string | null;
   /** online: validado agora; offline: perfil em cache (sem internet); dev: sem Supabase. */
   mode: AuthMode;
-  isStaff: boolean;
+  /** Equipe da conta (null para a Administração geral). */
+  team: Team | null;
+  isAdminGeral: boolean;
+  isTecnico: boolean;
   signOut: () => void;
-  openMembers: () => void;
+  /** "Minha equipe": técnico gerencia, estudante consulta. */
+  openTeam: () => void;
+  /** Painel da Administração geral. */
+  openAdmin: () => void;
+  /** Pedidos aguardando a Administração geral (0 para os demais). */
+  pendingRequests: number;
   openAccount: () => void;
 };
 

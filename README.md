@@ -14,7 +14,7 @@ O IRONLab mostra o sistema elétrico do robô sobre as fotos reais do REV Contro
 | **Sessões de teste** | Gravação a 1 amostra/s (até 30 min), métricas, gráficos, comparação entre sessões e exportação CSV (Excel em português). |
 | **Manutenção** | Ocorrências e intervenções por atuador, com autor, situação e vínculo entre elas; visão consolidada do robô. |
 | **Projetos** | Biblioteca de robôs com salvamento automático, duplicação, exportação/importação JSON. |
-| **Acesso** | Login Supabase, convites, recuperação de senha, funções (proprietário, administrador, mentor, integrante, leitor), suspensão, exclusão de contas e acesso offline por até 7 dias. |
+| **Equipes e acesso** | Pedido de adesão público com captcha, aprovação pela Administração geral, técnico e vagas de estudante por equipe, termos versionados com aceite registrado, convites, recuperação de senha, suspensão, auditoria e acesso offline. |
 
 Atalhos: `Ctrl K` (paleta de comandos), `Ctrl S`, `Ctrl Z` / `Ctrl Shift Z`, `Delete`, `F`, `1`–`4`, `?`.
 
@@ -36,6 +36,9 @@ Sem Supabase à mão? Em desenvolvimento, crie `.env.development.local` com `VIT
 | `npm run build` | Verificação de tipos e build de produção em `dist/` |
 | `npm test` | Testes unitários (Vitest) |
 | `npm run lint` | Oxlint |
+| `npm run db:start` / `db:test` | Supabase local (Docker) e testes de permissão no banco (pgTAP) |
+| `npm run test:integration` | Teste de corrida de vagas (requer `db:start`) |
+| `npm run terms:build` | Gera a migração dos termos a partir de `docs/termos/` |
 | `npm run desktop:dev` / `desktop:build` | App desktop Windows (Tauri 2) |
 
 ## Conectando ao robô
@@ -53,7 +56,8 @@ Sem robô por perto, escolha **Simulador** no mesmo painel: ele gera leituras pa
 ```
 src/
   app/          estado: projeto, telemetria, sessões, preferências, atalhos
-  auth/         login, sessão, convites, integrantes, acesso offline
+  auth/         login, sessão, termos, pedido de adesão, equipe, acesso offline
+  admin/        painel da Administração geral
   components/
     map/        canvas React Flow, hubs e cartões de atuadores
     inspector/  fichas do atuador, do hub e cadastro
@@ -64,18 +68,22 @@ src/
   services/     ponte HTTP do Control Hub e simulador
   utils/        parser da configuração FTC, diagnóstico, layout, armazenamento
   styles/       tokens de design e folhas por área
-supabase/       schema, grants, migrações e Edge Functions
+supabase/       migrações, testes pgTAP e Edge Functions
+docs/termos/    termos de uso, privacidade, termo do técnico e formulário de adesão
 src-tauri/      app desktop
 ```
 
 ## Dados e privacidade
 
-Mapas, manutenções e sessões ficam **neste dispositivo** (localStorage e IndexedDB). O Supabase guarda apenas contas e perfis. Exporte o JSON do projeto para levar a outro computador. A sincronização na nuvem ainda não existe.
+Mapas, manutenções e sessões ficam **neste dispositivo** (localStorage e IndexedDB), separados por conta. O Supabase guarda contas, equipes, pedidos de adesão, aceites de termos, auditoria e registros de acesso (6 meses, Marco Civil). Veja a [Política de Privacidade](docs/termos/politica-de-privacidade.md). Exporte o JSON do robô para fazer backup.
 
 ## Documentação
 
 - [Autenticação e Supabase](docs/autenticacao.md)
-- [Gestão de integrantes](docs/user-management.md)
+- [Gestão de pessoas e equipes](docs/user-management.md)
+- [Como uma equipe entra no IRONLab](docs/equipes/como-solicitar-acesso.md)
+- [Guia da Administração geral](docs/equipes/guia-administracao.md)
+- [Termos e fundamentação legal](docs/termos/README.md)
 - [Telemetria e simulador](docs/telemetria.md)
 - [App desktop](docs/desktop.md)
 - [Histórico de versões](CHANGELOG.md)

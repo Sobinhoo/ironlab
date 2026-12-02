@@ -1,0 +1,101 @@
+# Guia da Administração geral
+
+Uso interno. A Administração geral aprova equipes, define vagas, acompanha a auditoria e publica os termos. Tudo é feito em **menu da conta → Administração**. O número ao lado do item indica pedidos pendentes.
+
+## Analisar um pedido de adesão (aba Pedidos)
+
+Antes de aprovar, confira:
+
+1. O **número FTC** existe e corresponde ao nome da equipe, no site oficial da *FIRST*.
+2. O **e-mail e o vínculo** do responsável são plausíveis. Um domínio da instituição ajuda, mas não é obrigatório.
+3. O **número de vagas** pedido é compatível com o tamanho típico de uma equipe FTC.
+4. Não há outra equipe aprovada com o **mesmo número FTC**. O sistema também impede isso.
+
+Depois, escolha uma ação:
+
+- **Aprovar:** defina as **vagas de estudante**. A sugestão é a quantidade informada no pedido. O sistema cria a equipe e envia ao responsável o e-mail de convite como **técnico**.
+- **Recusar:** o motivo é obrigatório e fica registrado. O sistema **não envia e-mail** de recusa, então avise o responsável pelo e-mail informado no pedido.
+
+**Pedidos de vagas** aparecem na mesma lista. Para aprovar, defina o novo limite total.
+
+**Convites pendentes:** quem foi convidado e ainda não entrou aparece com o selo "convite pendente". O técnico pode **reenviar o convite**. Convites não aceitos em **7 dias** são removidos automaticamente, e a vaga é liberada (a remoção fica na auditoria como "Convite expirado").
+
+## Equipes (aba Equipes)
+
+| Ação | Como | Efeito |
+|---|---|---|
+| Alterar vagas | Abra a equipe → "Vagas" → Salvar | Não pode ficar abaixo das vagas ocupadas. |
+| Suspender equipe | Abra a equipe → "Suspender equipe" | Todos os integrantes perdem o acesso na próxima verificação com o servidor (ao entrar ou reconectar). Um computador que esteja sem internet mantém o acesso offline até reconectar, por no máximo 7 dias. Nada é apagado. |
+| Reativar equipe | "Reativar equipe" | O acesso volta. |
+| Suspender ou reativar uma pessoa | Lista de integrantes | Contas protegidas não podem ser suspensas. |
+| Transferir uma pessoa | "Mover para…" + papel | A pessoa sai da equipe antiga; o histórico continua com o nome dela. |
+| Trocar o técnico | Suspenda o técnico atual e depois **convide** o novo (o formulário aparece quando não há técnico ativo) ou **mova** uma conta existente como técnico | Há no máximo um técnico ativo por equipe. |
+| Contas sem equipe | Seção abaixo da tabela | São as contas anteriores às equipes. Ficam bloqueadas até você atribuir uma equipe e um papel. |
+
+## Auditoria e termos (aba Auditoria e termos)
+
+- **Auditoria:** são os últimos 200 eventos, com filtro por equipe. Ficam registrados aprovações, recusas, convites, exclusões, suspensões, transferências, mudanças de vagas, aceites e publicação de termos.
+- **Publicar nova versão de um termo:** escolha o termo, informe a versão (ex.: 1.1) e cole o texto completo em Markdown.
+  - Depois da publicação, **todos** os que precisam daquele termo terão de aceitá-lo de novo, e o uso fica bloqueado até o aceite.
+  - Destaque no texto as mudanças que reduzam direitos ou ampliem o uso de dados.
+  - Atualize também o arquivo em `docs/termos/`.
+
+## Implantação (Supabase)
+
+Faça **primeiro em um projeto de homologação**. Os passos, em ordem:
+
+1. **Termos finais:** preencha todos os `[PREENCHER]` em `docs/termos/` (com revisão jurídica) e rode `npm run terms:build`. Esse comando gera a versão final de `supabase/migrations/20261203000600_iron_terms_v1.sql`. Enquanto houver `[PREENCHER]`, só `npm run terms:build -- --draft` funciona, e os termos aparecem como "1.0-minuta".
+2. **Vincular o projeto:** `npx supabase@2 login` e `npx supabase@2 link --project-ref <ref>`.
+3. **Extensões:** em Dashboard → Database → Extensions, habilite **pg_cron**, se a migração não conseguir.
+4. **Banco:** `npx supabase@2 db push`. A migração `20261001000000_base.sql` reproduz o que já existe em produção. Marque-a como aplicada antes do push, para ela não rodar de novo:
+   ```bash
+   npx supabase@2 migration repair --status applied 20261001000000
+   ```
+   A migração `20261203000000` **aborta** se as tabelas `iron_*` antigas tiverem dados.
+5. **Edge Functions:**
+   ```bash
+   npx supabase@2 functions deploy submit-team-request --no-verify-jwt
+   npx supabase@2 functions deploy approve-team-request
+   npx supabase@2 functions deploy invite-member
+   npx supabase@2 functions deploy delete-member
+   ```
+6. **Segredos das funções:**
+   ```bash
+   npx supabase@2 secrets set TURNSTILE_SECRET=... IP_HASH_SALT=<texto aleatório longo>
+   ```
+   Nunca defina `TURNSTILE_VERIFY_URL` em produção.
+7. **E-mail (obrigatório):** em Authentication → SMTP Settings, configure um **SMTP próprio**, como um provedor de e-mail transacional. O envio padrão do Supabase serve só para testes: ele tem limite baixo por hora e, segundo a documentação, só entrega para os membros do projeto. Sem SMTP próprio, aprovações e convites falham com "Não foi possível enviar o convite agora". Confira o limite atual na documentação do Supabase.
+8. **Auth:**
+   - em Authentication → Providers → Email, **desligue** "Allow new users to sign up";
+   - em URL Configuration, preencha Site URL e Redirect URLs com os endereços do app.
+9. **Cloudflare Turnstile:** crie um site e use a *site key* em `VITE_TURNSTILE_SITE_KEY` no build do app.
+10. **Teste em homologação:**
+   - envie um pedido;
+   - aprove;
+   - entre como técnico, aceite os termos e convide até lotar;
+   - suspenda a equipe.
+
+**Nunca** rode `supabase test db --linked` contra um projeto real: os utilitários de teste (`supabase/tests/000_helpers.sql`) criariam funções que inserem usuários. Os testes são só para o banco local.
+
+As contas antigas (`owner` e `admin`) viram Administração geral, e o `owner` fica protegido. As demais ficam em "Contas sem equipe".
+
+## Homologação
+
+- Projeto Supabase **`ironlab-homolog`** (ref. `dwqgqxcxotrvzaepglrc`, us-east-1, plano gratuito).
+- Migrações aplicadas na mesma ordem da produção, com o histórico (`supabase_migrations.schema_migrations`) alinhado às versões dos arquivos de `supabase/migrations/`.
+- Edge Functions publicadas: `submit-team-request` (sem JWT), `approve-team-request`, `invite-member`, `delete-member`.
+- Segredos: `TURNSTILE_SECRET` com a chave **de teste** da Cloudflare (`1x0000000000000000000000000000000AA`, que sempre aprova) e `IP_HASH_SALT`.
+- E-mail: SMTP do **Brevo** (`smtp-relay.brevo.com`), remetente confirmado no Brevo. Na produção, prefira um domínio próprio (por exemplo, com o Resend), para os convites não caírem no spam.
+- Cadastro aberto desligado.
+- Conta de teste da Administração: `admin@homolog.ironlab.test`. Troque a senha pelo painel, em Authentication → Users, se for usar a homologação com outras pessoas.
+
+### Teste de ponta a ponta (2 de dezembro de 2026)
+
+- Cadastro aberto recusado (`signup_disabled`). Tabelas e funções internas recusadas para a chave pública.
+- Pedido de adesão com captcha → 200; sem captcha → 403.
+- Aprovação → 200, com o convite enviado pelo SMTP. Com o SMTP falhando, a resposta foi a mensagem neutra (502), sem usuário nem equipe pela metade.
+- Técnico com termos pendentes → bloqueado. Depois do aceite, os convites até lotar deram 200 / 200 / 200 / 409.
+- Reconvite não apagou a conta. Reenvio → 200.
+- Técnico convidando técnico → 403. Técnico chamando função da Administração → 403.
+- Exclusão liberou a vaga. Pedido de vagas → 200.
+- Equipe suspensa bloqueou o técnico. A auditoria registrou todos os passos.

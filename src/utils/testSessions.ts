@@ -1,5 +1,6 @@
-import { idbGet, idbSet, isIndexedDbAvailable } from '../lib/idb';
+import { idbDelete, idbGet, idbSet, isIndexedDbAvailable } from '../lib/idb';
 import { readJSON, removeKey, writeJSON } from '../lib/storage';
+import { canClaimLegacy, markLegacyClaimed, storageScope } from './projectStorage';
 
 export type SessionSample = {
   time: number;
@@ -22,7 +23,8 @@ export type TestSession = {
 
 /** Chave antiga (localStorage), migrada automaticamente para o IndexedDB. */
 export const SESSION_KEY = 'ftc-electrical-lab-sessions-v021';
-const IDB_KEY = 'sessions-v1';
+/** Chave das sessões antes da separação por conta. */
+const LEGACY_IDB_KEY = 'sessions-v1';
 export const MAX_SESSIONS = 50;
 export const MAX_SAMPLES = 1800; // 30 minutos, uma amostra por segundo
 
@@ -49,15 +51,36 @@ export type SessionStore = {
 
 /**
  * IndexedDB quando disponível (capacidade de centenas de MB); senão o
- * localStorage, como nas versões anteriores. Sessões antigas são migradas.
+ * localStorage. Cada conta tem as próprias sessões; as gravadas antes da
+ * separação por conta vão para a primeira conta que entrar neste dispositivo.
  */
-export function createSessionStore(): SessionStore {
+export function createSessionStore(userId: string): SessionStore {
+  const scopedKey = storageScope(userId).sessionsKey;
+  const localKey = `${SESSION_KEY}:${userId}`;
+
+  /** Sessões antigas (localStorage) que esta conta pode receber; remove a origem. */
+  function claimLegacyLocal(): TestSession[] {
+    if (!canClaimLegacy(userId)) return [];
+    const legacy = loadLegacySessions();
+    if (legacy.length) {
+      removeKey(SESSION_KEY);
+      markLegacyClaimed(userId);
+    }
+    return legacy;
+  }
+
   if (!isIndexedDbAvailable()) {
     return {
       kind: 'localstorage',
-      load: async () => loadLegacySessions(),
+      load: async () => {
+        const own = sanitize(readJSON<unknown>(localKey, null));
+        if (own.length || readJSON<unknown>(localKey, null) !== null) return own;
+        const legacy = claimLegacyLocal();
+        if (legacy.length) writeJSON(localKey, legacy);
+        return legacy;
+      },
       save: async (sessions) => {
-        if (!writeJSON(SESSION_KEY, sessions)) {
+        if (!writeJSON(localKey, sessions)) {
           throw new Error('Armazenamento do navegador cheio. Exporte os testes em CSV e exclua os antigos.');
         }
       },
@@ -66,14 +89,21 @@ export function createSessionStore(): SessionStore {
   return {
     kind: 'indexeddb',
     load: async () => {
-      const stored = await idbGet<unknown>(IDB_KEY);
+      const stored = await idbGet<unknown>(scopedKey);
       if (stored !== undefined) return sanitize(stored);
-      const legacy = loadLegacySessions();
-      await idbSet(IDB_KEY, legacy);
-      if (legacy.length) removeKey(SESSION_KEY);
+      let legacy: TestSession[] = [];
+      if (canClaimLegacy(userId)) {
+        const oldIdb = await idbGet<unknown>(LEGACY_IDB_KEY);
+        legacy = [...sanitize(oldIdb), ...claimLegacyLocal()].slice(0, MAX_SESSIONS);
+        if (oldIdb !== undefined) {
+          await idbDelete(LEGACY_IDB_KEY);
+          markLegacyClaimed(userId);
+        }
+      }
+      await idbSet(scopedKey, legacy);
       return legacy;
     },
-    save: (sessions) => idbSet(IDB_KEY, sessions),
+    save: (sessions) => idbSet(scopedKey, sessions),
   };
 }
 

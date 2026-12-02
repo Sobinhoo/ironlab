@@ -1,0 +1,193 @@
+/* Painel da Administração geral */
+.admin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 420px;
+}
+.admin__empty {
+  padding: var(--space-6) 0;
+  text-align: center;
+}
+.admin__split {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) 1fr;
+  gap: var(--space-4);
+  min-height: 0;
+}
+.admin__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 60vh;
+  overflow: auto;
+}
+.admin__row {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-sm);
+  background: var(--c-panel);
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.admin__row small {
+  color: var(--c-text-3);
+  font-size: var(--text-xs);
+}
+.admin__row:hover {
+  background: var(--c-hover);
+}
+.admin__row.is-selected {
+  border-color: var(--c-accent-line);
+  background: var(--c-accent-soft);
+}
+.admin__detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.admin__dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.admin__dl dt {
+  color: var(--c-text-3);
+}
+.admin__dl dd {
+  margin: 0;
+  color: var(--c-text);
+  overflow-wrap: anywhere;
+}
+.admin__checklist {
+  font-size: var(--text-sm);
+  color: var(--c-text-2);
+}
+.admin__checklist summary {
+  cursor: pointer;
+  color: var(--c-accent-text);
+}
+.admin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.admin__actions > .input {
+  flex: 1 1 240px;
+}
+.admin__seats {
+  width: 160px;
+}
+.admin__subtitle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-md);
+  color: var(--c-text);
+}
+.admin__transfer {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.admin__transfer .select {
+  width: auto;
+  min-width: 0;
+  max-width: 200px;
+}
+.admin__table-wrap {
+  overflow-x: auto;
+}
+.admin__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.admin__table th,
+.admin__table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--c-line);
+  text-align: left;
+  white-space: nowrap;
+}
+.admin__table th {
+  color: var(--c-text-3);
+  font-weight: 500;
+}
+.admin__table tbody tr {
+  cursor: pointer;
+}
+.admin__table tbody tr:hover,
+.admin__table tbody tr:focus-visible {
+  background: var(--c-hover);
+  outline: none;
+}
+.admin__audit {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 46vh;
+  overflow: auto;
+  font-size: var(--text-sm);
+}
+.admin__audit li {
+  display: grid;
+  grid-template-columns: 120px 220px 1fr;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--c-line);
+}
+.admin__audit span,
+.admin__audit small {
+  color: var(--c-text-3);
+}
+.admin__audit-tab {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: var(--space-6);
+}
+.admin__terms {
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--c-text-2);
+}
+.admin__terms code {
+  color: var(--c-text-3);
+  font-size: var(--text-xs);
+}
+.admin__publish {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.admin__version {
+  max-width: 180px;
+}
+.admin__teams {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+@media (max-width: 760px) {
+  .admin__split,
+  .admin__audit-tab {
+    grid-template-columns: 1fr;
+  }
+  .admin__audit li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
