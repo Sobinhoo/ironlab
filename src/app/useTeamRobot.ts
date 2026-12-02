@@ -94,9 +94,13 @@ export function useTeamRobot(project: Project, { userId, displayName, role, team
       channel.reconnect();
       void sync.refresh();
     };
+    const save = () => sync.save();
     window.addEventListener('online', online);
+    window.addEventListener('pagehide', save);
     return () => {
       window.removeEventListener('online', online);
+      window.removeEventListener('pagehide', save);
+      sync.save();
       sync.stop();
       channel.close();
       syncRef.current = null;

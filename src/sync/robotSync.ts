@@ -9,7 +9,7 @@
  * Sombra e seq ficam no armazenamento do dispositivo, então edições feitas
  * offline sobrevivem a fechar o app e são enviadas ao reconectar.
  */
-import { diffEntities, entityKey, rebase, type EntityKind, type EntityMap, type EntityOp, type JsonObject } from './entities';
+import { canonicalJson, diffEntities, entityKey, rebase, type EntityKind, type EntityMap, type EntityOp, type JsonObject } from './entities';
 
 export type ServerEntity = { kind: EntityKind; id: string; data: JsonObject | null; deleted: boolean; rev: number };
 export type ServerChanges = { seq: number; entities: ServerEntity[] };
@@ -42,8 +42,11 @@ const RETRY_DELAY_MS = 5_000;
 /** Limite do servidor por gravação; o restante vai na próxima. */
 const MAX_OPS = 500;
 
+/** Sem rede, servidor fora do ar (5xx, projeto pausado) ou limite de requisições: tenta de novo depois. */
 function defaultIsNetworkError(error: unknown): boolean {
-  return error instanceof Error && (error.name === 'NetworkError' || (error as { network?: boolean }).network === true);
+  if (!(error instanceof Error)) return false;
+  const status = (error as { status?: number }).status ?? 0;
+  return error.name === 'NetworkError' || (error as { network?: boolean }).network === true || status >= 500 || status === 429;
 }
 
 /** Grava a sombra logo após criar o robô no servidor ("Enviar para a equipe"). */
@@ -80,11 +83,20 @@ export function createRobotSync(options: RobotSyncOptions) {
     options.onStatus({ state, pending: count, ...(error ? { error } : {}) });
   }
 
+  /**
+   * Sombra e edições pendentes são gravadas juntas: ao reabrir, o que estava na
+   * tela é comparado com a sombra certa (nunca desfaz mudanças de colegas).
+   */
+  let persistedAt = 0;
   function persist(): void {
-    if (shadow) options.storage.set(options.storageKey, JSON.stringify({ seq, shadow }));
+    if (!shadow) return;
+    persistedAt = Date.now();
+    options.storage.set(options.storageKey, JSON.stringify({ seq, shadow, local: local ?? shadow }));
   }
 
   function applyServer(changes: ServerChanges): void {
+    // Resposta atrasada (outra busca já trouxe uma versão mais nova).
+    if (shadow && changes.seq < seq) return;
     const base = shadow ?? {};
     const next: EntityMap = { ...base };
     for (const entity of changes.entities) {
@@ -95,11 +107,10 @@ export function createRobotSync(options: RobotSyncOptions) {
     const rebased = rebase(base, local ?? base, next);
     shadow = next;
     seq = Math.max(seq, changes.seq);
+    const changed = canonicalJson(rebased) !== canonicalJson(local);
+    if (changed) local = rebased;
     persist();
-    if (JSON.stringify(rebased) !== JSON.stringify(local)) {
-      local = rebased;
-      options.onRemote(rebased);
-    }
+    if (changed) options.onRemote(rebased);
   }
 
   function handleError(failure: unknown): void {
@@ -114,6 +125,7 @@ export function createRobotSync(options: RobotSyncOptions) {
   async function pullAndApply(): Promise<void> {
     const changes = await options.transport.pull(options.robotId, seq);
     offline = false;
+    error = undefined;
     applyServer(changes);
   }
 
@@ -122,10 +134,10 @@ export function createRobotSync(options: RobotSyncOptions) {
     const stored = options.storage.get(options.storageKey);
     if (stored) {
       try {
-        const parsed = JSON.parse(stored) as { seq: number; shadow: EntityMap };
+        const parsed = JSON.parse(stored) as { seq: number; shadow: EntityMap; local?: EntityMap };
         shadow = parsed.shadow;
         seq = parsed.seq;
-        local = fromDevice ?? parsed.shadow;
+        local = parsed.local ?? fromDevice ?? parsed.shadow;
         options.onRemote(local);
       } catch {
         shadow = null;
@@ -153,11 +165,14 @@ export function createRobotSync(options: RobotSyncOptions) {
 
   function setLocal(entities: EntityMap): void {
     local = entities;
+    // Guarda as edições pendentes no dispositivo (no máximo a cada 250 ms).
+    if (Date.now() - persistedAt > 250) persist();
     emit();
     if (!flushTimer) {
       flushTimer = true;
       schedule(() => {
         flushTimer = false;
+        persist();
         void flush();
       }, FLUSH_DELAY_MS);
     }
@@ -179,6 +194,7 @@ export function createRobotSync(options: RobotSyncOptions) {
       emit();
       return;
     }
+    persist();
     const sentFrom = seq;
     inflight = (async () => {
       try {
@@ -234,6 +250,10 @@ export function createRobotSync(options: RobotSyncOptions) {
     flush,
     receive,
     current: (): EntityMap => local ?? shadow ?? {},
+    /** Grava agora as edições pendentes (ex.: a página vai fechar). */
+    save: () => {
+      if (!stopped) persist();
+    },
     seq: () => seq,
     stop: () => {
       stopped = true;

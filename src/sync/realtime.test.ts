@@ -8,7 +8,10 @@ class FakeSocket {
   onclose: ((e: unknown) => void) | null = null;
   onerror: ((e: unknown) => void) | null = null;
   onmessage: ((e: { data: unknown }) => void) | null = null;
-  constructor(public url: string) {}
+  url: string;
+  constructor(url: string) {
+    this.url = url;
+  }
   send(data: string) {
     this.sent.push(JSON.parse(data));
   }

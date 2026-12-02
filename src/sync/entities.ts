@@ -54,8 +54,17 @@ export function splitKey(key: string): { kind: EntityKind; id: string } {
   return { kind, id: key.slice(at + 1) };
 }
 
+/** JSON com as chaves em ordem: o banco (jsonb) devolve os objetos com outra ordem. */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, inner: unknown) =>
+    isObject(inner)
+      ? Object.fromEntries(Object.keys(inner).sort().map((key) => [key, inner[key]]))
+      : inner
+  );
+}
+
 function deepEqual(a: Json | undefined, b: Json | undefined): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return canonicalJson(a) === canonicalJson(b);
 }
 
 /** RFC 7386: aplica `patch` sobre `target`. */

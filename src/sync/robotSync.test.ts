@@ -122,9 +122,13 @@ describe('createRobotSync', () => {
     const storage = memoryStorage();
     const first = client(server, storage);
     await first.sync.start(null);
-    first.sync.stop(); // app fechado: não recebe mais as transmissões
-    // Edição feita offline e guardada só no dispositivo.
+    // Edição feita offline e guardada só no dispositivo; depois o app é fechado.
     const localEdited = applyChanges(base, [{ kind: 'node', id: 'm1', op: 'patch', patch: { data: { name: 'offline' } } }]);
+    server.setOffline(true);
+    first.sync.setLocal(localEdited);
+    await first.sync.flush();
+    first.sync.stop();
+    server.setOffline(false);
     // Enquanto isso, outra pessoa moveu o motor.
     const other = client(server);
     await other.sync.start(null);
@@ -132,10 +136,51 @@ describe('createRobotSync', () => {
     await other.sync.flush();
     // Reabre o app com o estado local salvo.
     const again = client(server, storage);
-    await again.sync.start(localEdited);
+    await again.sync.start(null);
     await again.sync.flush();
     expect(server.state()['node:m1']).toMatchObject({ position: { x: 77 }, data: { name: 'offline' } });
     expect(again.remote.at(-1)?.['node:m1']).toMatchObject({ position: { x: 77 }, data: { name: 'offline' } });
+  });
+
+  it('reabrir com a biblioteca desatualizada não desfaz mudanças recebidas dos colegas', async () => {
+    const server = fakeServer(base);
+    const storage = memoryStorage();
+    const first = client(server, storage);
+    await first.sync.start(null);
+    const other = client(server);
+    await other.sync.start(null);
+    other.sync.setLocal(applyChanges(base, [{ kind: 'node', id: 'm1', op: 'patch', patch: { position: { x: 77 } } }]));
+    await other.sync.flush(); // `first` recebe e grava a sombra; o app fecha antes de salvar a biblioteca
+    first.sync.stop();
+    const again = client(server, storage);
+    await again.sync.start(base); // biblioteca ainda com a versão antiga
+    await again.sync.flush();
+    expect(server.state()['node:m1']).toMatchObject({ position: { x: 77 } });
+  });
+
+  it('a ordem das chaves devolvida pelo banco não gera alterações pendentes', async () => {
+    const withList: EntityMap = { ...base, 'actuator:a1': { actuatorId: 'a1', telemetry: [{ timestamp: 't', velocity: 1 }] } };
+    const server = fakeServer({ ...base, 'actuator:a1': { telemetry: [{ velocity: 1, timestamp: 't' }], actuatorId: 'a1' } });
+    const c = client(server);
+    await c.sync.start(null);
+    c.sync.setLocal(withList);
+    expect(c.statuses.at(-1)).toMatchObject({ state: 'synced', pending: 0 });
+  });
+
+  it('erro 5xx do servidor é tratado como sem conexão (tenta de novo)', async () => {
+    const server = fakeServer(base);
+    const c = client(server);
+    await c.sync.start(null);
+    const push = server.transport.push;
+    server.transport.push = async () => {
+      throw Object.assign(new Error('Servidor respondeu HTTP 503.'), { status: 503 });
+    };
+    c.sync.setLocal(applyChanges(base, [{ kind: 'node', id: 'm1', op: 'patch', patch: { position: { x: 3 } } }]));
+    await c.sync.flush();
+    expect(c.statuses.at(-1)).toMatchObject({ state: 'offline', pending: 1 });
+    server.transport.push = push;
+    await c.sync.flush();
+    expect(c.statuses.at(-1)).toMatchObject({ state: 'synced', pending: 0 });
   });
 
   it('um buraco na sequência dispara um pull', async () => {
