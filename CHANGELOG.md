@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 0.36.0 — dezembro de 2026
+
+### Ponte do robô e área Instalação
+- **Ponte de telemetria pronta para o Control Hub** ([`robot/`](robot/README.md)): `IronLab.java` envia motores, servos e bateria ao IRONLab. Somente leitura, Java puro, funciona igual no Android Studio e no OnBotJava. Se algo falhar, o OpMode continua normalmente.
+- **Blocos do IRONLab** (`IronLabBlocks.java`): `iniciar`, `atualizar` e `parar` no editor de Blocos.
+- **Nova área Instalação** (tecla `5`): passo a passo para Android Studio (FTC SDK), OnBotJava e Blocos, com botões para copiar e baixar cada arquivo, conexão, modo leve e soluções para problemas comuns.
+- **Teste automático da ponte no CI:** compila contra o FTC SDK oficial 12.0.0 e testa com um robô falso, passando a resposta pelo mesmo leitor do app.
+
+### Interface
+- No celular, a barra inferior se ajusta para caber todas as áreas.
+
 ## 0.35.1 — dezembro de 2026
 
 Correções encontradas no primeiro uso real da produção.

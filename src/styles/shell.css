@@ -741,6 +741,7 @@
   .rail__group {
     flex-direction: row;
     flex: 1;
+    min-width: 0;
     justify-content: space-around;
   }
 
@@ -753,7 +754,16 @@
   }
 
   .rail__item {
+    flex: 0 1 64px;
     width: 64px;
+    min-width: 0;
+  }
+
+  .rail__label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .toast-region {

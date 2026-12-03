@@ -17,7 +17,7 @@ const SHORTCUTS: [string, string][] = [
   ['Ctrl Shift Z', 'Refazer'],
   ['Delete', 'Remover o componente selecionado'],
   ['F', 'Enquadrar o robô'],
-  ['1–4', 'Mapa, Telemetria, Sessões, Manutenção'],
+  ['1–5', 'Mapa, Telemetria, Sessões, Manutenção, Instalação'],
   ['Esc', 'Fechar painel ou diálogo'],
   ['?', 'Abrir esta ajuda'],
 ];
@@ -87,7 +87,8 @@ export default function HelpSheet({ log, onClearLog, onClose }: Props) {
         <section className="sheet-section">
           <h3 className="section-title">Formato da telemetria</h3>
           <p className="field__hint">
-            O OpMode do robô responde HTTP GET na porta configurada com este JSON. Enquanto o OpMode não começa, responda{' '}
+            A ponte pronta para o robô (Android Studio, OnBotJava ou Blocos) está na área <strong>Instalação</strong>. Ela
+            responde HTTP GET na porta configurada com este JSON. Enquanto o OpMode não começa, responda{' '}
             <code>{'{"status":"waiting"}'}</code>. O perfil <code>lab</code> faz o IRONLab ler 4 vezes por segundo; os demais, 1.
           </p>
           <pre className="code-block">{PAYLOAD}</pre>
