@@ -1,6 +1,6 @@
 -- Funções da Administração geral (Task 5).
 begin;
-select plan(29);
+select plan(32);
 
 delete from public.iron_team_requests;
 update public.iron_terms_versions set active = false;
@@ -65,7 +65,12 @@ select tests.reset_role();
 select tests.as_service();
 select throws_ok(format('select public.iron_svc_approve_team_request(%L, %L, 4, %L)', :'tec', :'req', :'novotec'),
   '42501', null, 'approve: ator precisa ser admin_geral');
+select throws_ok(format('select * from public.iron_svc_check_approve(%L, %L)', :'tec', :'req'),
+  '42501', null, 'check_approve: ator precisa ser admin_geral');
+select is((select count(*)::int from public.iron_svc_check_approve(:'adm', :'req')), 1, 'check_approve: devolve o contato do pedido pendente');
 select public.iron_svc_approve_team_request(:'adm', :'req', 4, :'novotec') as newteam \gset
+select throws_ok(format('select * from public.iron_svc_check_approve(%L, %L)', :'adm', :'req'),
+  'P0001', 'Este pedido já foi analisado.', 'check_approve: pedido já analisado');
 select tests.reset_role();
 select results_eq(
   format($$select t.name, t.seat_limit, t.status::text, p.role::text, p.team_id = t.id
