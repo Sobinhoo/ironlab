@@ -7,7 +7,7 @@
 4. Execute `npm run dev`.
 
 ## Instalador pronto (Windows 10 e 11)
-Os instaladores de cada versão ficam nas **Releases** do repositório (`IRONLab_<versão>_x64-setup.exe`). Eles são gerados pelo workflow **IRONLab - Windows Desktop** quando uma tag `v*` é enviada, já com o servidor de produção e o endereço do site (`VITE_PUBLIC_WEB_URL`). O instalador ainda não é assinado: no aviso "O Windows protegeu o computador", use **Mais informações → Executar assim mesmo**.
+Os instaladores de cada versão ficam nas **Releases** do repositório (`IRONLab_<versão>_x64-setup.exe`). Eles são gerados pelo workflow **IRONLab - Windows Desktop** quando uma release é publicada no GitHub (ou manualmente, em Actions → Run workflow), já com o servidor de produção e o endereço do site (`VITE_PUBLIC_WEB_URL`). O instalador ainda não é assinado: no aviso "O Windows protegeu o computador", use **Mais informações → Executar assim mesmo**.
 
 No desktop, **Solicitar acesso para minha equipe** abre o formulário no navegador padrão (a verificação anti-robô do Cloudflare só é liberada para o domínio do site). A janela do app continua sem exibir páginas externas; só o site público é repassado ao navegador.
 
