@@ -2,7 +2,7 @@
 // Publique COM verificação de JWT: supabase functions deploy approve-team-request
 //
 // POST {request_id, seat_limit, redirect_to?}
-// 1. confere o JWT; 2. lê o pedido pendente; 3. convida o responsável por e-mail;
+// 1. confere o JWT; 2. iron_svc_check_approve confere o papel e o pedido; 3. convida o responsável por e-mail;
 // 4. iron_svc_approve_team_request cria a equipe e o perfil de técnico — e confere
 //    que quem chama é admin_geral. E-mail já cadastrado → 409, sem convite. Se o
 //    passo 4 falhar, só o usuário criado agora é apagado.
@@ -34,17 +34,14 @@ Deno.serve(async (request) => {
     }
 
     const admin = serviceClient();
-    const { data: actor } = await admin.from('profiles').select('role, active').eq('id', caller.id).maybeSingle();
-    if (!actor?.active || actor.role !== 'admin_geral') return json({ error: 'Sem permissão para aprovar equipes' }, 403);
-
-    const { data: req, error: reqError } = await admin
-      .from('iron_team_requests')
-      .select('status, contact_email, contact_name')
-      .eq('id', requestId)
-      .maybeSingle();
-    if (reqError) return dbErrorResponse(reqError);
+    // As tabelas são fechadas: papel do ator e situação do pedido são conferidos no banco.
+    const { data: rows, error: checkError } = await admin.rpc('iron_svc_check_approve', {
+      p_actor: caller.id,
+      p_request: requestId,
+    });
+    if (checkError) return dbErrorResponse(checkError);
+    const req = (rows as { contact_email: string; contact_name: string }[] | null)?.[0];
     if (!req) return json({ error: 'Pedido não encontrado.' }, 404);
-    if (req.status !== 'pending') return json({ error: 'Este pedido já foi analisado.' }, 409);
 
     // Nunca reaproveita uma conta existente (por exemplo, o mesmo responsável em dois pedidos).
     const { data: exists, error: existsError } = await admin.rpc('iron_svc_email_exists', { p_email: req.contact_email });

@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Correções no servidor (sem nova versão do app)
+
+- **Aprovar pedido de adesão** falhava com "Sem permissão para aprovar equipes" mesmo para a Administração geral: a função do servidor lia tabelas fechadas. Agora confere o papel e o pedido pela função de banco `iron_svc_check_approve` (migração `20261203001000`). Corrigido na produção em 3/12/2026.
+
 ## 0.35.0 — dezembro de 2026
 
 Versão de testes ligada à **produção**: servidor Supabase de produção, termos 1.0 em vigor, app web publicado e instalador Windows apontando para o mesmo servidor.
