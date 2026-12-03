@@ -33,4 +33,5 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   'admin.view_team': 'Administração abriu a equipe',
   'admin.view_requests': 'Administração consultou pedidos',
   'admin.view_unassigned': 'Administração consultou contas sem equipe',
+  'admin.report': 'Relatório da administração gerado',
 };

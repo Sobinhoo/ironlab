@@ -132,3 +132,63 @@ export type UnassignedAccount = { id: string; display_name: string; email: strin
 export function listUnassigned(token: string): Promise<UnassignedAccount[]> {
   return rpc('iron_admin_list_unassigned', token);
 }
+
+export type AdminReportTeam = {
+  id: string;
+  name: string;
+  ftc_number: number;
+  institution: string;
+  city: string;
+  status: 'active' | 'suspended';
+  seat_limit: number;
+  created_at: string;
+  approved_by: string | null;
+  tecnico: string | null;
+  students: number;
+  students_active: number;
+  robots: number;
+  accesses: number;
+  active_users: number;
+  last_access: string | null;
+};
+
+export type AdminReportRequest = {
+  id: string;
+  team_name: string;
+  ftc_number: number;
+  institution: string;
+  city: string;
+  state: string;
+  contact_name: string;
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  review_note: string | null;
+};
+
+export type AdminReportSeatRequest = {
+  id: string;
+  team: string | null;
+  requested_seats: number;
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+  requested_by: string | null;
+};
+
+export type AdminReportData = {
+  generated_at: string;
+  generated_by: string;
+  from: string;
+  to: string;
+  teams: AdminReportTeam[];
+  requests: AdminReportRequest[];
+  seat_requests: AdminReportSeatRequest[];
+  audit: AuditEntry[];
+  audit_total: number;
+};
+
+/** Relatório da Administração geral de um período. A geração fica registrada na auditoria. */
+export function adminReport(token: string, from: Date, to: Date, includeViews: boolean): Promise<AdminReportData> {
+  return rpc('iron_admin_report', token, { p_from: from.toISOString(), p_to: to.toISOString(), p_include_views: includeViews });
+}

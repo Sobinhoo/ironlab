@@ -12,6 +12,7 @@ import './styles/inspector.css';
 import './styles/views.css';
 import './styles/auth.css';
 import './styles/admin.css';
+import './styles/report.css';
 import App from './App';
 import AuthGate from './auth/AuthGate';
 import { FeedbackProvider } from './components/ui/feedback';

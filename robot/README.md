@@ -8,7 +8,7 @@ Código que roda no **Control Hub** e envia ao IRONLab a leitura de motores, ser
 | `ftc/IronLabExemplo.java` | TeleOp **IRONLab - Exemplo**, para testar. |
 | `ftc/IronLabBlocks.java` | Blocos `iniciar`, `atualizar` e `parar` para o editor de Blocos (myBlocks). |
 
-O passo a passo para Android Studio, OnBotJava e Blocos está no próprio app, na área **Instalação** (tecla `5`), com botões para copiar e baixar cada arquivo.
+O passo a passo para Android Studio, OnBotJava e Blocos está no próprio app, na área **Instalação** (tecla `6`), com botões para copiar e baixar cada arquivo.
 
 ## Uso em Java
 

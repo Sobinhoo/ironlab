@@ -10,7 +10,7 @@ insert into allow_auth values
   ('iron_admin_list_requests'), ('iron_admin_reject_request'), ('iron_admin_list_teams'),
   ('iron_admin_team_detail'), ('iron_admin_set_seat_limit'), ('iron_admin_resolve_seat_request'),
   ('iron_admin_set_team_status'), ('iron_admin_transfer_member'), ('iron_admin_set_profile_active'),
-  ('iron_admin_publish_terms'), ('iron_admin_list_audit'), ('iron_admin_list_unassigned'),
+  ('iron_admin_publish_terms'), ('iron_admin_list_audit'), ('iron_admin_list_unassigned'), ('iron_admin_report'),
   ('iron_robots_list'), ('iron_robot_create'), ('iron_robot_pull'), ('iron_robot_push'), ('iron_robot_archive'),
   ('iron_can_access_robot_topic');
 

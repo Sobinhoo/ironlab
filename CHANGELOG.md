@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## 0.37.0 — dezembro de 2026
+
+### Relatório da temporada (equipes)
+- **Nova área Relatório** (tecla `5`): resumo, ficha do robô (hubs, motores e servos com portas e modelos), sessões de telemetria (duração, pico de RPM, bateria, alertas e uso de cada motor), manutenção (ocorrências e intervenções do período) e equipe (membros, papéis e vagas).
+- Período: temporada FTC atual (setembro a agosto), últimos 30 ou 90 dias, todo o histórico ou datas livres. Cada seção pode ser ligada ou desligada.
+- **Gerar PDF** pela janela de impressão do sistema, no site e no desktop. A folha tem a identidade fixa do IRONLab e da equipe IronHide no cabeçalho e no rodapé.
+- Tabelas de sessões, manutenção e componentes em **CSV** para o Excel.
+
+### Relatório da Administração geral
+- Nova aba **Relatório** no painel da Administração: equipes que entraram, todas as equipes com vagas, robôs e acessos no período, pedidos de adesão e de vagas, e auditoria do período. Também gera PDF e CSV.
+- Função de banco `iron_admin_report` (migração `20261203001200`). Não traz e-mails, telefones nem IPs, e cada geração fica registrada na auditoria.
+
+### Interface
+- A área Instalação passou para a tecla `6`.
+
 ## 0.36.0 — dezembro de 2026
 
 ### Ponte do robô e área Instalação
