@@ -1,8 +1,13 @@
 # Histórico de versões
 
-## Correções no servidor (sem nova versão do app)
+## 0.35.1 — dezembro de 2026
 
-- **Aprovar pedido de adesão** falhava com "Sem permissão para aprovar equipes" mesmo para a Administração geral: a função do servidor lia tabelas fechadas. Agora confere o papel e o pedido pela função de banco `iron_svc_check_approve` (migração `20261203001000`). Corrigido na produção em 3/12/2026.
+Correções encontradas no primeiro uso real da produção.
+
+- **Aprovar pedido de adesão** falhava com "Sem permissão para aprovar equipes" mesmo para a Administração geral: a função do servidor lia tabelas fechadas. Agora confere o papel e o pedido pela função de banco `iron_svc_check_approve` (migração `20261203001000`).
+- **Auditoria sem repetições:** consultas da Administração (abrir uma equipe, listar pedidos) iguais à anterior só são registradas de novo depois de 30 minutos. Ações que mudam dados continuam sempre registradas (migração `20261203001100`).
+- **Mensagens de conexão:** quando o servidor demora mais de 10 segundos, o app diz que o servidor demorou para responder, em vez de "Sem conexão".
+- **Modelos de e-mail em português** para convite e redefinição de senha: [docs/equipes/modelos-de-email.md](docs/equipes/modelos-de-email.md).
 
 ## 0.35.0 — dezembro de 2026
 

@@ -108,7 +108,12 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   try {
     return await fetch(`${endpoint}${path}`, { ...init, signal: controller.signal });
   } catch {
-    throw new NetworkError();
+    // Distinguir demora de falta de rede ajuda a diagnosticar (e a não culpar o Wi-Fi à toa).
+    throw new NetworkError(
+      controller.signal.aborted
+        ? 'O servidor do IRONLab demorou para responder. Tente de novo em instantes.'
+        : undefined
+    );
   } finally {
     clearTimeout(timer);
   }
