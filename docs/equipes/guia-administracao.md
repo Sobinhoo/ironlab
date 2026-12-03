@@ -69,14 +69,15 @@ Faça **primeiro em um projeto de homologação**. Os passos, em ordem:
    ```
 6. **Segredos das funções:**
    ```bash
-   npx supabase@2 secrets set TURNSTILE_SECRET=... IP_HASH_SALT=<texto aleatório longo>
+   npx supabase@2 secrets set TURNSTILE_SECRET=...
    ```
+   `IP_HASH_SALT` (texto aleatório longo) é opcional: sem ele, o sal do hash do IP é a chave de serviço do projeto.
    Nunca defina `TURNSTILE_VERIFY_URL` em produção.
 7. **E-mail (obrigatório):** em Authentication → SMTP Settings, configure um **SMTP próprio**, como um provedor de e-mail transacional. O envio padrão do Supabase serve só para testes: ele tem limite baixo por hora e, segundo a documentação, só entrega para os membros do projeto. Sem SMTP próprio, aprovações e convites falham com "Não foi possível enviar o convite agora". Confira o limite atual na documentação do Supabase.
 8. **Auth:**
    - em Authentication → Providers → Email, **desligue** "Allow new users to sign up";
    - em URL Configuration, preencha Site URL e Redirect URLs com os endereços do app.
-9. **Cloudflare Turnstile:** crie um site e use a *site key* em `VITE_TURNSTILE_SITE_KEY` no build do app.
+9. **Cloudflare Turnstile:** crie o widget e troque as chaves seguindo [Configurar o Cloudflare Turnstile](configurar-cloudflare-turnstile.md).
 10. **Teste em homologação:**
    - envie um pedido;
    - aprove;
@@ -95,17 +96,19 @@ As contas antigas (`owner` e `admin`) viram Administração geral, e o `owner` f
 - Edge Functions publicadas: `submit-team-request` (sem JWT), `approve-team-request`, `invite-member`, `delete-member`.
 - Limpeza diária `iron-purge` (pg_cron, 03:17 UTC).
 - App web: **https://ironlab-sand.vercel.app** (projeto `ironlab` na Vercel, ligado ao GitHub: cada push no `main` publica de novo; `vercel.json` com CSP, HSTS e bloqueio de iframe). É para ele que apontam os links de convite e de redefinição de senha, inclusive os enviados a partir do desktop.
-- Instalador Windows: o workflow **IRONLab - Windows Desktop** já compila com o endereço e a chave pública da produção.
+- Instalador Windows: o workflow **IRONLab - Windows Desktop** compila com o endereço e a chave pública da produção e com o site (`VITE_PUBLIC_WEB_URL`). Enviar uma tag `v*` (ex.: `v0.35.0`) publica os instaladores numa pré-release do GitHub. No desktop, o pedido de adesão abre no navegador.
 - Alertas do painel de segurança que são **esperados**: "RLS Enabled No Policy" (as tabelas são fechadas de propósito) e "Security Definer Function Executable" (o app só chama funções, e cada uma confere conta, equipe, papel e termos com `iron_require`).
 
 Pendências de painel (feitas por quem administra, nunca pelo chat):
 
-1. Edge Functions → Secrets: `TURNSTILE_SECRET` e `IP_HASH_SALT`.
+1. Edge Functions → Secrets: `TURNSTILE_SECRET` (obrigatório; para testar, a chave de teste `1x0000000000000000000000000000000AA`). `IP_HASH_SALT` é opcional desde a 0.35.
 2. Authentication → SMTP Settings: SMTP próprio (por exemplo, Brevo).
 3. Authentication → Providers → Email: desligar "Allow new users to sign up".
 4. Authentication → URL Configuration: Site URL e Redirect URLs com o endereço do app web.
 5. Authentication → Attack Protection: ligar a proteção contra senhas vazadas.
-6. Cloudflare Turnstile: até criar o site, o app usa a chave **de teste** (sempre aprova); o pedido de adesão fica protegido só pelos limites do banco (3 por hora por IP e 3 por dia por e-mail). Depois de criar, troque `VITE_TURNSTILE_SITE_KEY` na Vercel, a variável `TURNSTILE_SITE_KEY` do repositório e o segredo `TURNSTILE_SECRET`.
+6. Cloudflare Turnstile: até criar o widget, o app usa a chave **de teste** (sempre aprova); o pedido de adesão fica protegido só pelos limites do banco (3 por hora por IP e 3 por dia por e-mail). Passo a passo para criar e trocar as chaves: [Configurar o Cloudflare Turnstile](configurar-cloudflare-turnstile.md).
+
+Roteiro da bateria de testes: [docs/testes/roteiro-de-testes.md](../testes/roteiro-de-testes.md).
 
 ## Homologação
 
