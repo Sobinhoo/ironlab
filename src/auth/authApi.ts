@@ -4,6 +4,7 @@
  */
 
 import type { TeamRequestInput } from '../../supabase/functions/_shared/teamRequest';
+import { isDesktopApp, PUBLIC_WEB_URL } from '../lib/platform';
 
 export type Role = 'admin_geral' | 'tecnico' | 'estudante';
 
@@ -207,10 +208,14 @@ export async function signOutRemote(token: string): Promise<void> {
   }
 }
 
-/** Para onde os links de e-mail devem voltar (apenas em páginas web). */
+/**
+ * Para onde os links de e-mail devem voltar: no site, o próprio site; no desktop,
+ * o site público (VITE_PUBLIC_WEB_URL). Sem destino, o Supabase usa a Site URL.
+ */
 export function emailRedirectTarget(): string | undefined {
-  const { protocol, origin, hostname } = window.location;
-  if ((protocol === 'http:' || protocol === 'https:') && hostname !== 'tauri.localhost') return origin;
+  if (isDesktopApp()) return PUBLIC_WEB_URL || undefined;
+  const { protocol, origin } = window.location;
+  if (protocol === 'http:' || protocol === 'https:') return origin;
   return undefined;
 }
 

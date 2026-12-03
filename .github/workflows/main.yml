@@ -2,13 +2,23 @@ name: IRONLab - Windows Desktop
 
 on:
   workflow_dispatch:
+  # Uma tag de versão (ex.: v0.35.0) compila e publica os instaladores numa
+  # pré-release do GitHub, com link público para quem vai testar.
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
 
 # Endereço e chave pública (anon) do Supabase de produção. Não são segredos: vão
 # dentro do app de qualquer forma e o banco só aceita chamadas às funções fechadas.
+# VITE_PUBLIC_WEB_URL: site público; o desktop abre nele o formulário de adesão e
+# manda para ele os links de e-mail (convites e redefinição de senha).
 env:
   VITE_SUPABASE_URL: https://avdlxtbbswwkoywsldcm.supabase.co
   VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2ZGx4dGJic3d3a295d3NsZGNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2ODMxMzgsImV4cCI6MjEwODI1OTEzOH0.WDWpgUJU-B7Gw8oojd9l-g3i8rchoXz4Frgf0cq_waY
   VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY || '1x00000000000000000000AA' }}
+  VITE_PUBLIC_WEB_URL: ${{ vars.PUBLIC_WEB_URL || 'https://ironlab-sand.vercel.app' }}
 
 jobs:
   build-windows:
@@ -49,3 +59,21 @@ jobs:
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
+
+      - name: Publicar pré-release com os instaladores
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: IRONLab ${{ github.ref_name }} (versão de testes)
+          prerelease: true
+          files: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+          body: |
+            Versão de testes do IRONLab para Windows 10 e 11, ligada ao servidor de produção.
+
+            **Qual baixar:** o arquivo `.exe` (instalador comum). O `.msi` é para instalação gerenciada por TI.
+
+            **Aviso do Windows:** o instalador ainda não é assinado. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** → **Executar assim mesmo**.
+
+            O que mudou: veja o [CHANGELOG](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md).
