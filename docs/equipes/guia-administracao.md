@@ -94,7 +94,7 @@ As contas antigas (`owner` e `admin`) viram Administração geral, e o `owner` f
 - Backup dos dados anteriores (perfis e auditoria) feito antes da migração. A conta `owner` virou **Administração geral protegida**; não havia outras contas.
 - Edge Functions publicadas: `submit-team-request` (sem JWT), `approve-team-request`, `invite-member`, `delete-member`.
 - Limpeza diária `iron-purge` (pg_cron, 03:17 UTC).
-- App web: projeto **`ironlab`** na Vercel (`vercel.json` com CSP, HSTS e bloqueio de iframe). É para ele que apontam os links de convite e de redefinição de senha, inclusive os enviados a partir do desktop.
+- App web: **https://ironlab-sand.vercel.app** (projeto `ironlab` na Vercel, ligado ao GitHub: cada push no `main` publica de novo; `vercel.json` com CSP, HSTS e bloqueio de iframe). É para ele que apontam os links de convite e de redefinição de senha, inclusive os enviados a partir do desktop.
 - Instalador Windows: o workflow **IRONLab - Windows Desktop** já compila com o endereço e a chave pública da produção.
 - Alertas do painel de segurança que são **esperados**: "RLS Enabled No Policy" (as tabelas são fechadas de propósito) e "Security Definer Function Executable" (o app só chama funções, e cada uma confere conta, equipe, papel e termos com `iron_require`).
 
