@@ -38,7 +38,7 @@ import java.util.Set;
  */
 public final class IronLab {
 
-    public static final String VERSAO = "1.0.0";
+    public static final String VERSAO = "1.0.1";
     public static final int PORTA_PADRAO = 8765;
 
     /** Guarda o servidor fora da classe: o OnBotJava recarrega as classes a cada build. */
@@ -303,6 +303,7 @@ public final class IronLab {
                 Socket cliente = null;
                 try {
                     cliente = servidor.accept();
+                    if (servidor.isClosed()) break; // desligar() chegou junto com este pedido
                     cliente.setSoTimeout(2000);
                     atender(cliente);
                 } catch (IOException erro) {

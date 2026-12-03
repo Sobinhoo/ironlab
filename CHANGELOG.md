@@ -12,6 +12,9 @@
 - Nova aba **Relatório** no painel da Administração: equipes que entraram, todas as equipes com vagas, robôs e acessos no período, pedidos de adesão e de vagas, e auditoria do período. Também gera PDF e CSV.
 - Função de banco `iron_admin_report` (migração `20261203001200`). Não traz e-mails, telefones nem IPs, e cada geração fica registrada na auditoria.
 
+### Ponte do robô 1.0.1
+- Depois de `IronLab.desligar()`, a ponte não responde mais nenhum pedido, nem um que chegue no mesmo instante.
+
 ### Interface
 - A área Instalação passou para a tecla `6`.
 
