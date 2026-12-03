@@ -1,6 +1,6 @@
 # Roteiro da bateria de testes — IRONLab 0.35
 
-Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.35.0: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
+Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.35.1: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
 
 Marque cada item com ✅ (passou), ❌ (falhou) ou ⏭️ (pulado). Para cada ❌, preencha um [relato de problema](#relato-de-problema).
 
@@ -32,9 +32,9 @@ Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de 
 
 | # | Passos | Resultado esperado | ✅/❌ |
 |---|---|---|---|
-| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.35.0". | |
+| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.35.1". | |
 | A2 | Baixe o `.exe` e instale. Se o Windows avisar, use **Mais informações → Executar assim mesmo**. | Instala sem erro e cria o atalho **IRONLab**. | |
-| A3 | Abra o app desktop. | Mesma tela de login, versão 0.35.0. | |
+| A3 | Abra o app desktop. | Mesma tela de login, versão 0.35.1. | |
 
 ## B. Pedido de adesão (como futuro técnico)
 

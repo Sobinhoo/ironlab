@@ -1,6 +1,6 @@
 -- Correções da revisão final: convites, provas de aceite, convites pendentes e auditoria de leitura.
 begin;
-select plan(19);
+select plan(20);
 
 update public.iron_terms_versions set active = false;
 insert into public.iron_terms_versions (kind, version, body_md, sha256, active) values
@@ -61,9 +61,10 @@ select is((select (m ->> 'pending')::boolean from public.iron_team_members() m w
 -- Leitura administrativa fica registrada.
 select tests.as_user(:'adm');
 select lives_ok(format('select public.iron_admin_team_detail(%L)', :'ta'), 'admin abre a equipe');
+select lives_ok(format('select public.iron_admin_team_detail(%L)', :'ta'), 'admin abre a equipe de novo');
 select tests.reset_role();
 select is((select count(*)::int from public.audit_logs where actor_id = :'adm' and action = 'admin.view_team' and team_id = :'ta'), 1,
-  'leitura da equipe pela Administração auditada');
+  'leitura da equipe pela Administração auditada uma vez a cada 30 minutos');
 
 -- Excluir a conta mantém as provas de aceite e os registros de acesso.
 select array_agg(id)::text as ativo_terms from public.iron_terms_versions where active and kind in ('uso', 'privacidade') \gset
