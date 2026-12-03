@@ -8,7 +8,7 @@ O pedido é feito pelo **adulto que será o técnico** da equipe: professor, men
 
 ## Passo a passo
 
-1. Na tela de login do IRONLab, clique em **"Solicitar acesso para minha equipe"**.
+1. Na tela de login do IRONLab, clique em **"Solicitar acesso para minha equipe"**. No aplicativo desktop, o formulário abre no seu navegador. Se preferir, acesse direto `https://ironlab-sand.vercel.app/?solicitar`.
 2. Preencha as cinco etapas do formulário (detalhes em [formulário de adesão](../termos/formulario-de-adesao.md)):
    1. **Equipe:** nome, número FTC, temporada, instituição, cidade e quantidade de estudantes.
    2. **Responsável:** seus dados de contato e seu vínculo com a equipe.

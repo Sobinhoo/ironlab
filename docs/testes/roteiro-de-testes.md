@@ -1,0 +1,133 @@
+# Roteiro da bateria de testes — IRONLab 0.35
+
+Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador da [release v0.35.0](https://github.com/Sobinhoo/ironlab/releases)). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
+
+Marque cada item com ✅ (passou), ❌ (falhou) ou ⏭️ (pulado). Para cada ❌, preencha um [relato de problema](#relato-de-problema).
+
+## Antes de começar
+
+Itens de painel, feitos por quem administra:
+
+- [ ] Supabase → **Edge Functions → Secrets**: `TURNSTILE_SECRET` existe. Para testar, use a chave de teste; o passo a passo está em [Configurar o Cloudflare Turnstile](../equipes/configurar-cloudflare-turnstile.md).
+- [ ] Supabase → **Authentication → URL Configuration**:
+  - **Site URL** = `https://ironlab-sand.vercel.app`;
+  - **Redirect URLs** inclui `https://ironlab-sand.vercel.app/**`.
+- [ ] Supabase → **Authentication → SMTP Settings**: SMTP próprio configurado (o mesmo do Brevo usado na homologação serve). Sem ele, o Supabase só entrega e-mails para os membros do projeto, e convites para estudantes **não chegam**.
+- [ ] Supabase → **Authentication → Sign In / Providers → Email**: "Allow new users to sign up" **desligado**.
+- [ ] Vercel → **Settings → Deployment Protection**: o site abre numa janela anônima sem pedir login da Vercel.
+
+E-mails de teste: um endereço do Gmail vira vários. `seuemail+tecnico@gmail.com`, `seuemail+aluno1@gmail.com` e `seuemail+aluno2@gmail.com` são contas **diferentes** para o IRONLab, e todos os e-mails chegam na mesma caixa.
+
+| Papel no teste | E-mail sugerido |
+|---|---|
+| Administração geral | sua conta atual de administrador |
+| Técnico | `seuemail+tecnico@gmail.com` |
+| Estudante 1 | `seuemail+aluno1@gmail.com` |
+| Estudante 2 | `seuemail+aluno2@gmail.com` |
+
+Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de tempo real.
+
+## A. Instalação e abertura
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.35.0". | |
+| A2 | Baixe o `.exe` da release e instale. Se o Windows avisar, use **Mais informações → Executar assim mesmo**. | Instala sem erro e cria o atalho **IRONLab**. | |
+| A3 | Abra o app desktop. | Mesma tela de login, versão 0.35.0. | |
+
+## B. Pedido de adesão (como futuro técnico)
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| B1 | No site, clique em **Solicitar acesso para minha equipe**. | Formulário em 5 etapas. | |
+| B2 | Tente avançar com campos vazios. | Mensagens de erro em cada campo obrigatório; não avança. | |
+| B3 | Preencha a etapa 1, recarregue a página e volte ao formulário. | Os dados continuam lá (rascunho salvo). | |
+| B4 | Na etapa **Termos**, tente marcar um aceite antes de abrir o documento. | A caixa só libera depois de abrir o documento. | |
+| B5 | Chegue à **Revisão**. | O quadro da Cloudflare aparece e o botão **Enviar pedido** fica bloqueado até a verificação terminar. | |
+| B6 | Envie, usando o e-mail do **técnico**. | "Pedido recebido". | |
+| B7 | No **desktop**, clique em **Solicitar acesso para minha equipe**. | O formulário abre no **navegador padrão**, e o app mostra um aviso com o endereço. | |
+| B8 | Abra `https://ironlab-sand.vercel.app/?solicitar`. | Abre direto no formulário. | |
+
+## C. Administração geral
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| C1 | Entre com a conta de administrador → **menu da conta → Administração**. | Aba **Pedidos** com o pedido do item B6 e um contador. | |
+| C2 | Envie outro pedido de teste (outro número FTC) e **recuse-o** com um motivo. | Sai da fila; aparece na **Auditoria**. Nenhum e-mail é enviado. | |
+| C3 | **Aprove** o pedido do B6 com **2 vagas**. | Equipe criada; o técnico recebe o e-mail de convite. | |
+| C4 | Aba **Equipes**: abra a equipe criada. | Mostra 2 vagas, o técnico com "convite pendente". | |
+
+## D. Técnico
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| D1 | Abra o e-mail de convite do técnico e clique no link. | Abre o **site** na tela de criar senha. | |
+| D2 | Crie a senha (mínimo 8 caracteres). | Pede o aceite dos 3 termos; depois entra no app. | |
+| D3 | **Minha equipe** → convide o Estudante 1 e o Estudante 2. | "Convite enviado"; vagas 2 de 2; os dois com "convite pendente". | |
+| D4 | Tente convidar um terceiro estudante. | Recusado: sem vagas. | |
+| D5 | **Reenviar convite** de um estudante. | "Convite reenviado"; chega novo e-mail. | |
+| D6 | **Pedir mais vagas** (ex.: 3). | "Pedido de vagas enviado"; aparece para a Administração, que aprova. | |
+| D7 | Entre no desktop com a conta do técnico. | Entra normalmente; mesma equipe. | |
+
+## E. Estudante
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| E1 | Estudante 1: link do convite → senha → termos. | Entra como estudante. | |
+| E2 | Abra **Minha equipe**. | Vê os nomes, **sem** e-mails, e sem botões de gestão. | |
+| E3 | Técnico: **Suspender** o Estudante 1. Estudante 1: saia e entre de novo. | Acesso bloqueado com aviso de suspensão. | |
+| E4 | Técnico: **Reativar**. | O estudante volta a entrar. | |
+| E5 | Técnico: **Excluir permanentemente** o Estudante 2. | "Estudante excluído"; a vaga é liberada. | |
+
+## F. Robô da equipe em tempo real
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| F1 | Técnico: crie um robô (mapa elétrico com hubs e componentes) → **Projetos e robôs → Enviar para a equipe**. | O robô passa a ser da equipe. | |
+| F2 | Estudante (outro computador): **Robôs da equipe** → abra o robô. | Mesmo robô; as iniciais do colega aparecem ao lado do nome. | |
+| F3 | Os dois editam ao mesmo tempo **peças diferentes** (um move um hub, o outro renomeia um componente). | As duas mudanças aparecem nos dois lados em cerca de 1 segundo, sem perder nada. | |
+| F4 | Os dois editam **o mesmo campo** quase juntos. | Fica o último valor aceito; ninguém trava. | |
+| F5 | Um deles desliga o Wi-Fi, edita, vê "Offline · N" e religa. | As edições são enviadas e aparecem para o outro. | |
+| F6 | Use **desfazer** depois de uma edição do colega. | Desfaz só a sua edição. | |
+| F7 | Técnico: **Arquivar** o robô. | Some da lista **Robôs da equipe**. | |
+
+## G. Robô, telemetria e manutenção
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| G1 | **Preferências → Endereço IP**: digite um endereço da internet (ex.: `8.8.8.8`). | Recusado ("Use um endereço da rede local"). | |
+| G2 | Conecte o computador ao Wi-Fi do Control Hub e use `192.168.43.1`. Sem robô, escolha o **simulador** em "Fonte da telemetria". | RPM, potência e bateria ao vivo. | |
+| G3 | **Sessões**: grave uma sessão curta. | A sessão fica salva e pode ser reaberta. | |
+| G4 | **Manutenção**: registre uma ocorrência e uma intervenção num atuador. | O registro aparece no histórico do atuador. | |
+| G5 | Já logado, fique sem internet e reabra o app. | Funciona offline (até 7 dias após o último login validado). | |
+
+## H. Conta e segurança
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| H1 | Login → **Esqueci minha senha** com o e-mail do técnico. | Chega o e-mail; o link abre o **site** para criar nova senha. | |
+| H2 | **Menu da conta → Alterar senha**. | "Senha alterada"; a nova senha funciona. | |
+| H3 | Administração: **Suspender equipe**. Técnico e estudante reconectam. | Ambos bloqueados com o aviso de equipe suspensa. | |
+| H4 | Administração: **Reativar equipe**. | O acesso volta. | |
+| H5 | Envie 4 pedidos de adesão seguidos com o mesmo e-mail. | A tela sempre diz "Pedido recebido", mas a fila mostra no máximo 3 (limite por e-mail, sem revelar). | |
+
+## Limpeza no fim
+
+1. Recuse os pedidos de teste que sobraram.
+2. **Minha equipe**: exclua os estudantes de teste.
+3. Administração → **Equipes**: suspenda a equipe de teste. Para apagar tudo, use o SQL Editor ou peça ajuda.
+
+## Relato de problema
+
+Copie e preencha um bloco por problema:
+
+```text
+Item do roteiro: (ex.: F3)
+Onde: site / desktop — navegador e Windows (versão)
+Conta usada: (técnico / estudante / administração)
+O que fiz:
+O que esperava:
+O que aconteceu (mensagem exata):
+Horário aproximado: (para achar nos registros do servidor)
+Print ou vídeo: (anexe)
+```
