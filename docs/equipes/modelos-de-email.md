@@ -1,10 +1,10 @@
 # Modelos de e-mail em português
 
-O Supabase envia os convites e as redefinições de senha com um texto padrão em inglês ("Accept the invite"). Para trocar pelo texto abaixo:
+O Supabase envia os convites e as redefinições de senha com um texto padrão em inglês ("Accept the invite"). Para trocar pelos modelos do IRONLab:
 
 1. Supabase → projeto de produção → **Authentication → Emails → Templates**.
 2. Escolha o modelo (**Invite user** ou **Reset password**).
-3. Cole o **Subject** e o **Message body** (corpo em HTML) indicados abaixo e salve.
+3. Cole o **Subject** e o **Message body** (corpo em HTML) indicados na tabela abaixo e salve.
 
 Mantenha `{{ .ConfirmationURL }}` exatamente como está: é o link de acesso. Ele só leva ao site certo quando **Authentication → URL Configuration** tem:
 
@@ -13,40 +13,16 @@ Mantenha `{{ .ConfirmationURL }}` exatamente como está: é o link de acesso. El
 
 Sem isso, o link abre `localhost:3000`, dá erro, e o link já fica gasto.
 
-## Invite user (convite)
+Os modelos têm a identidade do IRONLab (logo, verde oficial) e destacam a **equipe IronHide (FTC 26956)**, que desenvolve e mantém o projeto. O logo vem do próprio site (`/branding/ironlab-logo.png`), então o site precisa estar no ar para ele aparecer.
 
-**Subject:**
+Para copiar o HTML: abra o arquivo no GitHub e use o botão **Copy raw file** (ícone de copiar, no canto superior direito do arquivo).
 
-```text
-Seu acesso ao IRONLab
-```
+| Modelo no Supabase | Subject | Message body |
+|---|---|---|
+| **Invite user** (convite) | `Boas-vindas ao IRONLab · equipe IronHide` | [emails/convite.html](emails/convite.html) |
+| **Reset password** (redefinir senha) | `Redefina sua senha do IRONLab` | [emails/redefinir-senha.html](emails/redefinir-senha.html) |
 
-**Message body:**
-
-```html
-<h2>Boas-vindas ao IRONLab</h2>
-<p>Você foi convidado(a) para usar o IRONLab, o laboratório digital da sua equipe FTC.</p>
-<p><a href="{{ .ConfirmationURL }}">Criar minha senha e entrar</a></p>
-<p>O link só pode ser usado uma vez e expira depois de um tempo. Se ele não funcionar, peça um novo convite ao técnico da equipe (ou à Administração do IRONLab, se você for o técnico).</p>
-<p>Se você não esperava este convite, ignore este e-mail.</p>
-```
-
-## Reset password (redefinir senha)
-
-**Subject:**
-
-```text
-Redefinir sua senha do IRONLab
-```
-
-**Message body:**
-
-```html
-<h2>Redefinir senha</h2>
-<p>Recebemos um pedido para criar uma nova senha para a sua conta do IRONLab.</p>
-<p><a href="{{ .ConfirmationURL }}">Criar nova senha</a></p>
-<p>O link só pode ser usado uma vez e expira depois de um tempo. Se não foi você quem pediu, ignore este e-mail: sua senha atual continua valendo.</p>
-```
+Depois de salvar, mande um convite ou um "Esqueci minha senha" para você mesmo e confira o resultado no Gmail (computador e celular).
 
 ## Quando o link do convite não funcionou
 
