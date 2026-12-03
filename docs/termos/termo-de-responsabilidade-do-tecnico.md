@@ -1,6 +1,6 @@
 # Termo de Responsabilidade do Técnico
 
-**Versão 1.0 · vigente a partir de [PREENCHER: data]** · minuta para revisão jurídica
+**Versão 1.0 · vigente a partir de [PREENCHER: data]**
 Aceito eletronicamente pelo responsável que envia o Formulário de Adesão e de novo no primeiro acesso como técnico.
 
 ---

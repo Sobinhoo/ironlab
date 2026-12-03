@@ -1,11 +1,11 @@
 -- Gerado por scripts/build-terms-migration.mjs a partir de docs/termos/. Não edite à mão.
--- MINUTA: contém campos [PREENCHER]. Gere de novo sem --draft antes da produção.
+-- Versão final.
 begin;
 update public.iron_terms_versions set active = false where kind = 'uso' and active;
 insert into public.iron_terms_versions (kind, version, body_md, sha256, active)
-values ('uso', '1.0-minuta', $iron_terms$# Termos de Uso do IRONLab
+values ('uso', '1.0', $iron_terms$# Termos de Uso do IRONLab
 
-**Versão 1.0 · vigente a partir de [PREENCHER: data]** · minuta para revisão jurídica
+**Versão 1.0 · vigente a partir de 3 de dezembro de 2026**
 
 ---
 
@@ -181,12 +181,12 @@ Quem agir de boa-fé dessa forma não será alvo de medidas do IRONLab por causa
 ## 14. Contato
 
 Roberto Patrício de Almeida Sobrinho · ironhideftc@gmail.com · Rua Agapito dos Santos, 750, CEP 60010-250, Fortaleza/CE
-$iron_terms$, 'a451b2521718628a8410d5e778511e09be1acb89402ce79ea2476eabea5b6c9c', true);
+$iron_terms$, 'c185991694143c935da49b8837659a6ba3a37c9bf06b6669bc92b67a4760d585', true);
 update public.iron_terms_versions set active = false where kind = 'privacidade' and active;
 insert into public.iron_terms_versions (kind, version, body_md, sha256, active)
-values ('privacidade', '1.0-minuta', $iron_terms$# Política de Privacidade do IRONLab
+values ('privacidade', '1.0', $iron_terms$# Política de Privacidade do IRONLab
 
-**Versão 1.0 · vigente a partir de [PREENCHER: data]** · minuta para revisão jurídica
+**Versão 1.0 · vigente a partir de 3 de dezembro de 2026**
 Elaborada conforme a Lei Geral de Proteção de Dados Pessoais (**LGPD — Lei 13.709/2018**), o Marco Civil da Internet (Lei 12.965/2014), o Estatuto da Criança e do Adolescente (Lei 8.069/1990) e as normas da Autoridade Nacional de Proteção de Dados (ANPD).
 
 ---
@@ -211,8 +211,6 @@ Elaborada conforme a Lei Geral de Proteção de Dados Pessoais (**LGPD — Lei 1
 | **Controlador**: decide sobre o tratamento | Roberto Patrício de Almeida Sobrinho, CPF 079.170.623-09, Rua Agapito dos Santos, 750, CEP 60010-250, Fortaleza/CE |
 | **Encarregado** ou **canal de comunicação** com os titulares (art. 41; Res. CD/ANPD 2/2022, art. 11) | Antonio Gabriel de Sousa Silva · ironhideftc@gmail.com |
 | **Operadores**: tratam dados em nome do controlador | Supabase Inc. (banco de dados, autenticação e e-mails do serviço); Cloudflare Inc. (verificação anti-robô do formulário de adesão) |
-
-> ⚠ Verificar: se o IRONLab se enquadrar como agente de tratamento de pequeno porte (Res. CD/ANPD 2/2022), fica dispensado de nomear encarregado, mas **deve manter o canal de comunicação** acima.
 
 ## 2. Princípios que seguimos
 
@@ -271,7 +269,7 @@ O registro dessa avaliação fica disponível à ANPD (LGPD, art. 10, §3º).
 
 5.3. Desde 17/03/2026 está em vigor o **ECA Digital (Lei 15.211/2025)**, aplicável a produtos e serviços de tecnologia direcionados a crianças e adolescentes ou de **acesso provável** por eles (art. 1º). As medidas acima foram desenhadas com base na proteção por padrão e na supervisão por adulto previstas nessa lei.
 
-> ⚠ Verificar com advogado quais deveres específicos do ECA Digital alcançam o IRONLab, que não é rede social, jogo nem loja de aplicativos, e acompanhar a regulamentação da ANPD. Pontos a conferir: ferramentas de supervisão parental, aferição de idade e vinculação de contas de adolescentes a um responsável.
+5.4. O IRONLab não é rede social, jogo nem loja de aplicativos. Acompanhamos a regulamentação do ECA Digital pela ANPD e, se surgirem deveres adicionais (por exemplo, sobre supervisão parental ou aferição de idade), atualizaremos estas medidas e esta Política, avisando como descrito na seção 11.
 
 ## 6. Com quem compartilhamos
 
@@ -302,8 +300,6 @@ O registro dessa avaliação fica disponível à ANPD (LGPD, art. 10, §3º).
 | Robôs da equipe no servidor (inclusive os arquivados pelo técnico), com o autor da última alteração | Enquanto a equipe estiver ativa | Execução do contrato (art. 15, I) |
 | Robôs e sessões de teste no dispositivo | Até a própria pessoa excluí-los ou limpar os dados do navegador | Dados locais da conta |
 | Convites não aceitos | Removidos após **7 dias** sem uso, liberando a vaga | Minimização (art. 6º, III) |
-
-> ⚠ Verificar: prazos sugeridos, a confirmar na revisão jurídica.
 
 ## 8. Seus direitos (art. 18) e como exercê-los
 
@@ -356,12 +352,12 @@ Mudanças relevantes geram nova versão, **destacada** no aplicativo, que precis
 ## 12. Contato
 
 Dúvidas e pedidos sobre privacidade: **ironhideftc@gmail.com**.
-$iron_terms$, '8b753c7d5ef748ecff26d99dd13ca0f908a15c233c61305ecb8b879b8c2caabc', true);
+$iron_terms$, 'f29cd8a4f0aebdd87f5a51f1135455ff9a97330a57791ce0833792e97caba73e', true);
 update public.iron_terms_versions set active = false where kind = 'responsabilidade_tecnico' and active;
 insert into public.iron_terms_versions (kind, version, body_md, sha256, active)
-values ('responsabilidade_tecnico', '1.0-minuta', $iron_terms$# Termo de Responsabilidade do Técnico
+values ('responsabilidade_tecnico', '1.0', $iron_terms$# Termo de Responsabilidade do Técnico
 
-**Versão 1.0 · vigente a partir de [PREENCHER: data]** · minuta para revisão jurídica
+**Versão 1.0 · vigente a partir de 3 de dezembro de 2026**
 Aceito eletronicamente pelo responsável que envia o Formulário de Adesão e de novo no primeiro acesso como técnico.
 
 ---
@@ -493,5 +489,5 @@ Cada caixa é registrada com a versão do documento, a data e a hora:
 - [ ] Removerei do IRONLab quem **deixar a equipe**.
 
 *Estudantes aceitam, no primeiro acesso, apenas os Termos de Uso e a ciência da Política de Privacidade.*
-$iron_terms$, '8aaf7d00e9194c802f6b3442d477302b34ef29f842cbc21b1a2dab91647f417a', true);
+$iron_terms$, 'd1dd31237c87c06c9068ec0388d090f4fca0fe80d7b71b119d01be94c07fe8ae', true);
 commit;
