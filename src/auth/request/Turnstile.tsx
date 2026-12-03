@@ -61,12 +61,18 @@ export default function Turnstile({
           theme: 'dark',
           callback: (token: string) => callbacks.current.onToken(token),
           'expired-callback': () => callbacks.current.onToken(null),
-          'error-callback': () => callbacks.current.onError('A verificação anti-robô falhou. Recarregue a página.'),
+          'timeout-callback': () => callbacks.current.onToken(null),
+          'error-callback': () => {
+            callbacks.current.onToken(null);
+            callbacks.current.onError('A verificação anti-robô falhou. Recarregue a página; se continuar, desative bloqueadores de anúncio para este site.');
+          },
+          'refresh-expired': 'auto',
         });
       })
       .catch((error: Error) => callbacks.current.onError(error.message));
     return () => {
       cancelled = true;
+      callbacks.current.onToken(null);
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId);
     };
   }, [siteKey]);

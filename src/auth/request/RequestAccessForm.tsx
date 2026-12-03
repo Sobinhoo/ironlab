@@ -130,6 +130,8 @@ export default function RequestAccessForm({ onBack }: { onBack: () => void }) {
   const [acceptedTerms, setAcceptedTerms] = useState<Record<string, boolean>>({});
   const [declarations, setDeclarations] = useState<Record<string, boolean>>({});
   const [captcha, setCaptcha] = useState<string | null>(null);
+  /** Muda a cada tentativa de envio que falha: o código da verificação só vale uma vez. */
+  const [captchaRound, setCaptchaRound] = useState(0);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -175,7 +177,7 @@ export default function RequestAccessForm({ onBack }: { onBack: () => void }) {
       return;
     }
     if (!captcha) {
-      setNotice('Conclua a verificação anti-robô na etapa Termos.');
+      setNotice('Aguarde a verificação anti-robô, logo acima, terminar.');
       return;
     }
     setBusy(true);
@@ -194,6 +196,7 @@ export default function RequestAccessForm({ onBack }: { onBack: () => void }) {
         setNotice(error instanceof Error ? error.message : 'Não foi possível enviar o pedido.');
       }
       setCaptcha(null);
+      setCaptchaRound((n) => n + 1);
     } finally {
       setBusy(false);
     }
@@ -385,11 +388,6 @@ export default function RequestAccessForm({ onBack }: { onBack: () => void }) {
           {(errors.termsVersions || errors.declarations) && (
             <span className="field__error">{errors.termsVersions ?? errors.declarations}</span>
           )}
-          {SITE_KEY ? (
-            <Turnstile siteKey={SITE_KEY} onToken={setCaptcha} onError={setNotice} />
-          ) : (
-            <p className="auth-form__notice auth-form__notice--danger">Verificação anti-robô não configurada (VITE_TURNSTILE_SITE_KEY).</p>
-          )}
         </div>
       )}
 
@@ -418,6 +416,16 @@ export default function RequestAccessForm({ onBack }: { onBack: () => void }) {
         </dl>
       )}
 
+      {step === 4 &&
+        (SITE_KEY ? (
+          <div className="request-form__captcha">
+            <Turnstile key={captchaRound} siteKey={SITE_KEY} onToken={setCaptcha} onError={setNotice} />
+            {!captcha && <p className="field__hint">Aguarde a verificação anti-robô terminar para enviar o pedido.</p>}
+          </div>
+        ) : (
+          <p className="auth-form__notice auth-form__notice--danger">Verificação anti-robô não configurada (VITE_TURNSTILE_SITE_KEY).</p>
+        ))}
+
       {notice && (
         <p className="auth-form__notice auth-form__notice--danger" role="alert">
           {notice}
@@ -433,7 +441,7 @@ export default function RequestAccessForm({ onBack }: { onBack: () => void }) {
             Continuar <ArrowRight />
           </button>
         ) : (
-          <button type="button" className="btn btn--primary" onClick={submit} disabled={busy}>
+          <button type="button" className="btn btn--primary" onClick={submit} disabled={busy || !captcha}>
             {busy && <LoaderCircle className="spinner" />}
             Enviar pedido
           </button>

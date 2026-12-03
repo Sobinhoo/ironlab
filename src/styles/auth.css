@@ -497,3 +497,7 @@
     grid-template-columns: 1fr;
   }
 }
+.request-form__captcha {
+  display: grid;
+  gap: 6px;
+}
