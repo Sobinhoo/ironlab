@@ -8,7 +8,8 @@ Marque cada item com ✅ (passou), ❌ (falhou) ou ⏭️ (pulado). Para cada �
 
 Itens de painel, feitos por quem administra:
 
-- [ ] Supabase → **Edge Functions → Secrets**: `TURNSTILE_SECRET` existe. Para testar, use a chave de teste; o passo a passo está em [Configurar o Cloudflare Turnstile](../equipes/configurar-cloudflare-turnstile.md).
+- [ ] Cloudflare → **Turnstile** → widget do IRONLab: **Hostnames** inclui `ironlab-sand.vercel.app`.
+- [ ] Supabase → **Edge Functions → Secrets**: `TURNSTILE_SECRET` é a **Secret Key** do mesmo widget cuja **Site Key** está na Vercel (`VITE_TURNSTILE_SITE_KEY`). Depois de trocar a Site Key, o site precisa ser republicado. Passo a passo em [Configurar o Cloudflare Turnstile](../equipes/configurar-cloudflare-turnstile.md).
 - [ ] Supabase → **Authentication → URL Configuration**:
   - **Site URL** = `https://ironlab-sand.vercel.app`;
   - **Redirect URLs** inclui `https://ironlab-sand.vercel.app/**`.
@@ -43,7 +44,7 @@ Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de 
 | B2 | Tente avançar com campos vazios. | Mensagens de erro em cada campo obrigatório; não avança. | |
 | B3 | Preencha a etapa 1, recarregue a página e volte ao formulário. | Os dados continuam lá (rascunho salvo). | |
 | B4 | Na etapa **Termos**, tente marcar um aceite antes de abrir o documento. | A caixa só libera depois de abrir o documento. | |
-| B5 | Chegue à **Revisão**. | O quadro da Cloudflare aparece e o botão **Enviar pedido** fica bloqueado até a verificação terminar. | |
+| B5 | Chegue à **Revisão**. | O quadro da Cloudflare aparece, **sem** o aviso "Somente para teste", e o botão **Enviar pedido** fica bloqueado até a verificação terminar. | |
 | B6 | Envie, usando o e-mail do **técnico**. | "Pedido recebido". | |
 | B7 | No **desktop**, clique em **Solicitar acesso para minha equipe**. | O formulário abre no **navegador padrão**, e o app mostra um aviso com o endereço. | |
 | B8 | Abra `https://ironlab-sand.vercel.app/?solicitar`. | Abre direto no formulário. | |
