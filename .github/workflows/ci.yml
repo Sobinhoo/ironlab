@@ -30,6 +30,26 @@ jobs:
       - name: Build web
         run: npm run build
 
+  robot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Ponte do robô (compila contra o FTC SDK e testa com robô falso)
+        run: scripts/check-robot-bridge.sh
+
   database:
     runs-on: ubuntu-latest
     steps:

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Activity, Cable, CircleHelp, FlaskConical, FolderOpen, Settings, Wrench } from 'lucide-react';
+import { Activity, Cable, CircleHelp, Cpu, FlaskConical, FolderOpen, Settings, Wrench } from 'lucide-react';
 import type { SheetId, ViewId } from '../../app/types';
 
 type Props = {
@@ -18,6 +18,7 @@ const ITEMS: Item[] = [
   { id: 'telemetry', label: 'Telemetria', icon: <Activity />, key: '2' },
   { id: 'sessions', label: 'Sessões', icon: <FlaskConical />, key: '3' },
   { id: 'maintenance', label: 'Manutenção', icon: <Wrench />, key: '4' },
+  { id: 'install', label: 'Instalação', icon: <Cpu />, key: '5' },
 ];
 
 export default function NavRail({ view, onView, onSheet, telemetryAlert, recording, openIssues }: Props) {

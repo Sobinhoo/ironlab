@@ -1,6 +1,6 @@
-# Roteiro da bateria de testes — IRONLab 0.35
+# Roteiro da bateria de testes — IRONLab 0.36
 
-Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.35.1: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
+Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.36.0: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
 
 Marque cada item com ✅ (passou), ❌ (falhou) ou ⏭️ (pulado). Para cada ❌, preencha um [relato de problema](#relato-de-problema).
 
@@ -32,9 +32,9 @@ Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de 
 
 | # | Passos | Resultado esperado | ✅/❌ |
 |---|---|---|---|
-| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.35.1". | |
+| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.36.0". | |
 | A2 | Baixe o `.exe` e instale. Se o Windows avisar, use **Mais informações → Executar assim mesmo**. | Instala sem erro e cria o atalho **IRONLab**. | |
-| A3 | Abra o app desktop. | Mesma tela de login, versão 0.35.1. | |
+| A3 | Abra o app desktop. | Mesma tela de login, versão 0.36.0. | |
 
 ## B. Pedido de adesão (como futuro técnico)
 
@@ -101,6 +101,20 @@ Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de 
 | G3 | **Sessões**: grave uma sessão curta. | A sessão fica salva e pode ser reaberta. | |
 | G4 | **Manutenção**: registre uma ocorrência e uma intervenção num atuador. | O registro aparece no histórico do atuador. | |
 | G5 | Já logado, fique sem internet e reabra o app. | Funciona offline (até 7 dias após o último login validado). | |
+
+## R. Ponte no robô de verdade
+
+Precisa do Control Hub. Siga a área **Instalação** (tecla `5`) no app.
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| R1 | **Instalação**: troque entre Android Studio, OnBotJava e Blocos. Use **Copiar código** e **Baixar** num arquivo. | Cada aba mostra seus passos; o código copiado e o arquivo baixado são iguais. | |
+| R2 | Pelo **OnBotJava**, envie `IronLab.java` e `IronLabExemplo.java` e clique em **Build Everything**. | Compila sem erro. | |
+| R3 | No Driver Station, rode **IRONLab - Exemplo** só até o INIT. No desktop, **Conectar** em `192.168.43.1:8765`. | "Aguardando OpMode". | |
+| R4 | Aperte ▶ no Driver Station e gire um motor com a mão. | "Conectado"; RPM, ticks e bateria mudam no cartão do motor (o nome no mapa precisa ser igual ao da configuração). | |
+| R5 | Pare o OpMode. | Em até 3 segundos, volta a "Aguardando OpMode". Os valores somem da tela. | |
+| R6 | Envie também `IronLabBlocks.java`, faça o Build e recarregue os Blocos. Monte iniciar / atualizar / parar num OpMode de Blocos. | Os blocos aparecem em **Java Classes → IronLabBlocks** e a telemetria funciona como no R4. | |
+| R7 | Faça um Build no OnBotJava de novo e rode o OpMode outra vez. | Conecta normalmente (sem erro de porta em uso). | |
 
 ## H. Conta e segurança
 

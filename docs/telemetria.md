@@ -2,6 +2,10 @@
 
 O IRONLab lê a telemetria por HTTP GET na porta configurada (padrão `8765`) do Control Hub (`192.168.43.1`). A comunicação é somente leitura: o app nunca comanda o robô.
 
+## Instalar a ponte no robô
+
+O IRONLab traz a ponte pronta: área **Instalação** do app (tecla `5`), com o passo a passo para **Android Studio**, **OnBotJava** e **Blocos**. O código fica em [`robot/`](../robot/README.md).
+
 ## Formato da resposta
 
 Enquanto o OpMode não começou a coletar:

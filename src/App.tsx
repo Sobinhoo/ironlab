@@ -51,6 +51,7 @@ import NavRail from './components/shell/NavRail';
 import StatusBar from './components/shell/StatusBar';
 import TopBar from './components/shell/TopBar';
 import HelpSheet from './components/sheets/HelpSheet';
+import InstallView from './components/views/InstallView';
 import ProjectsSheet from './components/sheets/ProjectsSheet';
 import SettingsSheet from './components/sheets/SettingsSheet';
 import { useConfirm, useToast } from './components/ui/feedbackContext';
@@ -62,7 +63,7 @@ import { parseFTCLog } from './utils/ftcLogParser';
 import { isActuatorNode, isHubNode, orderedHubs } from './utils/mapLayout';
 import type { TestSession } from './utils/testSessions';
 
-const VIEWS: ViewId[] = ['map', 'telemetry', 'sessions', 'maintenance'];
+const VIEWS: ViewId[] = ['map', 'telemetry', 'sessions', 'maintenance', 'install'];
 const VIEW_KEY = 'ironlab-view';
 
 type Creating = { hubId: string; type: ComponentType; port: number; initial?: Partial<ComponentDraft> };
@@ -416,6 +417,7 @@ function Workspace() {
       { id: 'go-telemetry', group: 'Navegação', title: 'Ir para a telemetria', hint: '2', icon: <Activity />, run: () => setView('telemetry') },
       { id: 'go-sessions', group: 'Navegação', title: 'Ir para as sessões de teste', hint: '3', icon: <FlaskConical />, run: () => setView('sessions') },
       { id: 'go-maintenance', group: 'Navegação', title: 'Ir para a manutenção', hint: '4', icon: <Wrench />, run: () => setView('maintenance') },
+      { id: 'go-install', group: 'Navegação', title: 'Instalar a ponte no robô (Android Studio, OnBotJava, Blocos)', hint: '5', icon: <Cpu />, run: () => setView('install') },
     ];
     if (telemetry.enabled) {
       list.push({ id: 'disconnect', group: 'Robô', title: 'Desconectar', icon: <Unplug />, run: disconnect });
@@ -693,6 +695,9 @@ function Workspace() {
                 onDelete={deleteSession}
                 onConnect={() => setConnectionOpen(true)}
               />
+            )}
+            {view === 'install' && (
+              <InstallView hubAddress={`${prefs.hubIp}:${prefs.hubPort}`} onConnect={() => setConnectionOpen(true)} />
             )}
             {view === 'maintenance' && (
               <MaintenanceView

@@ -9,7 +9,7 @@ export type LiveStatus =
 
 export type TelemetrySource = 'hub' | 'simulator';
 
-export type ViewId = 'map' | 'telemetry' | 'sessions' | 'maintenance';
+export type ViewId = 'map' | 'telemetry' | 'sessions' | 'maintenance' | 'install';
 
 export type SheetId = 'projects' | 'settings' | 'help';
 
