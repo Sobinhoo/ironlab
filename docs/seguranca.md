@@ -42,7 +42,7 @@ O Tauri foi mantido: ele usa o navegador do próprio sistema (WebView2 no Window
 2. **Atualização automática assinada.** Recomendada para correções de segurança chegarem rápido. Ative o plugin `tauri-plugin-updater` com um par de chaves gerado por `npx tauri signer generate`. A chave privada fica **só** nos segredos do GitHub e nunca vai para o repositório.
 3. **Repositório privado.** O código não guarda segredos, mas um repositório privado reduz a exposição de detalhes internos.
 4. **Supabase de produção:** ative a proteção contra senhas vazadas (plano Pro), deixe desligado o acesso público ao Realtime (Project Settings → Realtime) e use SMTP com domínio próprio.
-5. **Chaves reais do Turnstile** na produção (a homologação usa as chaves de teste, que sempre aprovam).
+5. **Chaves reais do Turnstile** na produção: feito em 3 de dezembro de 2026. A homologação continua com as chaves de teste, que não protegem nada.
 
 ## Como relatar um problema
 

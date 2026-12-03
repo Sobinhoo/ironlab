@@ -7,11 +7,13 @@ O formulário **Solicitar acesso para minha equipe** usa o Cloudflare Turnstile 
 | **Site Key** (chave do site) | Não. Vai dentro da página. | Vercel: variável `VITE_TURNSTILE_SITE_KEY` |
 | **Secret Key** (chave secreta) | **Sim.** Nunca mande por chat, e-mail ou print. | Supabase: segredo `TURNSTILE_SECRET` das Edge Functions |
 
-Enquanto o widget real não existe, o IRONLab usa as **chaves de teste** da Cloudflare, que sempre aprovam. Elas mostram o aviso "Somente para teste" e **não protegem nada**; servem só para a bateria de testes. Nesse período, o pedido de adesão fica protegido pelos limites do banco (3 pedidos por hora por IP e 3 por dia por e-mail) e pela análise da Administração.
+A produção (`ironlab-sand.vercel.app`) já usa um widget real. As **chaves de teste** da Cloudflare servem só para um ambiente sem widget real: elas sempre aprovam, mostram o aviso "Somente para teste" e **não protegem nada**. Nesse caso, o pedido de adesão fica protegido apenas pelos limites do banco (3 pedidos por hora por IP e 3 por dia por e-mail) e pela análise da Administração.
 
-## Agora, para testar: segredo de teste no Supabase
+## Sem widget real: chaves de teste
 
-1. Abra o painel do Supabase no projeto de produção (`avdlxtbbswwkoywsldcm`): **Edge Functions → Secrets** (endereço direto: `https://supabase.com/dashboard/project/avdlxtbbswwkoywsldcm/functions/secrets`).
+**Não use na produção**: com a Site Key real no site, o segredo de teste deixa de combinar com ela. A Vercel precisa estar com a Site Key de teste, `1x00000000000000000000AA`, e o site precisa ter sido republicado depois da troca. Depois, configure o segredo de teste no Supabase:
+
+1. Abra o painel do Supabase no projeto (o de produção é `avdlxtbbswwkoywsldcm`): **Edge Functions → Secrets** (endereço direto: `https://supabase.com/dashboard/project/avdlxtbbswwkoywsldcm/functions/secrets`).
 2. Em **Add new secret**, preencha:
    - **Name:** `TURNSTILE_SECRET`
    - **Value:** `1x0000000000000000000000000000000AA` (é a chave **pública** de teste da Cloudflare, não é segredo)
@@ -19,7 +21,7 @@ Enquanto o widget real não existe, o IRONLab usa as **chaves de teste** da Clou
 
 Sem esse segredo, o envio do pedido mostra "O IRONLab ainda não está pronto para receber pedidos: falta configurar a verificação anti-robô no servidor".
 
-## Depois: criar o widget real
+## Com widget real (produção)
 
 ### 1. Criar o widget na Cloudflare
 
@@ -34,13 +36,13 @@ Sem esse segredo, o envio do pedido mostra "O IRONLab ainda não está pronto pa
 5. Clique em **Create**.
 6. A tela mostra a **Site Key** e a **Secret Key**. Deixe essa aba aberta para copiar nos passos seguintes.
 
-### 2. Trocar a chave do site na Vercel (faça primeiro)
+### 2. Trocar a chave do site na Vercel
 
 1. Em `https://vercel.com`, abra o projeto **ironlab** → **Settings** → **Environment Variables**.
 2. Na variável `VITE_TURNSTILE_SITE_KEY`, clique em **⋯ → Edit**, cole a **Site Key** e salve, mantendo **Production** e **Preview** marcados.
-3. Republique, porque a chave entra no site na hora do build: **Deployments** → o último deploy de **Production** → **⋯ → Redeploy**.
+3. Republique, porque a chave entra no site na hora do build: **Deployments** → o último deploy de **Production** → **⋯ → Redeploy**. Sem isso, o site continua com a chave antiga.
 
-> **Por que a Vercel primeiro?** O segredo de teste ainda no Supabase aprova qualquer token, então os pedidos continuam funcionando durante a troca. Na ordem inversa, o site ainda mandaria tokens de teste e o segredo real recusaria todos.
+> **Faça os passos 2 e 3 um logo depois do outro.** O segredo de teste só aceita tokens das chaves de teste, e a Secret Key real só aceita tokens do próprio widget. Entre os dois passos, todo pedido é recusado com "Não foi possível confirmar que você não é um robô". Quem já estava com o formulário aberto precisa recarregar a página depois da troca.
 
 ### 3. Trocar o segredo no Supabase
 
@@ -63,11 +65,12 @@ O instalador desktop não mostra mais a verificação, porque abre o formulário
 | O que aparece | Causa provável | O que fazer |
 |---|---|---|
 | Erro no quadro da Cloudflare (ex.: código **110200**) | O domínio não está nos **Hostnames** do widget | Confira o hostname no widget (sem `https://`). |
+| O quadro ainda diz "Somente para teste" | A Site Key foi trocada na Vercel, mas o site não foi republicado | Republique (passo 2.3) e recarregue a página. |
 | "Falta configurar a verificação anti-robô no servidor" | `TURNSTILE_SECRET` não existe no Supabase | Crie o segredo (passo 3). |
 | "Não foi possível confirmar que você não é um robô" | Chave secreta errada, chaves de widgets diferentes ou token vencido | Veja o motivo exato no próximo passo. |
 
 **Onde ver o motivo:** Supabase → **Edge Functions → submit-team-request → Logs**. A linha "Turnstile recusou o token" traz o código da Cloudflare:
 
 - `invalid-input-secret`: a Secret Key está errada ou com espaço sobrando.
-- `invalid-input-response`: o token não é desse widget. Normalmente, a Vercel está com a Site Key de um widget e o Supabase com a Secret Key de outro (ou a de teste).
+- `invalid-input-response`: o token não é desse widget. Normalmente, o site no ar está com a Site Key de um widget e o Supabase com a Secret Key de outro (ou uma delas é a de teste). Se a Site Key acabou de ser trocada na Vercel, confira se o site foi republicado.
 - `timeout-or-duplicate`: o token venceu (mais de 5 minutos) ou foi usado duas vezes. Basta enviar de novo; a verificação recomeça sozinha.

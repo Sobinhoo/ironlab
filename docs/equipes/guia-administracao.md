@@ -101,12 +101,12 @@ As contas antigas (`owner` e `admin`) viram Administração geral, e o `owner` f
 
 Pendências de painel (feitas por quem administra, nunca pelo chat):
 
-1. Edge Functions → Secrets: `TURNSTILE_SECRET` (obrigatório; para testar, a chave de teste `1x0000000000000000000000000000000AA`). `IP_HASH_SALT` é opcional desde a 0.35.
+1. Edge Functions → Secrets: `TURNSTILE_SECRET` (obrigatório) com a **Secret Key** do widget real, feito em 3 de dezembro de 2026. `IP_HASH_SALT` é opcional desde a 0.35.
 2. Authentication → SMTP Settings: SMTP próprio (por exemplo, Brevo).
 3. Authentication → Providers → Email: desligar "Allow new users to sign up".
 4. Authentication → URL Configuration: Site URL e Redirect URLs com o endereço do app web.
 5. Authentication → Attack Protection: ligar a proteção contra senhas vazadas.
-6. Cloudflare Turnstile: até criar o widget, o app usa a chave **de teste** (sempre aprova); o pedido de adesão fica protegido só pelos limites do banco (3 por hora por IP e 3 por dia por e-mail). Passo a passo para criar e trocar as chaves: [Configurar o Cloudflare Turnstile](configurar-cloudflare-turnstile.md).
+6. Cloudflare Turnstile: widget real em uso desde 3 de dezembro de 2026 (Site Key na Vercel, Secret Key no Supabase). As duas chaves precisam ser do mesmo widget, o widget precisa ter o hostname `ironlab-sand.vercel.app`, e o site precisa ser republicado depois de trocar a Site Key. Passo a passo e erros comuns: [Configurar o Cloudflare Turnstile](configurar-cloudflare-turnstile.md).
 
 Roteiro da bateria de testes: [docs/testes/roteiro-de-testes.md](../testes/roteiro-de-testes.md).
 
@@ -115,7 +115,7 @@ Roteiro da bateria de testes: [docs/testes/roteiro-de-testes.md](../testes/rotei
 - Projeto Supabase **`ironlab-homolog`** (ref. `dwqgqxcxotrvzaepglrc`, us-east-1, plano gratuito).
 - Migrações aplicadas na mesma ordem da produção, com o histórico (`supabase_migrations.schema_migrations`) alinhado às versões dos arquivos de `supabase/migrations/`.
 - Edge Functions publicadas: `submit-team-request` (sem JWT), `approve-team-request`, `invite-member`, `delete-member`.
-- Segredos: `TURNSTILE_SECRET` com a chave **de teste** da Cloudflare (`1x0000000000000000000000000000000AA`, que sempre aprova) e `IP_HASH_SALT`.
+- Segredos: `TURNSTILE_SECRET` com a chave **de teste** da Cloudflare (`1x0000000000000000000000000000000AA`, que sempre aprova os tokens da Site Key de teste) e `IP_HASH_SALT`.
 - E-mail: SMTP do **Brevo** (`smtp-relay.brevo.com`), remetente confirmado no Brevo. Na produção, prefira um domínio próprio (por exemplo, com o Resend), para os convites não caírem no spam.
 - Cadastro aberto desligado.
 - Robôs da equipe (0.33): migração `20261203000900_iron_robots` aplicada em 2 de dezembro de 2026; teste em transação desfeita confirmou criar, mesclar, buscar, canal autorizado e transmissão pelo Realtime.
