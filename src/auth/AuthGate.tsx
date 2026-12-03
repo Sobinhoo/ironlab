@@ -79,8 +79,22 @@ function initialPhase(): Phase {
     return { name: 'checking', session: redirect.session };
   }
   if (redirect?.kind === 'error') return { name: 'signed-out', notice: { tone: 'danger', text: redirect.message } };
+  if (takeRequestAccessLink()) return { name: 'request-access' };
+  return sessionOrSignedOut();
+}
+
+function sessionOrSignedOut(): Phase {
   const stored = readStoredSession();
   return stored ? { name: 'checking', session: stored } : { name: 'signed-out' };
+}
+
+/** Link direto para o formulário de adesão (?solicitar), usado pelo app desktop. Limpa o parâmetro. */
+function takeRequestAccessLink(): boolean {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('solicitar')) return false;
+  url.searchParams.delete('solicitar');
+  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  return true;
 }
 
 function SupabaseAuth({ children }: { children: ReactNode }) {
@@ -240,7 +254,7 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
   if (phase.name === 'request-access') {
     return (
       <AuthLayout>
-        <RequestAccessForm onBack={() => setPhase({ name: 'signed-out' })} />
+        <RequestAccessForm onBack={() => setPhase(sessionOrSignedOut())} />
       </AuthLayout>
     );
   }

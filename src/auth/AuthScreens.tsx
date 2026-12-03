@@ -10,6 +10,7 @@ import {
   type Session,
 } from './authApi';
 import { OFFLINE_GRACE_MS } from './session';
+import { openRequestAccessInBrowser, requestAccessUrl } from '../lib/platform';
 
 function errorText(error: unknown): string {
   if (error instanceof NetworkError) {
@@ -229,7 +230,20 @@ export function LoginForm({
       {onRequestAccess && mode === 'login' && (
         <p className="auth-form__footnote">
           Sua equipe ainda não usa o IRONLab?{' '}
-          <button type="button" className="auth-form__link" onClick={onRequestAccess}>
+          <button
+            type="button"
+            className="auth-form__link"
+            onClick={() => {
+              if (!openRequestAccessInBrowser()) {
+                onRequestAccess();
+                return;
+              }
+              setNotice({
+                tone: 'info',
+                text: `O formulário de adesão abriu no seu navegador. Se ele não apareceu, acesse ${requestAccessUrl()}`,
+              });
+            }}
+          >
             Solicitar acesso para minha equipe
           </button>
         </p>

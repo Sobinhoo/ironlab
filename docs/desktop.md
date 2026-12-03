@@ -6,8 +6,13 @@
 3. Adicione seu próprio `.env` local com `VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co` e `VITE_SUPABASE_ANON_KEY=...` (chave publishable). **O ZIP não contém `.env`**.
 4. Execute `npm run dev`.
 
-## Desktop Windows (Tauri 2)
-O projeto inclui o *scaffold* Tauri, **não um executável pronto**. Para compilar é necessário ambiente Windows com Node.js, Rust, Microsoft C++ Build Tools e WebView2.
+## Instalador pronto (Windows 10 e 11)
+Os instaladores de cada versão ficam nas **Releases** do repositório (`IRONLab_<versão>_x64-setup.exe`). Eles são gerados pelo workflow **IRONLab - Windows Desktop** quando uma tag `v*` é enviada, já com o servidor de produção e o endereço do site (`VITE_PUBLIC_WEB_URL`). O instalador ainda não é assinado: no aviso "O Windows protegeu o computador", use **Mais informações → Executar assim mesmo**.
+
+No desktop, **Solicitar acesso para minha equipe** abre o formulário no navegador padrão (a verificação anti-robô do Cloudflare só é liberada para o domínio do site). A janela do app continua sem exibir páginas externas; só o site público é repassado ao navegador.
+
+## Desktop Windows (Tauri 2) — compilar por conta própria
+Para compilar é necessário ambiente Windows com Node.js, Rust, Microsoft C++ Build Tools e WebView2.
 1. Clone o repositório num PC com permissões de instalação.
 2. Instale dependências: `npm install`.
 3. Teste no navegador: `npm run build`.

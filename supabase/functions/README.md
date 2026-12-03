@@ -14,8 +14,8 @@ Erros do banco viram respostas HTTP da seguinte forma: `42501` → **403**, `P00
 ## Segredos (`supabase secrets set`)
 
 - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: já existem nas funções hospedadas.
-- `TURNSTILE_SECRET`: chave secreta do Cloudflare Turnstile.
-- `IP_HASH_SALT`: texto aleatório longo. O IP de quem envia o pedido é guardado só como hash.
+- `TURNSTILE_SECRET` (**obrigatório**): chave secreta do widget do Cloudflare Turnstile. Sem ela, `submit-team-request` responde **503** com a mensagem "falta configurar a verificação anti-robô no servidor" e registra `TURNSTILE_SECRET ausente` nos logs da função.
+- `IP_HASH_SALT` (opcional): texto aleatório longo. O IP de quem envia o pedido é guardado só como hash; sem esta variável, o sal é a `SUPABASE_SERVICE_ROLE_KEY`, que também nunca sai do servidor.
 - `TURNSTILE_VERIFY_URL`: **somente para testes locais**. Nunca defina em produção.
 
 ## Roteiro de verificação manual (Supabase local)

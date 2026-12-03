@@ -1,5 +1,26 @@
 # Histórico de versões
 
+## 0.35.0 — dezembro de 2026
+
+Versão de testes ligada à **produção**: servidor Supabase de produção, termos 1.0 em vigor, app web publicado e instalador Windows apontando para o mesmo servidor.
+
+### Produção
+- Banco de produção com todas as migrações, **Termos 1.0** vigentes desde 3/12/2026 (conferidos por SHA-256), funções do servidor publicadas e limpeza diária agendada.
+- App web em **https://ironlab-sand.vercel.app**, publicado a cada atualização do `main`, com CSP, HSTS e bloqueio de iframe.
+- Instalador Windows compilado com o endereço da produção; uma tag `v*` publica os instaladores numa pré-release do GitHub.
+
+### Pedido de adesão
+- A verificação anti-robô saiu da etapa Termos e foi para a **Revisão**, ao lado do botão **Enviar pedido**, que só libera depois da verificação; se um envio falhar, ela recomeça sozinha.
+- Quando o servidor está sem a chave do Cloudflare, a mensagem diz que falta configuração (em vez de culpar quem preencheu) e o motivo fica nos registros da função.
+- Link direto para o formulário: `https://ironlab-sand.vercel.app/?solicitar`.
+
+### Desktop
+- **Solicitar acesso para minha equipe** abre o formulário no navegador padrão: a verificação anti-robô só vale no domínio do site. A janela do app continua sem exibir nenhuma página externa.
+- Convites e redefinições de senha disparados pelo desktop levam o link de volta para o site.
+
+### Servidor
+- `IP_HASH_SALT` passa a ser opcional (sem ele, o sal é a chave de serviço do projeto); `TURNSTILE_SECRET` continua obrigatório.
+
 ## 0.34.0 — dezembro de 2026
 
 Blindagem do aplicativo desktop e do build. A proteção dos dados continua no servidor (o app não guarda segredos); estas camadas reduzem o que um código injetado ou um instalador adulterado conseguiriam fazer.
