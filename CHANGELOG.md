@@ -7,7 +7,7 @@ Versão de testes ligada à **produção**: servidor Supabase de produção, ter
 ### Produção
 - Banco de produção com todas as migrações, **Termos 1.0** vigentes desde 3/12/2026 (conferidos por SHA-256), funções do servidor publicadas e limpeza diária agendada.
 - App web em **https://ironlab-sand.vercel.app**, publicado a cada atualização do `main`, com CSP, HSTS e bloqueio de iframe.
-- Instalador Windows compilado com o endereço da produção; uma tag `v*` publica os instaladores numa pré-release do GitHub.
+- Instalador Windows compilado com o endereço da produção; ao publicar uma release no GitHub, o workflow anexa os instaladores a ela.
 
 ### Pedido de adesão
 - A verificação anti-robô saiu da etapa Termos e foi para a **Revisão**, ao lado do botão **Enviar pedido**, que só libera depois da verificação; se um envio falhar, ela recomeça sozinha.

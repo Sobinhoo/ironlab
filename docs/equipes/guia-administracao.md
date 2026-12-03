@@ -96,7 +96,7 @@ As contas antigas (`owner` e `admin`) viram Administração geral, e o `owner` f
 - Edge Functions publicadas: `submit-team-request` (sem JWT), `approve-team-request`, `invite-member`, `delete-member`.
 - Limpeza diária `iron-purge` (pg_cron, 03:17 UTC).
 - App web: **https://ironlab-sand.vercel.app** (projeto `ironlab` na Vercel, ligado ao GitHub: cada push no `main` publica de novo; `vercel.json` com CSP, HSTS e bloqueio de iframe). É para ele que apontam os links de convite e de redefinição de senha, inclusive os enviados a partir do desktop.
-- Instalador Windows: o workflow **IRONLab - Windows Desktop** compila com o endereço e a chave pública da produção e com o site (`VITE_PUBLIC_WEB_URL`). Enviar uma tag `v*` (ex.: `v0.35.0`) publica os instaladores numa pré-release do GitHub. No desktop, o pedido de adesão abre no navegador.
+- Instalador Windows: o workflow **IRONLab - Windows Desktop** compila com o endereço e a chave pública da produção e com o site (`VITE_PUBLIC_WEB_URL`). Para gerar só o instalador: aba **Actions → IRONLab - Windows Desktop → Run workflow** (o arquivo sai como artefato do run). Para um link público: **Releases → Draft a new release**, tag nova `v<versão>` no `main`, marque **Set as a pre-release** e publique; o workflow compila e anexa os instaladores à release em cerca de 15 minutos. No desktop, o pedido de adesão abre no navegador.
 - Alertas do painel de segurança que são **esperados**: "RLS Enabled No Policy" (as tabelas são fechadas de propósito) e "Security Definer Function Executable" (o app só chama funções, e cada uma confere conta, equipe, papel e termos com `iron_require`).
 
 Pendências de painel (feitas por quem administra, nunca pelo chat):
