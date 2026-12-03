@@ -3,6 +3,13 @@ name: IRONLab - Windows Desktop
 on:
   workflow_dispatch:
 
+# Endereço e chave pública (anon) do Supabase de produção. Não são segredos: vão
+# dentro do app de qualquer forma e o banco só aceita chamadas às funções fechadas.
+env:
+  VITE_SUPABASE_URL: https://avdlxtbbswwkoywsldcm.supabase.co
+  VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2ZGx4dGJic3d3a295d3NsZGNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2ODMxMzgsImV4cCI6MjEwODI1OTEzOH0.WDWpgUJU-B7Gw8oojd9l-g3i8rchoXz4Frgf0cq_waY
+  VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY || '1x00000000000000000000AA' }}
+
 jobs:
   build-windows:
     runs-on: windows-latest

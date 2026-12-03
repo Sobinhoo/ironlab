@@ -87,6 +87,26 @@ Faça **primeiro em um projeto de homologação**. Os passos, em ordem:
 
 As contas antigas (`owner` e `admin`) viram Administração geral, e o `owner` fica protegido. As demais ficam em "Contas sem equipe".
 
+## Produção
+
+- Projeto Supabase de produção: ref. `avdlxtbbswwkoywsldcm` (us-east-1).
+- Implantado em 3 de dezembro de 2026: migrações `20261001000000` (base, marcada como aplicada) até `20261203000900`, com o histórico alinhado às versões dos arquivos; termos **1.0** em vigor (conferidos por SHA-256 com `docs/termos/`).
+- Backup dos dados anteriores (perfis e auditoria) feito antes da migração. A conta `owner` virou **Administração geral protegida**; não havia outras contas.
+- Edge Functions publicadas: `submit-team-request` (sem JWT), `approve-team-request`, `invite-member`, `delete-member`.
+- Limpeza diária `iron-purge` (pg_cron, 03:17 UTC).
+- App web: projeto **`ironlab`** na Vercel (`vercel.json` com CSP, HSTS e bloqueio de iframe). É para ele que apontam os links de convite e de redefinição de senha, inclusive os enviados a partir do desktop.
+- Instalador Windows: o workflow **IRONLab - Windows Desktop** já compila com o endereço e a chave pública da produção.
+- Alertas do painel de segurança que são **esperados**: "RLS Enabled No Policy" (as tabelas são fechadas de propósito) e "Security Definer Function Executable" (o app só chama funções, e cada uma confere conta, equipe, papel e termos com `iron_require`).
+
+Pendências de painel (feitas por quem administra, nunca pelo chat):
+
+1. Edge Functions → Secrets: `TURNSTILE_SECRET` e `IP_HASH_SALT`.
+2. Authentication → SMTP Settings: SMTP próprio (por exemplo, Brevo).
+3. Authentication → Providers → Email: desligar "Allow new users to sign up".
+4. Authentication → URL Configuration: Site URL e Redirect URLs com o endereço do app web.
+5. Authentication → Attack Protection: ligar a proteção contra senhas vazadas.
+6. Cloudflare Turnstile: até criar o site, o app usa a chave **de teste** (sempre aprova); o pedido de adesão fica protegido só pelos limites do banco (3 por hora por IP e 3 por dia por e-mail). Depois de criar, troque `VITE_TURNSTILE_SITE_KEY` na Vercel, a variável `TURNSTILE_SITE_KEY` do repositório e o segredo `TURNSTILE_SECRET`.
+
 ## Homologação
 
 - Projeto Supabase **`ironlab-homolog`** (ref. `dwqgqxcxotrvzaepglrc`, us-east-1, plano gratuito).
