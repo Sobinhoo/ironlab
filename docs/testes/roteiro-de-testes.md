@@ -1,6 +1,6 @@
-# Roteiro da bateria de testes — IRONLab 0.36
+# Roteiro da bateria de testes — IRONLab 0.37
 
-Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.36.0: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
+Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.37.0: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
 
 Marque cada item com ✅ (passou), ❌ (falhou) ou ⏭️ (pulado). Para cada ❌, preencha um [relato de problema](#relato-de-problema).
 
@@ -32,9 +32,9 @@ Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de 
 
 | # | Passos | Resultado esperado | ✅/❌ |
 |---|---|---|---|
-| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.36.0". | |
+| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.37.0". | |
 | A2 | Baixe o `.exe` e instale. Se o Windows avisar, use **Mais informações → Executar assim mesmo**. | Instala sem erro e cria o atalho **IRONLab**. | |
-| A3 | Abra o app desktop. | Mesma tela de login, versão 0.36.0. | |
+| A3 | Abra o app desktop. | Mesma tela de login, versão 0.37.0. | |
 
 ## B. Pedido de adesão (como futuro técnico)
 
@@ -104,7 +104,7 @@ Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de 
 
 ## R. Ponte no robô de verdade
 
-Precisa do Control Hub. Siga a área **Instalação** (tecla `5`) no app.
+Precisa do Control Hub. Siga a área **Instalação** (tecla `6`) no app.
 
 | # | Passos | Resultado esperado | ✅/❌ |
 |---|---|---|---|
@@ -115,6 +115,19 @@ Precisa do Control Hub. Siga a área **Instalação** (tecla `5`) no app.
 | R5 | Pare o OpMode. | Em até 3 segundos, volta a "Aguardando OpMode". Os valores somem da tela. | |
 | R6 | Envie também `IronLabBlocks.java`, faça o Build e recarregue os Blocos. Monte iniciar / atualizar / parar num OpMode de Blocos. | Os blocos aparecem em **Java Classes → IronLabBlocks** e a telemetria funciona como no R4. | |
 | R7 | Faça um Build no OnBotJava de novo e rode o OpMode outra vez. | Conecta normalmente (sem erro de porta em uso). | |
+
+## Rel. Relatórios
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| Rel1 | Técnico, no computador onde a equipe grava os testes: **Relatório** (tecla `5`), período "Temporada". | A prévia mostra o resumo, a ficha do robô, as sessões, a manutenção e a equipe (nomes e papéis). | |
+| Rel2 | Desmarque **Equipe** e **Manutenção**. | As duas seções somem da prévia. | |
+| Rel3 | **Gerar PDF** → na janela de impressão, **Salvar como PDF**. Faça no site e no desktop. | PDF em A4, com cabeçalho escuro e logo do IRONLab, "Um projeto da equipe IronHide · FTC 26956" e rodapé da IronHide. Sem a interface do app. | |
+| Rel4 | Baixe os três CSV e abra no Excel. | Acentos corretos e uma coluna por campo. | |
+| Rel5 | Escolha datas com a final antes da inicial. | Aviso para conferir as datas; sem relatório. | |
+| Rel6 | Administração → aba **Relatório** → **Gerar relatório** (temporada). | Equipes, pedidos e auditoria do período. Sem e-mails, telefones ou IPs. | |
+| Rel7 | **Gerar PDF** e os três CSV na Administração. | Mesmo padrão do Rel3/Rel4. | |
+| Rel8 | Aba **Auditoria**. | Aparece "Relatório da administração gerado". | |
 
 ## H. Conta e segurança
 

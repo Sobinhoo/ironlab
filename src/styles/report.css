@@ -1,0 +1,351 @@
+/* -------------------------------------------------------------- relatório
+ * A folha é sempre clara (papel), com o cabeçalho escuro da marca IRONLab.
+ * A mesma folha aparece na prévia e na impressão.
+ */
+.report-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-lg);
+  background: var(--c-panel);
+}
+
+.report-controls .field {
+  min-width: 170px;
+}
+
+.report-controls__sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.report-controls__sections legend {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.report-controls__csv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.report-hint {
+  margin: calc(var(--space-4) * -1) 0 0;
+}
+
+.report-preview {
+  padding: var(--space-6) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--c-canvas);
+  overflow-x: auto;
+}
+
+.admin__report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.admin__report .report-controls {
+  padding: var(--space-3);
+}
+
+.report {
+  --r-ink: #15191c;
+  --r-ink-2: #4a545c;
+  --r-line: #d9dfe3;
+  --r-soft: #f2f5f4;
+  --r-brand: #0e1113;
+  --r-accent: #16ac6d;
+
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  background: #fff;
+  color: var(--r-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.report__brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 28px;
+  background: var(--r-brand);
+  color: #fff;
+}
+
+.report__logo {
+  height: 30px;
+  width: auto;
+}
+
+.report__brand-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.report__brand-text span {
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.report__brand-text small {
+  color: #9fb0a8;
+  font-size: 10.5px;
+}
+
+.report__accent {
+  height: 4px;
+  background: var(--r-accent);
+}
+
+.report__head {
+  padding: 22px 28px 6px;
+}
+
+.report__title {
+  margin: 0;
+  color: var(--r-ink);
+  font-size: 24px;
+  font-weight: 760;
+  font-style: italic;
+  letter-spacing: -0.01em;
+}
+
+.report__subtitle {
+  margin: 2px 0 0;
+  color: var(--r-ink-2);
+  font-size: 13px;
+}
+
+.report__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin: 14px 0 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--r-line);
+  border-bottom: 1px solid var(--r-line);
+}
+
+.report__meta dt {
+  color: var(--r-ink-2);
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.report__meta dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.report__body {
+  padding: 4px 28px 8px;
+}
+
+.report__section {
+  margin-top: 18px;
+}
+
+.report__section h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--r-accent);
+  color: var(--r-ink);
+  font-size: 14px;
+  font-weight: 720;
+}
+
+.report__section h2 small {
+  color: var(--r-ink-2);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.report__stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.report__stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: var(--r-soft);
+}
+
+.report__stats dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+
+.report__stats dt {
+  color: var(--r-ink-2);
+  font-size: 10px;
+}
+
+.report__table {
+  width: 100%;
+  margin-bottom: 10px;
+  border-collapse: collapse;
+  font-size: 10.5px;
+}
+
+.report__table th {
+  padding: 5px 6px;
+  background: var(--r-soft);
+  color: var(--r-ink-2);
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.report__table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--r-line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.report__table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.report__desc {
+  display: block;
+  color: var(--r-ink-2);
+}
+
+.report__empty,
+.report__note {
+  margin: 0 0 10px;
+  color: var(--r-ink-2);
+  font-size: 10.5px;
+}
+
+.report__empty {
+  font-style: italic;
+}
+
+.report__footer {
+  margin-top: 16px;
+  padding: 12px 28px 16px;
+  border-top: 1px solid var(--r-line);
+  color: var(--r-ink-2);
+  font-size: 9.5px;
+}
+
+@media (max-width: 720px) {
+  .report__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .report__brand,
+  .report__head,
+  .report__body,
+  .report__footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .report-preview {
+    padding: var(--space-3) 0;
+  }
+}
+
+/* Cópia usada só na impressão. */
+.print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body > :not(.print-root) {
+    display: none !important;
+  }
+
+  .print-root {
+    display: block;
+  }
+
+  .print-root .report {
+    max-width: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .report__brand,
+  .report__accent,
+  .report__stats > div,
+  .report__table th {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .report__stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .report__table thead {
+    display: table-header-group;
+  }
+
+  .report__table tr,
+  .report__stats {
+    break-inside: avoid;
+  }
+
+  .report__section h2 {
+    break-after: avoid;
+  }
+}

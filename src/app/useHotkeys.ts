@@ -59,7 +59,7 @@ export function useHotkeys(handlers: HotkeyHandlers) {
         h.remove();
       } else if (key === 'f') {
         h.fit();
-      } else if (['1', '2', '3', '4', '5'].includes(event.key)) {
+      } else if (['1', '2', '3', '4', '5', '6'].includes(event.key)) {
         h.view(Number(event.key) - 1);
       } else if (event.key === '?') {
         h.help();

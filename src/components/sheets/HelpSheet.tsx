@@ -17,7 +17,7 @@ const SHORTCUTS: [string, string][] = [
   ['Ctrl Shift Z', 'Refazer'],
   ['Delete', 'Remover o componente selecionado'],
   ['F', 'Enquadrar o robô'],
-  ['1–5', 'Mapa, Telemetria, Sessões, Manutenção, Instalação'],
+  ['1–6', 'Mapa, Telemetria, Sessões, Manutenção, Relatório, Instalação'],
   ['Esc', 'Fechar painel ou diálogo'],
   ['?', 'Abrir esta ajuda'],
 ];

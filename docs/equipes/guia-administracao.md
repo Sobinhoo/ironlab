@@ -40,6 +40,20 @@ Depois, escolha uma ação:
   - Destaque no texto as mudanças que reduzam direitos ou ampliem o uso de dados.
   - Atualize também o arquivo em `docs/termos/`.
 
+## Relatório (aba Relatório)
+
+Escolha o período (temporada atual, últimos 30 ou 90 dias, todo o histórico ou datas livres) e clique em **Gerar relatório**. Ele traz:
+
+- **Resumo:** equipes no IRONLab e ativas, equipes que entraram, pedidos recebidos, aprovados e recusados, estudantes, acessos e registros de auditoria do período.
+- **Equipes que entraram no período:** data, número FTC, instituição, cidade, técnico e quem aprovou.
+- **Todas as equipes:** situação, técnico, estudantes (ativos/total), vagas, robôs, acessos e pessoas que entraram no período, e último acesso.
+- **Pedidos de adesão e de vagas** recebidos ou analisados no período, com o motivo das recusas.
+- **Auditoria** do período (até os 5.000 eventos mais recentes). As consultas da própria Administração ficam de fora, a não ser que você marque a opção para incluí-las.
+
+**Gerar PDF** abre a janela de impressão: escolha **Salvar como PDF**. Os botões de CSV baixam as tabelas de equipes, pedidos e auditoria para o Excel.
+
+O relatório não traz e-mails, telefones nem IPs, para poder ser impresso e repassado. Cada geração fica registrada na auditoria ("Relatório da administração gerado").
+
 ## Robôs da equipe
 
 Cada equipe pode ter até 50 robôs ativos no servidor, de até 2 MB cada. Os membros editam juntos em tempo real (veja [Editar o robô em equipe](edicao-em-equipe.md)). O técnico pode arquivar um robô. A Administração geral não abre robôs pelo aplicativo; se precisar consultar um robô por um pedido da equipe, use o SQL Editor e registre o motivo.

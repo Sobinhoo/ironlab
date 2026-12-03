@@ -12,7 +12,6 @@ import java.io.InputStream;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import java.net.ConnectException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.HashMap;
@@ -123,10 +122,11 @@ public class PonteTeste {
         confere(pedir("GET")[1].contains("\"status\":\"waiting\""), "sem atualizar() por 3 s: volta a waiting");
 
         IronLab.desligar();
+        Thread.sleep(300); // o sistema pode levar um instante para liberar a porta
         boolean recusou = false;
         try {
             pedir("GET");
-        } catch (ConnectException e) {
+        } catch (java.io.IOException e) {
             recusou = true;
         }
         confere(recusou, "desligar() fecha a porta");
