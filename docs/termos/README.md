@@ -1,12 +1,10 @@
 # Documentação legal do IRONLab
 
-**Versão 1.0 — minuta para revisão jurídica**
+**Versão 1.0 — publicada em 3 de dezembro de 2026**
 
 Esta pasta reúne tudo o que uma equipe precisa ler, preencher e aceitar para usar o IRONLab, mais a fundamentação legal de cada documento.
 
-> **Aviso importante.** Estes textos foram redigidos como **minuta técnica** com base na legislação brasileira vigente em dezembro de 2026. Eles **não substituem a análise de um advogado**. Antes de publicar:
-> - preencha todos os campos `[PREENCHER]`;
-> - peça a revisão por profissional habilitado, com atenção especial aos pontos marcados como **⚠ Verificar**.
+> **Aviso.** Estes textos foram redigidos com base na legislação brasileira vigente em dezembro de 2026 e publicados por decisão do controlador **sem revisão por advogado**. Não há exigência legal de que termos de uso ou políticas de privacidade sejam revisados por advogado; a revisão continua recomendada quando possível, sobretudo nos pontos da seção 4.
 
 ---
 
@@ -51,7 +49,7 @@ Todo aceite fica registrado no banco com a pessoa, a **versão exata** do docume
 | **Resolução CD/ANPD nº 19/2024** | Transferência internacional de dados, incluindo cláusulas-padrão contratuais | Privacidade §6 |
 | **Enunciado CD/ANPD nº 1/2023** | Dados de crianças e adolescentes podem usar as bases dos arts. 7º e 11 da LGPD, **sempre no melhor interesse** deles | Privacidade §5 |
 | **ECA — Lei 8.069/1990**, arts. 2º, 4º e 17 | Criança até 12 anos incompletos e adolescente de 12 a 18; proteção integral; direito ao respeito, à imagem e à identidade | Privacidade §5, Técnico §4 |
-| **ECA Digital — Lei 15.211/2025** (em vigor desde 17/03/2026) | Aplica-se a serviços de tecnologia **direcionados a crianças e adolescentes ou de acesso provável por eles** (art. 1º); prevê ferramentas de supervisão parental com configuração padrão de **maior proteção** e regulamentação pela ANPD. **⚠ Verificar** com advogado quais deveres alcançam o IRONLab, que não é rede social, jogo nem loja de aplicativos | Privacidade §5, Técnico §4 |
+| **ECA Digital — Lei 15.211/2025** (em vigor desde 17/03/2026) | Aplica-se a serviços de tecnologia **direcionados a crianças e adolescentes ou de acesso provável por eles** (art. 1º); prevê ferramentas de supervisão parental com configuração padrão de **maior proteção** e regulamentação pela ANPD. Acompanhar a regulamentação da ANPD; o IRONLab não é rede social, jogo nem loja de aplicativos | Privacidade §5, Técnico §4 |
 | **Marco Civil da Internet — Lei 12.965/2014** e **Decreto 8.771/2016** | Direitos do usuário a informações claras e à exclusão de dados ao fim da relação (art. 7º); guarda de **registros de acesso a aplicações por 6 meses** (art. 15); padrões de segurança (Decreto, art. 13) | Uso §8, Privacidade §7 |
 | **Código Civil — Lei 10.406/2002**, arts. 3º, 4º, 1.634 e 932 | Menor de 16 anos é representado e de 16 a 18 é assistido pelos pais; pais respondem pelos atos dos filhos menores | Técnico §4, Uso §2 |
 | **MP 2.200-2/2001**, art. 10, §2º; **Código Civil**, art. 107 | Validade de aceite e assinatura eletrônicos aceitos pelas partes; liberdade de forma | Todos (aceite no app) |
@@ -65,14 +63,14 @@ Todo aceite fica registrado no banco com a pessoa, a **versão exata** do docume
 - [x] Definir o **controlador** dos dados: pessoa física (Roberto Patrício de Almeida Sobrinho). Ainda falta avaliar com advogado a constituição de pessoa jurídica ou associação, por causa da responsabilidade pessoal.
 - [ ] Confirmar se o IRONLab se enquadra como **agente de pequeno porte** (Res. CD/ANPD 2/2022). Mesmo dispensado de nomear encarregado, é obrigatório manter um **canal de comunicação** com os titulares.
 - [x] Preencher os `[PREENCHER]`: nome, CPF, e-mail, encarregado, prazos, comarca (Fortaleza/CE) e região do Supabase. A data de vigência é preenchida por `npm run terms:build` no dia da publicação.
-- [x] Região do projeto Supabase de produção: **us-east-1** (Estados Unidos). - [ ] Confirmar com o advogado o mecanismo de transferência internacional (cláusulas-padrão, Res. 19/2024).
+- [x] Região do projeto Supabase de produção: **us-east-1** (Estados Unidos), com cláusulas de transferência internacional da Res. CD/ANPD 19/2024 na Política.
 - [ ] Elaborar o **Relatório de Impacto à Proteção de Dados (RIPD)**. Ele não é obrigatório em todos os casos, mas é recomendado por haver tratamento de dados de adolescentes.
 - [ ] Confirmar com as escolas que a **autorização dos pais já coletada por elas** menciona o uso de ferramentas digitais de terceiros e o tratamento de nome e e-mail do estudante. O consentimento da LGPD, art. 14, §1º, precisa ser **específico e destacado** para a finalidade. Se a autorização da escola for genérica, ela precisa ser complementada.
-- [ ] Revisão jurídica dos pontos **⚠ Verificar**, sobretudo o ECA Digital.
+- [ ] (Recomendado, quando possível) revisão por advogado, sobretudo do ECA Digital, da transferência internacional e da responsabilidade pessoal do controlador.
 - [ ] **Licença do código:** o repositório no GitHub está **público** e **não tem arquivo de licença**. Sem licença, todos os direitos ficam reservados, mas qualquer pessoa consegue ler o código. Para que as cláusulas de propriedade intelectual e contra engenharia reversa tenham força prática, recomenda-se tornar o repositório **privado** e incluir um aviso de licença proprietária.
 - [ ] Verificar se a marca "IRONLab" está registrada no INPI ou pode ser registrada.
-- [ ] Depois da revisão, remover os avisos **⚠ Verificar** e a marca "minuta para revisão jurídica" (a versão final se recusa a sair com eles).
-- [ ] Publicar os textos no app (versão 1.0, `npm run terms:build`) e guardar os PDFs datados.
+- [x] Remover os avisos de revisão e a marca de minuta (a versão final se recusa a sair com eles).
+- [x] Publicar os textos no app (versão 1.0, `npm run terms:build`, vigência 3/12/2026). - [ ] Guardar os PDFs datados.
 
 ## 5. Como atualizar um documento
 

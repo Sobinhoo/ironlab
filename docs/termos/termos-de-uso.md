@@ -1,6 +1,6 @@
 # Termos de Uso do IRONLab
 
-**Versão 1.0 · vigente a partir de [PREENCHER: data]** · minuta para revisão jurídica
+**Versão 1.0 · vigente a partir de [PREENCHER: data]**
 
 ---
 
