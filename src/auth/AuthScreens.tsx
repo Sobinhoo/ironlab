@@ -10,7 +10,7 @@ import {
   type Session,
 } from './authApi';
 import { OFFLINE_GRACE_MS } from './session';
-import { openRequestAccessInBrowser, requestAccessUrl } from '../lib/platform';
+import { isDesktopApp, openRequestAccessInBrowser, requestAccessUrl } from '../lib/platform';
 
 function errorText(error: unknown): string {
   if (error instanceof NetworkError) {
@@ -61,7 +61,15 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             <Wrench /> Ocorrências e intervenções por atuador
           </li>
         </ul>
-        <small className="auth__version">MCI Lab · versão {APP_VERSION}</small>
+        <small className="auth__version">
+          MCI Lab · versão {APP_VERSION}
+          {!isDesktopApp() && (
+            <>
+              {' · '}
+              <a href="/baixar/">Baixar para Windows ou celular</a>
+            </>
+          )}
+        </small>
       </section>
       <section className="auth__panel">{children}</section>
     </main>

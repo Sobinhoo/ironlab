@@ -2,6 +2,7 @@ import { Download, ExternalLink } from 'lucide-react';
 import type { TelemetryLogEntry } from '../../app/useTelemetry';
 import { formatClock } from '../../lib/format';
 import { downloadFile } from '../../utils/testSessions';
+import { PUBLIC_WEB_URL } from '../../lib/platform';
 import Dialog from '../ui/Dialog';
 
 type Props = {
@@ -131,6 +132,14 @@ export default function HelpSheet({ log, onClearLog, onClose }: Props) {
               ))}
             </ol>
           )}
+        </section>
+
+        <section className="sheet-section">
+          <h3 className="section-title">Baixar o IRONLab</h3>
+          <p className="field__hint">
+            Instalador para Windows e instruções para instalar no celular (Android e iPhone):{' '}
+            <code>{PUBLIC_WEB_URL || 'https://ironlab-sand.vercel.app'}/baixar</code>
+          </p>
         </section>
 
         <section className="sheet-section">
