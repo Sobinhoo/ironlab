@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ReactFlowProvider, type NodeMouseHandler } from '@xyflow/react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ReactFlowProvider, useStoreApi, type NodeMouseHandler } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import {
   Activity,
@@ -9,6 +9,7 @@ import {
   Cog,
   Cpu,
   Download,
+  EthernetPort,
   FilePlus2,
   FileText,
   FileUp,
@@ -27,6 +28,7 @@ import {
   RotateCw,
   Save,
   Settings,
+  StickyNote,
   SunMoon,
   Undo2,
   Unplug,
@@ -38,6 +40,7 @@ import { useAuth } from './auth/AuthContext';
 import { buildLiveIndex, decorateEdges, decorateNodes, keyOf, pendingCounts, resolveLive, simulatorTargetsFrom } from './app/mapModel';
 import type { ComponentType, SheetId, ViewId } from './app/types';
 import { useHotkeys } from './app/useHotkeys';
+import { VIEWS, viewForKey, viewMeta } from './app/views';
 import { batteryLevel, usePreferences } from './app/usePreferences';
 import { useProject, type ComponentDraft } from './app/useProject';
 import { useTeamRobot } from './app/useTeamRobot';
@@ -46,6 +49,7 @@ import { useTelemetry } from './app/useTelemetry';
 import ActuatorInspector from './components/inspector/ActuatorInspector';
 import ComponentCreator from './components/inspector/ComponentCreator';
 import HubInspector from './components/inspector/HubInspector';
+import NoteInspector, { type NoteTarget } from './components/inspector/NoteInspector';
 import MapView from './components/map/MapView';
 import CommandPalette, { type Command } from './components/shell/CommandPalette';
 import NavRail from './components/shell/NavRail';
@@ -53,6 +57,7 @@ import StatusBar from './components/shell/StatusBar';
 import TopBar from './components/shell/TopBar';
 import HelpSheet from './components/sheets/HelpSheet';
 import InstallView from './components/views/InstallView';
+import PortsView from './components/views/PortsView';
 import ReportView from './components/views/ReportView';
 import ProjectsSheet from './components/sheets/ProjectsSheet';
 import SettingsSheet from './components/sheets/SettingsSheet';
@@ -62,13 +67,34 @@ import SessionsView from './components/views/SessionsView';
 import TelemetryView from './components/views/TelemetryView';
 import { readString, writeString } from './lib/storage';
 import { parseFTCLog } from './utils/ftcLogParser';
-import { isActuatorNode, isHubNode, orderedHubs } from './utils/mapLayout';
+import { isActuatorNode, isHubNode, orderedHubs, type XY } from './utils/mapLayout';
+import {
+  NOTE_WIDTH,
+  isNoteNode,
+  noteData,
+  notePositionNear,
+  openNotesByTarget,
+  reminderCounts,
+  todayKey,
+  type NotePatch,
+} from './utils/notes';
+import { analyzePorts, componentAdvice, countIssues, marksByNode, portCode } from './utils/portAdvisor';
 import type { TestSession } from './utils/testSessions';
 
-const VIEWS: ViewId[] = ['map', 'telemetry', 'sessions', 'maintenance', 'report', 'install'];
 const VIEW_KEY = 'ironlab-view';
+const REMINDED_KEY = 'ironlab-reminded';
 
 type Creating = { hubId: string; type: ComponentType; port: number; initial?: Partial<ComponentDraft> };
+
+/** Data local de hoje; muda sozinha à meia-noite (conferida a cada minuto). */
+function useToday(): string {
+  const [today, setToday] = useState(() => todayKey());
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(todayKey()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return today;
+}
 
 function useNow(active: boolean, interval = 500): number {
   const [now, setNow] = useState(() => Date.now());
@@ -132,6 +158,14 @@ function Workspace() {
   const [fitRequest, setFitRequest] = useState(0);
   const importRef = useRef<HTMLInputElement>(null);
   const now = useNow(telemetry.enabled || sessions.active !== null);
+  const today = useToday();
+  const flowStore = useStoreApi();
+  // Nós confirmados no último commit: a ficha da nota salva texto pendente ao
+  // desmontar e não deve recriar uma nota que acabou de sair do mapa.
+  const nodesRef = useRef(project.nodes);
+  useLayoutEffect(() => {
+    nodesRef.current = project.nodes;
+  });
 
   const connected = telemetry.status === 'connected';
   const author = useMemo(() => ({ id: auth.profile.id, name: auth.profile.display_name }), [auth.profile]);
@@ -168,6 +202,12 @@ function Workspace() {
     [project.nodes, openCreator]
   );
 
+  const portIssues = useMemo(() => analyzePorts(project.nodes), [project.nodes]);
+  const portMarks = useMemo(() => marksByNode(portIssues), [portIssues]);
+  const portConflicts = countIssues(portIssues).error;
+  const noteCounts = useMemo(() => openNotesByTarget(project.nodes), [project.nodes]);
+  const reminders = useMemo(() => reminderCounts(project.nodes, today), [project.nodes, today]);
+
   const liveIndex = useMemo(() => buildLiveIndex(telemetry.motors, telemetry.servos), [telemetry.motors, telemetry.servos]);
   const decorated = useMemo(
     () =>
@@ -178,8 +218,24 @@ function Workspace() {
         actuators: project.actuators,
         onPortClick,
         selectedId: view === 'map' && !creating ? selectedId : null,
+        marks: portMarks,
+        noteCounts,
+        today,
       }),
-    [project.nodes, connected, liveIndex, telemetry.diagnostics, project.actuators, onPortClick, view, creating, selectedId]
+    [
+      project.nodes,
+      connected,
+      liveIndex,
+      telemetry.diagnostics,
+      project.actuators,
+      onPortClick,
+      view,
+      creating,
+      selectedId,
+      portMarks,
+      noteCounts,
+      today,
+    ]
   );
   const flowEdges = useMemo(() => decorateEdges(project.edges, decorated.states), [project.edges, decorated.states]);
 
@@ -193,6 +249,28 @@ function Workspace() {
   useEffect(() => {
     document.title = `${project.robot.name || 'Robô'} — IRONLab`;
   }, [project.robot.name]);
+
+  // Lembretes vencidos: um aviso por robô e por dia neste dispositivo, só ao
+  // abrir o robô (ou na virada do dia), nunca por uma nota criada agora.
+  const dueReminders = reminders.overdue + reminders.today;
+  const reminderWindow = useRef<{ key: string; until: number } | null>(null);
+  useEffect(() => {
+    const key = `${project.robot.id}:${today}`;
+    if (reminderWindow.current?.key !== key) reminderWindow.current = { key, until: Date.now() + 6000 };
+    if (dueReminders === 0 || Date.now() > reminderWindow.current.until) return;
+    if (readString(REMINDED_KEY, '') === key) return;
+    writeString(REMINDED_KEY, key);
+    const parts = [
+      reminders.overdue ? `${reminders.overdue} ${reminders.overdue === 1 ? 'atrasada' : 'atrasadas'}` : '',
+      reminders.today ? `${reminders.today} para hoje` : '',
+    ].filter(Boolean);
+    toast({
+      title: dueReminders === 1 ? 'Há um lembrete para você' : `Há ${dueReminders} lembretes para você`,
+      description: `Notas do mapa: ${parts.join(' e ')}.`,
+      tone: 'warning',
+      action: { label: 'Ver lembretes', onClick: () => setView('ports') },
+    });
+  }, [dueReminders, reminders.overdue, reminders.today, project.robot.id, today, toast, setView]);
 
   // Avisa antes de fechar a janela durante uma gravação.
   const recording = sessions.active !== null;
@@ -308,7 +386,61 @@ function Workspace() {
     if (!selectedNode) return;
     if (isActuatorNode(selectedNode)) removeComponent(selectedNode.id);
     else if (isHubNode(selectedNode)) void removeHub(selectedNode.id);
+    else if (isNoteNode(selectedNode)) removeNote(selectedNode.id);
   }
+
+  /** Centro da área visível do mapa, em coordenadas do mapa. */
+  function mapCenter(): XY {
+    const { width, height, transform } = flowStore.getState();
+    const [x, y, zoom] = transform;
+    if (!width || !height || !zoom) return { x: 0, y: 0 };
+    return { x: (width / 2 - x) / zoom - NOTE_WIDTH / 2, y: (height / 2 - y) / zoom - 60 };
+  }
+
+  /** Nova nota no centro do mapa ou ao lado do componente indicado. */
+  function addNote(targetId?: string) {
+    const target = targetId ? project.nodes.find((node) => node.id === targetId) : undefined;
+    const center = mapCenter();
+    const stagger = (project.nodes.filter(isNoteNode).length % 5) * 24;
+    const position = target ? notePositionNear(target, center) : { x: center.x + stagger, y: center.y + stagger };
+    const id = project.addNote(position, { targetId: target?.id }, author);
+    setView('map');
+    setCreating(null);
+    setSelectedId(id);
+    if (target) setFocusRequest({ id: target.id, seq: Date.now() });
+  }
+
+  function updateNote(noteId: string, patch: NotePatch) {
+    if (!nodesRef.current.some((node) => node.id === noteId)) return;
+    project.updateNote(noteId, patch, author);
+  }
+
+  function removeNote(noteId: string) {
+    const node = project.nodes.find((n) => n.id === noteId);
+    if (!node) return;
+    project.removeNote(noteId);
+    setSelectedId(null);
+    const text = noteData(node).text.trim();
+    toast({
+      title: 'Nota excluída',
+      description: text ? (text.length > 60 ? `${text.slice(0, 60)}…` : text) : undefined,
+      action: { label: 'Desfazer', onClick: () => project.undo() },
+    });
+  }
+
+  const noteTargets = useMemo<NoteTarget[]>(() => {
+    const targets: NoteTarget[] = [];
+    for (const hub of orderedHubs(project.nodes)) {
+      const group = String(hub.data.name ?? 'Hub');
+      targets.push({ id: hub.id, label: `${group} (hub inteiro)`, group });
+      for (const node of project.nodes) {
+        if (!isActuatorNode(node) || node.data.hubId !== hub.id) continue;
+        const code = portCode(node.type === 'servo' ? 'servo' : 'motor', Number(node.data.port ?? 0));
+        targets.push({ id: node.id, label: `${String(node.data.name ?? code)} · ${code}`, group });
+      }
+    }
+    return targets;
+  }, [project.nodes]);
 
   function addHub() {
     const id = project.addExpansionHub();
@@ -402,7 +534,10 @@ function Workspace() {
     fit: () => {
       if (view === 'map') setFitRequest((n) => n + 1);
     },
-    view: (index) => setView(VIEWS[index]),
+    view: (key) => {
+      const next = viewForKey(key);
+      if (next) setView(next);
+    },
     help: () => setSheet('help'),
     escape: () => {
       if (connectionOpen) return;
@@ -414,13 +549,23 @@ function Workspace() {
   // ------------------------------------------------------------ comandos
   const commands = useMemo<Command[]>(() => {
     if (!paletteOpen) return [];
+    const go = (id: ViewId, title: string, icon: ReactNode, keywords?: string): Command => ({
+      id: `go-${id}`,
+      group: 'Navegação',
+      title,
+      keywords,
+      hint: viewMeta(id).key,
+      icon,
+      run: () => setView(id),
+    });
     const list: Command[] = [
-      { id: 'go-map', group: 'Navegação', title: 'Ir para o mapa elétrico', hint: '1', icon: <Cable />, run: () => setView('map') },
-      { id: 'go-telemetry', group: 'Navegação', title: 'Ir para a telemetria', hint: '2', icon: <Activity />, run: () => setView('telemetry') },
-      { id: 'go-sessions', group: 'Navegação', title: 'Ir para as sessões de teste', hint: '3', icon: <FlaskConical />, run: () => setView('sessions') },
-      { id: 'go-maintenance', group: 'Navegação', title: 'Ir para a manutenção', hint: '4', icon: <Wrench />, run: () => setView('maintenance') },
-      { id: 'go-report', group: 'Navegação', title: 'Gerar relatório da temporada (PDF ou CSV)', hint: '5', icon: <FileText />, run: () => setView('report') },
-      { id: 'go-install', group: 'Navegação', title: 'Instalar a ponte no robô (Android Studio, OnBotJava, Blocos)', hint: '6', icon: <Cpu />, run: () => setView('install') },
+      go('map', 'Ir para o mapa elétrico', <Cable />),
+      go('ports', 'Ir para as portas (conflitos, sugestões e lembretes)', <EthernetPort />, 'notas boas práticas nome repetido'),
+      go('telemetry', 'Ir para a telemetria', <Activity />),
+      go('sessions', 'Ir para as sessões de teste', <FlaskConical />),
+      go('maintenance', 'Ir para a manutenção', <Wrench />),
+      go('report', 'Gerar relatório da temporada (PDF ou CSV)', <FileText />),
+      go('install', 'Instalar a ponte no robô (Android Studio, OnBotJava, Blocos)', <Cpu />),
     ];
     if (telemetry.enabled) {
       list.push({ id: 'disconnect', group: 'Robô', title: 'Desconectar', icon: <Unplug />, run: disconnect });
@@ -458,6 +603,7 @@ function Workspace() {
     }
     list.push(
       { id: 'add-hub', group: 'Mapa', title: 'Adicionar Expansion Hub', icon: <Plus />, run: addHub },
+      { id: 'add-note', group: 'Mapa', title: 'Nova nota no mapa', keywords: 'lembrete post-it recado', icon: <StickyNote />, run: () => addNote() },
       { id: 'import-ftc', group: 'Mapa', title: 'Importar configuração FTC', keywords: 'log robot controller xml', icon: <FileUp />, run: () => importRef.current?.click() },
       { id: 'arrange', group: 'Mapa', title: 'Organizar o mapa automaticamente', icon: <LayoutGrid />, run: arrange },
       {
@@ -528,6 +674,17 @@ function Workspace() {
           icon: <Cpu />,
           run: () => openComponent(node.id),
         });
+      } else if (isNoteNode(node)) {
+        const data = noteData(node);
+        const text = data.text.trim() || 'Nota vazia';
+        list.push({
+          id: `node-${node.id}`,
+          group: 'Notas',
+          title: text.length > 70 ? `${text.slice(0, 70)}…` : text,
+          keywords: `nota lembrete ${data.done ? 'concluída' : ''}`,
+          icon: <StickyNote />,
+          run: () => openComponent(node.id),
+        });
       }
     }
     list.push(
@@ -560,6 +717,15 @@ function Workspace() {
         port={creating.port}
         hubName={hubName(creating.hubId)}
         initial={creating.initial}
+        advise={(draft) =>
+          componentAdvice(project.nodes, {
+            hubId: creating.hubId,
+            type: creating.type,
+            port: creating.port,
+            name: draft.name,
+            configName: draft.configName,
+          })
+        }
         onCreate={createComponent}
         onClose={() => setCreating(null)}
       />
@@ -584,6 +750,17 @@ function Workspace() {
           project.updateComponent(selectedNode.id, patch);
           toast({ title: 'Alterações salvas', tone: 'success', durationMs: 2500 });
         }}
+        advise={(draft) =>
+          componentAdvice(project.nodes, {
+            hubId: String(selectedNode.data.hubId ?? ''),
+            type: kind,
+            port: Number(selectedNode.data.port ?? 0),
+            name: draft.name,
+            configName: draft.configName,
+            excludeId: selectedNode.id,
+          })
+        }
+        onAddNote={() => addNote(selectedNode.id)}
         onRemove={() => removeComponent(selectedNode.id)}
         onClose={() => setSelectedId(null)}
         onConnect={() => setConnectionOpen(true)}
@@ -605,11 +782,26 @@ function Workspace() {
         onRename={(name) => project.renameHub(selectedNode.id, name)}
         onRemove={() => void removeHub(selectedNode.id)}
         onClose={() => setSelectedId(null)}
+        onAddNote={() => addNote(selectedNode.id)}
         onSelectComponent={(id) => {
           setSelectedId(id);
           setFocusRequest({ id, seq: Date.now() });
         }}
         onAddComponent={(type, port) => openCreator(selectedNode.id, type, port)}
+      />
+    );
+  } else if (view === 'map' && selectedNode && isNoteNode(selectedNode)) {
+    const noteId = selectedNode.id;
+    inspector = (
+      <NoteInspector
+        key={noteId}
+        note={selectedNode}
+        targets={noteTargets}
+        today={today}
+        onChange={(patch) => updateNote(noteId, patch)}
+        onRemove={() => removeNote(noteId)}
+        onClose={() => setSelectedId(null)}
+        onFocusTarget={(id) => setFocusRequest({ id, seq: Date.now() })}
       />
     );
   }
@@ -638,6 +830,8 @@ function Workspace() {
         telemetryAlert={activeAlerts}
         recording={recording}
         openIssues={openIssues}
+        portConflicts={portConflicts}
+        dueReminders={dueReminders}
       />
       <main className="workspace">
         <div className={`workspace__map${inspector ? ' has-inspector' : ''}`}>
@@ -654,6 +848,7 @@ function Workspace() {
             minimap={prefs.minimap}
             onToggle={(key) => updatePrefs({ [key]: !prefs[key] })}
             onAddHub={addHub}
+            onAddNote={() => addNote()}
             onImport={() => importRef.current?.click()}
             onArrange={arrange}
             canUndo={project.canUndo}
@@ -671,6 +866,22 @@ function Workspace() {
         </div>
         {view !== 'map' && (
           <div className="workspace__view">
+            {view === 'ports' && (
+              <PortsView
+                nodes={project.nodes}
+                issues={portIssues}
+                marks={portMarks}
+                today={today}
+                onOpenNode={openComponent}
+                onAddComponent={(hubId, type, port) => {
+                  setView('map');
+                  openCreator(hubId, type, port);
+                  setFocusRequest({ id: hubId, seq: Date.now() });
+                }}
+                onAddNote={() => addNote()}
+                onNoteDone={(id, done) => project.updateNote(id, { done }, author)}
+              />
+            )}
             {view === 'telemetry' && (
               <TelemetryView
                 telemetry={telemetry}

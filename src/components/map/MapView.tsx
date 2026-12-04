@@ -21,10 +21,12 @@ import {
   Maximize,
   Plus,
   Redo2,
+  StickyNote,
   Undo2,
 } from 'lucide-react';
 import { ControlHubNode, ExpansionHubNode } from './HubNode';
 import { MotorNode, ServoNode } from './ActuatorNode';
+import { NoteNode } from './NoteNode';
 
 // Referências estáveis: o React Flow reaplica props novas a cada render, o que
 // sobrescreveria um fitView pendente (a telemetria re-renderiza 4 vezes por segundo).
@@ -37,7 +39,21 @@ const nodeTypes = {
   expansionHub: ExpansionHubNode,
   motor: MotorNode,
   servo: ServoNode,
+  note: NoteNode,
 };
+
+const NOTE_MINIMAP: Record<string, string> = {
+  yellow: '#f6e27a',
+  green: '#a8e6b1',
+  blue: '#a9d4f5',
+  pink: '#f5b5cf',
+  orange: '#f7c08a',
+};
+
+function minimapColor(node: Node): string {
+  if (node.type === 'note') return NOTE_MINIMAP[String(node.data.color)] ?? NOTE_MINIMAP.yellow;
+  return node.type === 'motor' || node.type === 'servo' ? '#38cf86' : '#3b444d';
+}
 
 type Props = {
   nodes: Node[];
@@ -52,6 +68,7 @@ type Props = {
   minimap: boolean;
   onToggle: (key: 'snapToGrid' | 'gridVisible' | 'minimap') => void;
   onAddHub: () => void;
+  onAddNote: () => void;
   onImport: () => void;
   onArrange: () => void;
   canUndo: boolean;
@@ -142,7 +159,7 @@ export default function MapView(props: Props) {
             zoomable
             ariaLabel="Minimapa do robô"
             nodeBorderRadius={4}
-            nodeColor={(node) => (node.type === 'motor' || node.type === 'servo' ? '#38cf86' : '#3b444d')}
+            nodeColor={minimapColor}
           />
         )}
         <ViewportController focusRequest={props.focusRequest} fitRequest={props.fitRequest} projectKey={props.projectKey} />
@@ -154,6 +171,9 @@ export default function MapView(props: Props) {
         </button>
         <button type="button" className="btn btn--sm" onClick={props.onImport}>
           <FileUp /> Importar configuração
+        </button>
+        <button type="button" className="btn btn--sm" onClick={props.onAddNote} title="Nota flutuante (lembrete) no centro do mapa">
+          <StickyNote /> Nota
         </button>
         <span className="map-toolbar__divider" />
         <button type="button" className="icon-btn" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled={!canUndo} onClick={props.onUndo}>

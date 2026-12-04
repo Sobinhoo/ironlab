@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Node } from '@xyflow/react';
-import { Cpu, Plus, Trash2, X } from 'lucide-react';
+import { Cpu, Plus, StickyNote, Trash2, X } from 'lucide-react';
 import type { ActuatorLiveState, ComponentType } from '../../app/types';
 import { formatModel, pluralize } from '../../lib/format';
 
@@ -11,6 +11,7 @@ type Props = {
   onRename: (name: string) => void;
   onRemove: () => void;
   onClose: () => void;
+  onAddNote?: () => void;
   onSelectComponent: (id: string) => void;
   onAddComponent: (type: ComponentType, port: number) => void;
 };
@@ -23,7 +24,17 @@ const DOT: Record<ActuatorLiveState, string> = {
   offline: '',
 };
 
-export default function HubInspector({ hub, components, states, onRename, onRemove, onClose, onSelectComponent, onAddComponent }: Props) {
+export default function HubInspector({
+  hub,
+  components,
+  states,
+  onRename,
+  onRemove,
+  onClose,
+  onAddNote,
+  onSelectComponent,
+  onAddComponent,
+}: Props) {
   const name = String(hub.data.name ?? 'Hub');
   const [draft, setDraft] = useState(name);
   const isControl = hub.type === 'controlHub';
@@ -80,6 +91,11 @@ export default function HubInspector({ hub, components, states, onRename, onRemo
             {moduleAddress !== null ? `, endereço ${moduleAddress}` : ''}
           </p>
         </div>
+        {onAddNote && (
+          <button type="button" className="icon-btn" aria-label="Adicionar nota sobre este hub" title="Adicionar nota (lembrete)" onClick={onAddNote}>
+            <StickyNote />
+          </button>
+        )}
         <button type="button" className="icon-btn" aria-label="Fechar" title="Fechar (Esc)" onClick={onClose}>
           <X />
         </button>

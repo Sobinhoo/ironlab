@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { Node } from '@xyflow/react';
-import { Cog, Info, PlugZap, RotateCw, Trash2, TriangleAlert, X } from 'lucide-react';
+import { Cog, Info, PlugZap, RotateCw, StickyNote, Trash2, TriangleAlert, X } from 'lucide-react';
 import type { ActuatorLive } from '../../app/mapModel';
 import type { LiveStatus } from '../../app/types';
 import type { HistoryPoint } from '../../app/useTelemetry';
 import { EMPTY, MODEL_OPTIONS, formatClock, formatModel, formatNumber } from '../../lib/format';
 import type { DiagnosticAlert } from '../../utils/motorDiagnostics';
+import type { Advice } from '../../utils/portAdvisor';
 import {
   loadMotorProfiles,
   nominalGearRatio,
@@ -19,6 +20,7 @@ import type {
   MaintenanceType,
 } from '../../utils/projectStorage';
 import { LevelBar, PowerBar, Sparkline, Tabs, type TabItem } from '../ui/primitives';
+import AdviceList from './AdviceList';
 import MotorAssemblyPreview from './MotorAssemblyPreview';
 import { RecordForm, RecordList } from './RecordList';
 
@@ -35,6 +37,9 @@ type Props = {
   alert: DiagnosticAlert | undefined;
   availableNames: string[];
   onUpdate: (patch: { name?: string; configName?: string; model?: string }) => void;
+  /** Conflitos e boas práticas para o nome em edição. */
+  advise?: (draft: { name: string; configName: string }) => Advice[];
+  onAddNote?: () => void;
   onRemove: () => void;
   onClose: () => void;
   onConnect: () => void;
@@ -86,6 +91,11 @@ export default function ActuatorInspector(props: Props) {
             <span className="port-chip">{code}</span> {hubName}
           </p>
         </div>
+        {props.onAddNote && (
+          <button type="button" className="icon-btn" aria-label="Adicionar nota sobre este componente" title="Adicionar nota (lembrete)" onClick={props.onAddNote}>
+            <StickyNote />
+          </button>
+        )}
         <button type="button" className="icon-btn" aria-label="Fechar ficha" title="Fechar (Esc)" onClick={props.onClose}>
           <X />
         </button>
@@ -278,6 +288,7 @@ function Overview(
           />
           <span className="field__hint">Igual ao usado no hardwareMap. Liga este componente à telemetria.</span>
         </label>
+        {props.advise && <AdviceList advice={props.advise(draft)} />}
         <label className="field">
           <span className="field__label">Modelo</span>
           <select className="select" value={draft.model} onChange={(event) => setDraft((d) => ({ ...d, model: event.target.value }))}>

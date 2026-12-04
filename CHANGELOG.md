@@ -1,5 +1,26 @@
 # Histórico de versões
 
+## 0.38.0 — dezembro de 2026
+
+### Portas (nova área, tecla `2`)
+- **Conflitos encontrados automaticamente:** nome FTC repetido, endereço de hub repetido, componente sem hub ou em porta inexistente. Aparecem em vermelho no cartão do componente, na porta do hub e com um contador na área Portas.
+- **Alertas e boas práticas:** componente sem nome FTC, motores de tração divididos entre hubs, tração no Expansion Hub com o Control Hub livre, muitos servos num hub e nomes com espaços, acentos ou símbolos. Cada item tem **Ver no mapa**.
+- **Mapa de portas** de cada hub (motores M0–M3 e servos S0–S5), com **Adicionar** nas portas livres.
+- **Sugestões de porta** para o próximo motor de tração, motor e servo, com o motivo da escolha.
+- **Boas práticas de ligação:** nomes únicos, tração no mesmo hub, etiquetas nos cabos, encoders, endereços de hub, modo do servo, energia.
+- Ao cadastrar ou editar um componente, os avisos aparecem **antes de salvar**.
+
+### Notas flutuantes no mapa
+- Botão **Nota** na barra do mapa: um lembrete com texto, cor, componente ou hub de referência e data.
+- A nota é salva com o robô e **sincronizada com a equipe** como qualquer peça do mapa (mover, editar, desfazer).
+- Notas atrasadas ou para hoje ganham destaque no mapa; o cartão do componente mostra quantas notas abertas ele tem.
+- Aviso de lembretes vencidos uma vez por dia, lista de lembretes na área Portas e notas na busca (Ctrl K).
+
+### Navegação
+- Trilho em grupos e **atalhos fixos por área**: `1` Mapa, `2` Portas, `3` Telemetria, `4` Sessões, `5` Manutenção, `9` Relatório e `0` Instalação (`6` a `8` ficam para as próximas áreas).
+- No celular, a barra inferior mostra as áreas principais e o botão **Mais** com as demais, Projetos, Ajuda e Ajustes.
+- Em telas baixas, a lista de áreas do trilho rola e os botões de baixo ficam fixos.
+
 ## 0.37.1 — dezembro de 2026
 
 ### Download e celular
