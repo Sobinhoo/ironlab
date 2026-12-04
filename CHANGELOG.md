@@ -27,6 +27,9 @@
 - **Sem internet**, mostra a última cópia baixada, só para leitura. Ao sair da conta, a cópia é apagada do aparelho.
 - Na paleta de comandos (`Ctrl K`) e, no celular, no botão **Mais**.
 
+### Correções
+- Canal em tempo real do robô: uma falha ao abrir a conexão (por exemplo, com o servidor ainda subindo) sempre leva a uma nova tentativa. Antes, onde o sistema avisava só o erro, o canal podia ficar parado em "conectando". Era a causa das falhas ocasionais do teste de tempo real no CI.
+
 ### Servidor
 - Migração `20261204000300_iron_team_work`: tabelas de tarefas, diário e progresso da trilha, fechadas ao app; funções que conferem conta, equipe, papel, verificação em duas etapas e aparelho; detecção de edição simultânea; limites de 2.000 tarefas e 3.000 registros por equipe. Testes pgTAP em `150_team_work`.
 

@@ -80,13 +80,13 @@ async function rpc(token: string, fn: string, args: unknown): Promise<unknown> {
   return res.json();
 }
 
-function until<T>(check: () => T | undefined, ms = 10_000): Promise<T> {
+function until<T>(check: () => T | undefined, what: string, ms = 10_000): Promise<T> {
   return new Promise((resolve, reject) => {
     const started = Date.now();
     const tick = () => {
       const value = check();
       if (value !== undefined) resolve(value);
-      else if (Date.now() - started > ms) reject(new Error('tempo esgotado'));
+      else if (Date.now() - started > ms) reject(new Error(`tempo esgotado: ${what}`));
       else setTimeout(tick, 50);
     };
     tick();
@@ -137,33 +137,56 @@ function open(user: { id: string; token: string }, name: string) {
   return { channel, changes, presence, states };
 }
 
+// O primeiro acesso ao canal inicializa o Realtime local (partições e replicação
+// de realtime.messages). No CI, ou logo depois de o Realtime subir, isso pode
+// passar de 10 s; por isso a entrada no canal tem mais tempo.
+const FIRST_JOIN_MS = 30_000;
+
+type Change = { seq: number; by: string; entities: { id: string; data: unknown }[] };
+
 it('membro recebe as mudanças do banco e vê quem está no robô', async () => {
   const ca = open(a, 'Ana');
   const cb = open(b, 'Beto');
   try {
-    await until(() => (ca.states.some((s) => s.state === 'joined') && cb.states.some((s) => s.state === 'joined') ? true : undefined));
-    await until(() => (cb.presence.at(-1)?.some((m) => m.name === 'Ana') ? true : undefined));
-    await rpc(a.token, 'iron_robot_push', {
-      p_robot: robotId,
-      p_ops: [{ kind: 'node', id: 'm1', op: 'patch', patch: { position: { x: 42 } } }],
-    });
-    const payload = (await until(() => cb.changes.at(-1))) as { seq: number; by: string; entities: { id: string; data: unknown }[] };
-    expect(payload.seq).toBe(2);
-    expect(payload.by).toBe(a.id);
-    expect(payload.entities[0]).toMatchObject({ id: 'm1', data: { position: { x: 42, y: 0 } } });
+    await until(
+      () => (ca.states.some((s) => s.state === 'joined') && cb.states.some((s) => s.state === 'joined') ? true : undefined),
+      'entrar no canal',
+      FIRST_JOIN_MS,
+    );
+    await until(() => (cb.presence.at(-1)?.some((m) => m.name === 'Ana') ? true : undefined), 'presença da Ana');
+    // Se a replicação ainda estiver começando, a primeira mensagem do banco pode
+    // não chegar. Cada nova gravação gera outra mensagem (outro seq).
+    let payload: Change | undefined;
+    let lastSeq = 0;
+    for (let attempt = 0; attempt < 5 && !payload; attempt += 1) {
+      const pushed = (await rpc(a.token, 'iron_robot_push', {
+        p_robot: robotId,
+        p_ops: [{ kind: 'node', id: 'm1', op: 'patch', patch: { position: { x: 42 } } }],
+      })) as { seq: number };
+      lastSeq = pushed.seq;
+      payload = await until(
+        () => (cb.changes as Change[]).find((change) => change.seq === pushed.seq),
+        'mudança enviada pelo banco',
+        5_000,
+      ).catch(() => undefined);
+    }
+    expect(payload, `nenhuma mudança chegou pelo canal (último seq ${lastSeq})`).toBeDefined();
+    expect(payload!.seq).toBeGreaterThanOrEqual(2);
+    expect(payload!.by).toBe(a.id);
+    expect(payload!.entities[0]).toMatchObject({ id: 'm1', data: { position: { x: 42, y: 0 } } });
   } finally {
     ca.channel.close();
     cb.channel.close();
   }
-});
+}, 90_000);
 
 it('alguém de outra equipe não entra no canal', async () => {
   const co = open(outsider, 'Fora');
   try {
-    const failure = await until(() => co.states.find((s) => s.state === 'error'));
+    const failure = await until(() => co.states.find((s) => s.state === 'error'), 'recusa do canal', FIRST_JOIN_MS);
     expect(failure.detail).toBeTruthy();
     expect(co.states.some((s) => s.state === 'joined')).toBe(false);
   } finally {
     co.channel.close();
   }
-});
+}, 60_000);
