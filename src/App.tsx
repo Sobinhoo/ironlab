@@ -701,7 +701,7 @@ function Workspace() {
         run: () => updatePrefs({ theme: prefs.theme === 'contrast' ? 'dark' : 'contrast' }),
       },
       { id: 'help', group: 'Aplicativo', title: 'Ajuda e atalhos', hint: '?', icon: <CircleHelp />, run: () => setSheet('help') },
-      { id: 'account', group: 'Conta', title: 'Minha conta', icon: <User />, run: auth.openAccount }
+      { id: 'account', group: 'Conta', title: 'Minha conta', icon: <User />, run: () => auth.openAccount() }
     );
     if (auth.team) list.push({ id: 'team', group: 'Conta', title: 'Minha equipe', icon: <Users />, run: auth.openTeam });
     if (auth.isAdminGeral) list.push({ id: 'admin', group: 'Conta', title: 'Administração', icon: <Users />, run: auth.openAdmin });

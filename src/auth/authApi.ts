@@ -25,8 +25,16 @@ export type TermsKind = 'uso' | 'privacidade' | 'responsabilidade_tecnico';
 export type TermsRef = { id: string; kind: TermsKind; version: string; sha256: string };
 export type TermsVersion = TermsRef & { body_md: string };
 
+/** Verificação em duas etapas da conta e nível da sessão atual (aal2 = código confirmado). */
+export type SecurityState = { mfa: boolean; aal: 'aal1' | 'aal2' | string };
+
 /** Resposta de iron_me: quem está logado, sua equipe e os termos que faltam aceitar. */
-export type Me = { profile: Profile; team: Team | null; pending_terms: TermsRef[] };
+export type Me = { profile: Profile; team: Team | null; pending_terms: TermsRef[]; security?: SecurityState };
+
+/** A sessão precisa do código de 6 dígitos antes de usar o app. */
+export function needsMfaCode(me: Me): boolean {
+  return Boolean(me.security?.mfa) && me.security?.aal !== 'aal2';
+}
 
 export type Session = {
   access_token: string;
@@ -83,10 +91,36 @@ export class ValidationError extends Error {
 /** O servidor respondeu e recusou (sessão inválida, sem permissão…). */
 export class AuthError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /** Motivo de segurança informado pelo banco (ex.: device_revoked, mfa_required). */
+  hint?: string;
+  /** Código de erro do Supabase Auth (ex.: mfa_verification_failed). */
+  code?: string;
+  constructor(message: string, status: number, details: { hint?: string; code?: string } = {}) {
     super(message);
     this.name = 'AuthError';
     this.status = status;
+    if (details.hint) this.hint = details.hint;
+    if (details.code) this.code = details.code;
+  }
+}
+
+/** Motivos de recusa que mudam o estado da sessão (o AuthGate reage a eles). */
+export type SecurityHint = 'mfa_required' | 'device_revoked' | 'device_required';
+export const SECURITY_EVENT = 'ironlab:security';
+const SECURITY_HINTS: readonly string[] = ['mfa_required', 'device_revoked', 'device_required'];
+
+export function isSecurityHint(value: unknown): value is SecurityHint {
+  return typeof value === 'string' && SECURITY_HINTS.includes(value);
+}
+
+/** Avisa o app que o servidor recusou a sessão por segurança (aparelho desconectado, código pendente…). */
+function emitSecurityEvent(hint: SecurityHint, message: string): void {
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent(SECURITY_EVENT, { detail: { hint, message } }));
+    }
+  } catch {
+    /* ambiente sem eventos (testes) */
   }
 }
 
@@ -142,14 +176,43 @@ const TRANSLATIONS: [RegExp, string][] = [
   [/permission denied for (table|function)/i, 'Sem permissão para esta ação.'],
   [/jwt expired/i, 'Sua sessão expirou. Entre novamente.'],
   [/user already registered|already been registered/i, 'Este e-mail já tem uma conta.'],
+  [/invalid totp code/i, 'Código incorreto ou vencido. Digite o código que aparece agora no aplicativo autenticador.'],
+  [/aal2 required/i, 'Confirme o código da verificação em duas etapas para continuar.'],
+  [/session.*(does not exist|not found)/i, 'Sua sessão terminou. Entre novamente.'],
 ];
 
+/** Códigos de erro do Supabase Auth (campo error_code) com mensagem própria. */
+const CODE_TRANSLATIONS: Record<string, string> = {
+  mfa_verification_failed: 'Código incorreto ou vencido. Digite o código que aparece agora no aplicativo autenticador.',
+  mfa_challenge_expired: 'O código demorou para ser confirmado. Digite o código atual do aplicativo.',
+  mfa_ip_address_mismatch: 'Sua conexão mudou durante a confirmação. Comece de novo.',
+  mfa_totp_enroll_not_enabled:
+    'A verificação em duas etapas ainda não está liberada no servidor do IRONLab. Avise a Administração do IRONLab.',
+  mfa_totp_verify_not_enabled:
+    'A verificação em duas etapas ainda não está liberada no servidor do IRONLab. Avise a Administração do IRONLab.',
+  mfa_factor_name_conflict: 'Já existe uma configuração em andamento. Tente de novo.',
+  too_many_enrolled_mfa_factors: 'Limite de autenticadores atingido. Remova um antes de adicionar outro.',
+  insufficient_aal: 'Confirme o código da verificação em duas etapas para continuar.',
+  session_not_found: 'Sua sessão terminou. Entre novamente.',
+  over_request_rate_limit: 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.',
+};
+
 function messageFrom(body: Record<string, unknown>, fallback: string): string {
+  if (typeof body.error_code === 'string' && body.error_code in CODE_TRANSLATIONS) {
+    return CODE_TRANSLATIONS[body.error_code];
+  }
   const raw = [body.error_description, body.msg, body.message, body.error].find(
     (value): value is string => typeof value === 'string' && value.length > 0
   );
   if (!raw) return fallback;
   return TRANSLATIONS.find(([pattern]) => pattern.test(raw))?.[1] ?? raw;
+}
+
+/** Erro do Supabase Auth com a mensagem traduzida e o código original. */
+function authFailure(body: Record<string, unknown>, fallback: string, status: number): AuthError {
+  return new AuthError(messageFrom(body, fallback), status, {
+    code: typeof body.error_code === 'string' ? body.error_code : undefined,
+  });
 }
 
 function toSession(body: Record<string, unknown>, previousUser?: Session['user']): Session {
@@ -197,22 +260,134 @@ export async function refreshSession(session: Session): Promise<Session> {
   return toSession(body, session.user);
 }
 
-export async function getUser(token: string): Promise<{ id: string; email?: string }> {
+/** Autenticador cadastrado na conta (verificação em duas etapas). */
+export type MfaFactor = {
+  id: string;
+  factor_type: string;
+  status: 'verified' | 'unverified' | string;
+  friendly_name?: string;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type AuthUser = { id: string; email?: string; factors: MfaFactor[] };
+
+function parseFactors(value: unknown): MfaFactor[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (f): f is MfaFactor =>
+      Boolean(f) && typeof f === 'object' && typeof (f as MfaFactor).id === 'string' && typeof (f as MfaFactor).status === 'string'
+  );
+}
+
+export async function getUser(token: string): Promise<AuthUser> {
   const response = await request('/auth/v1/user', { headers: headers(token) });
   const body = await readBody(response);
   if (!response.ok || typeof body.id !== 'string') {
     throw new AuthError('Sessão inválida. Entre novamente.', response.status);
   }
-  return { id: body.id, ...(typeof body.email === 'string' ? { email: body.email } : {}) };
+  return {
+    id: body.id,
+    ...(typeof body.email === 'string' ? { email: body.email } : {}),
+    factors: parseFactors(body.factors),
+  };
 }
 
-/** Revoga o refresh token no servidor. Melhor esforço: falhas são ignoradas. */
-export async function signOutRemote(token: string): Promise<void> {
+/**
+ * Encerra sessões no Supabase Auth. "local" (padrão) só esta sessão; "others"
+ * todas as outras da conta. Melhor esforço: devolve false se não conseguiu.
+ */
+export async function signOutRemote(token: string, scope: 'local' | 'others' | 'global' = 'local'): Promise<boolean> {
   try {
-    await request('/auth/v1/logout', { method: 'POST', headers: headers(token) });
+    const response = await request(`/auth/v1/logout?scope=${scope}`, { method: 'POST', headers: headers(token) });
+    return response.ok;
   } catch {
     /* offline: a sessão local é removida de qualquer forma */
+    return false;
   }
+}
+
+// ---------- Verificação em duas etapas (TOTP, Supabase Auth) ----------
+
+export type TotpEnrollment = {
+  factorId: string;
+  /** Imagem do QR code pronta para <img src>. */
+  qrImage: string;
+  /** Chave para digitar no aplicativo quando não der para ler o QR code. */
+  secret: string;
+  uri: string;
+};
+
+/** O Supabase devolve o SVG cru; vira data URI (em <img>, scripts do SVG não executam). */
+export function qrImageSource(qr: string): string {
+  if (qr.startsWith('data:image/')) return qr;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`;
+}
+
+/** Cadastra um autenticador novo (ainda não confirmado). Remove tentativas anteriores não confirmadas. */
+export async function enrollTotp(token: string, user: AuthUser): Promise<TotpEnrollment> {
+  for (const factor of user.factors) {
+    if (factor.status !== 'verified') await unenrollFactor(token, factor.id).catch(() => undefined);
+  }
+  const suffix = Math.random().toString(36).slice(2, 6);
+  const response = await request('/auth/v1/factors', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify({ factor_type: 'totp', friendly_name: `IRONLab ${suffix}`, issuer: 'IRONLab' }),
+  });
+  const body = await readBody(response);
+  if (!response.ok) throw authFailure(body, 'Não foi possível iniciar a verificação em duas etapas.', response.status);
+  const totp = body.totp as { qr_code?: unknown; secret?: unknown; uri?: unknown } | undefined;
+  if (typeof body.id !== 'string' || typeof totp?.secret !== 'string' || typeof totp.qr_code !== 'string') {
+    throw new AuthError('Resposta incompleta do servidor de autenticação.', 500);
+  }
+  return {
+    factorId: body.id,
+    qrImage: qrImageSource(totp.qr_code),
+    secret: totp.secret,
+    uri: typeof totp.uri === 'string' ? totp.uri : '',
+  };
+}
+
+/**
+ * Confirma um código de 6 dígitos. Devolve a sessão nova (nível aal2), que
+ * substitui a atual: a anterior continua sem o código confirmado.
+ */
+export async function verifyTotp(token: string, factorId: string, code: string, previous?: Session): Promise<Session> {
+  const challenge = await request(`/auth/v1/factors/${encodeURIComponent(factorId)}/challenge`, {
+    method: 'POST',
+    headers: headers(token),
+    body: '{}',
+  });
+  const challengeBody = await readBody(challenge);
+  if (!challenge.ok || typeof challengeBody.id !== 'string') {
+    throw authFailure(challengeBody, 'Não foi possível conferir o código agora.', challenge.status);
+  }
+  const response = await request(`/auth/v1/factors/${encodeURIComponent(factorId)}/verify`, {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify({ challenge_id: challengeBody.id, code: code.replace(/\D/g, '') }),
+  });
+  const body = await readBody(response);
+  if (!response.ok) throw authFailure(body, 'Código não aceito.', response.status);
+  return toSession(body, previous?.user);
+}
+
+/** Remove um autenticador. Para um autenticador confirmado, a sessão precisa ser aal2. */
+export async function unenrollFactor(token: string, factorId: string): Promise<void> {
+  const response = await request(`/auth/v1/factors/${encodeURIComponent(factorId)}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  });
+  if (!response.ok) {
+    const body = await readBody(response);
+    throw authFailure(body, 'Não foi possível desativar a verificação em duas etapas.', response.status);
+  }
+}
+
+/** Autenticadores confirmados (TOTP) da conta. */
+export function verifiedTotpFactors(user: AuthUser): MfaFactor[] {
+  return user.factors.filter((f) => f.status === 'verified' && f.factor_type === 'totp');
 }
 
 /**
@@ -248,7 +423,7 @@ export async function updatePassword(token: string, password: string): Promise<v
   });
   if (!response.ok) {
     const body = await readBody(response);
-    throw new AuthError(messageFrom(body, 'Não foi possível atualizar a senha.'), response.status);
+    throw authFailure(body, 'Não foi possível atualizar a senha.', response.status);
   }
 }
 
@@ -264,8 +439,13 @@ export async function rpc<T>(fn: string, token: string | null, args: Record<stri
   });
   if (!response.ok) {
     const body = await readBody(response);
-    if (body.code === '42501') throw new AuthError(messageFrom(body, 'Sem permissão para esta ação.'), 403);
-    throw new AuthError(messageFrom(body, `Servidor respondeu HTTP ${response.status}.`), response.status);
+    const hint = typeof body.hint === 'string' && body.hint ? body.hint : undefined;
+    if (body.code === '42501') {
+      const message = messageFrom(body, 'Sem permissão para esta ação.');
+      if (isSecurityHint(hint)) emitSecurityEvent(hint, message);
+      throw new AuthError(message, 403, { hint });
+    }
+    throw new AuthError(messageFrom(body, `Servidor respondeu HTTP ${response.status}.`), response.status, { hint });
   }
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
@@ -298,7 +478,10 @@ export async function callFunction<T = unknown>(name: string, token: string | nu
       response.status === 404
         ? `A função ${name} ainda não foi publicada no Supabase.`
         : `A função ${name} respondeu HTTP ${response.status}.`;
-    throw new AuthError(messageFrom(body, fallback), response.status);
+    const message = messageFrom(body, fallback);
+    const hint = typeof body.hint === 'string' && body.hint ? body.hint : undefined;
+    if (response.status === 403 && isSecurityHint(hint)) emitSecurityEvent(hint, message);
+    throw new AuthError(message, response.status, { hint });
   }
   return body as T;
 }

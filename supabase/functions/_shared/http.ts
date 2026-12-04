@@ -32,7 +32,12 @@ export function serviceClient(): SupabaseClient {
   });
 }
 
-/** Valida o JWT de quem chama. Devolve o id do usuário ou a resposta de erro pronta. */
+/**
+ * Valida o JWT de quem chama. Devolve o id do usuário ou a resposta de erro pronta.
+ * Além da sessão, aplica as regras de segurança das funções do app (conta ativa,
+ * verificação em duas etapas e aparelho desconectado/não registrado) via
+ * iron_session_check, com o próprio JWT de quem chama.
+ */
 export async function getCaller(request: Request): Promise<{ id: string } | Response> {
   const bearer = request.headers.get('Authorization') ?? '';
   if (!bearer.startsWith('Bearer ')) return json({ error: 'Não autenticado' }, 401);
@@ -42,6 +47,11 @@ export async function getCaller(request: Request): Promise<{ id: string } | Resp
   });
   const { data, error } = await caller.auth.getUser();
   if (error || !data.user) return json({ error: 'Sessão inválida' }, 401);
+  const { error: denied } = await caller.rpc('iron_session_check');
+  if (denied) {
+    if (denied.code === '42501') return json({ error: denied.message || 'Sem permissão', hint: denied.hint || undefined }, 403);
+    return dbErrorResponse(denied);
+  }
   return { id: data.user.id };
 }
 

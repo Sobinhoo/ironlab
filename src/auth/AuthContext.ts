@@ -19,9 +19,12 @@ export type AuthContextValue = {
   openAdmin: () => void;
   /** Pedidos aguardando a Administração geral (0 para os demais). */
   pendingRequests: number;
-  openAccount: () => void;
+  /** "Minha conta", opcionalmente numa aba (conta, segurança ou acessos). */
+  openAccount: (tab?: 'conta' | 'seguranca' | 'acessos') => void;
   /** Token da sessão para as chamadas ao servidor (null no modo de desenvolvimento). */
   accessToken: string | null;
+  /** Técnico ou Administração sem verificação em duas etapas: o app recomenda ativar. */
+  securityNudge: boolean;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

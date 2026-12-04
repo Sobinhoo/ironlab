@@ -8,6 +8,7 @@ O banco é versionado em `supabase/migrations/` e testado com pgTAP (`npm run db
 
 - **Authentication → Providers → Email:** desative o cadastro público (*Allow new users to sign up*). As contas só nascem por convite.
 - **Authentication → URL Configuration:** defina o *Site URL* e as *Redirect URLs* onde o IRONLab roda (ex.: `http://localhost:5173`).
+- **Authentication → Multi-Factor:** deixe o **TOTP (App Authenticator)** habilitado (é o padrão). É ele que permite a verificação em duas etapas; no ambiente local, `supabase/config.toml` já habilita.
 - **Edge Functions:** `submit-team-request` (sem JWT), `approve-team-request`, `invite-member` e `delete-member`.
 
 ### Desenvolvimento local
@@ -34,15 +35,18 @@ Reinicie o Vite depois de alterar o `.env`.
 
 | Fluxo | Como funciona |
 | --- | --- |
-| Login | E-mail e senha. As mensagens do Supabase aparecem traduzidas (senha incorreta, muitas tentativas…). Em seguida, `iron_me` traz o perfil, a equipe e os termos pendentes. |
+| Login | E-mail e senha. As mensagens do Supabase aparecem traduzidas (senha incorreta, muitas tentativas…). Em seguida, `iron_me` traz o perfil, a equipe, os termos pendentes e se a conta usa a verificação em duas etapas. |
+| Verificação em duas etapas | Opcional por conta (recomendada para técnicos e Administração). Ativada em Minha conta → Segurança com qualquer aplicativo autenticador (QR code ou chave). Com ela ativa, todo login pede o código de 6 dígitos; até o código ser confirmado (sessão `aal2`), o servidor recusa as funções do app. Quem perdeu o celular pede à Administração geral para remover. |
+| Aparelho | Depois do login, o app registra o aparelho na sessão (`iron_device_checkin`): um identificador aleatório guardado só no aparelho, cujo hash fica no servidor. Cada conta tem um limite de aparelhos ativos (padrão 3, ajustável por equipe). No limite, a pessoa escolhe um aparelho para desconectar. Enquanto o app está aberto, o aparelho avisa o servidor a cada 10 minutos. |
+| Aparelho desconectado | Desconectar um aparelho (pela própria pessoa ou pela Administração) apaga a sessão dele no Supabase Auth; na próxima chamada, o app daquele aparelho volta para o login com o aviso "Este aparelho foi desconectado". |
 | Termos | No primeiro acesso e a cada nova versão, a pessoa aceita os termos do seu papel antes de usar o app. O servidor também confere o aceite em cada função. |
 | Pedido de adesão | "Solicitar acesso para minha equipe", na tela de login: formulário público com captcha ([guia](equipes/como-solicitar-acesso.md)). |
 | Renovação | O token é renovado automaticamente 90 s antes de expirar, enquanto o app está aberto. |
 | Convite | O e-mail leva de volta ao IRONLab, que reconhece o link e pede para o convidado **definir a senha**. |
 | Recuperação | "Esqueci minha senha" envia um link; ao abri-lo, o IRONLab pede a **nova senha**. Links expirados mostram uma explicação. |
-| Minha conta | Qualquer pessoa troca a própria senha e sai. |
+| Minha conta | Aba **Conta**: troca de senha. Aba **Segurança**: verificação em duas etapas, aparelhos conectados e "Sair de todos os outros aparelhos". Aba **Acessos**: últimos acessos (90 dias) e eventos de segurança da conta. |
 | Minha equipe | O técnico gerencia os estudantes; o estudante consulta. |
-| Sair | Revoga o refresh token no servidor e limpa a sessão local. |
+| Sair | Libera a vaga deste aparelho, encerra só esta sessão no servidor (os outros aparelhos continuam conectados) e limpa a sessão local. |
 
 ## Acesso offline
 
@@ -73,3 +77,7 @@ Em `npm run dev`, o app entra com um perfil local "Desenvolvimento local" (Admin
 - "Aceite os termos pendentes para continuar": entre de novo com internet e aceite os termos.
 - Convite ou exclusão retornam 404: a Edge Function ainda não foi publicada.
 - O link do e-mail abre outro endereço: confira *Site URL* e *Redirect URLs*.
+- "Limite de aparelhos": a conta já está conectada no máximo de aparelhos. Desconecte um aparelho antigo na própria tela; aparelhos sem uso há 30 dias deixam de contar.
+- "Este aparelho foi desconectado da sua conta": alguém desconectou este aparelho (a própria pessoa em outro aparelho ou a Administração). Entre de novo com a senha.
+- "Este dispositivo não está registrado na sua conta": a Administração passou a exigir aparelho registrado e o app é anterior à 0.40. Atualize o app.
+- Código da verificação em duas etapas recusado: o relógio do celular precisa estar no horário automático; o código muda a cada 30 segundos.
