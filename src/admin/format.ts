@@ -19,6 +19,7 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   'team.approve': 'Equipe aprovada',
   'team.status': 'Situação da equipe alterada',
   'team.seat_limit': 'Limite de vagas alterado',
+  'team.map_theme': 'Cores do mapa alteradas',
   'team_request.reject': 'Pedido de adesão recusado',
   'seat_request.create': 'Pedido de vagas',
   'seat_request.approve': 'Pedido de vagas aprovado',

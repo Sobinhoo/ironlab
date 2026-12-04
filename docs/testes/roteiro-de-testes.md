@@ -1,6 +1,6 @@
-# Roteiro da bateria de testes — IRONLab 0.38
+# Roteiro da bateria de testes — IRONLab 0.39
 
-Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.38.0: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
+Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.39.0: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
 
 Marque cada item com ✅ (passou), ❌ (falhou) ou ⏭️ (pulado). Para cada ❌, preencha um [relato de problema](#relato-de-problema).
 
@@ -32,9 +32,9 @@ Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de 
 
 | # | Passos | Resultado esperado | ✅/❌ |
 |---|---|---|---|
-| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.38.0". | |
+| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.39.0". | |
 | A2 | Baixe o `.exe` e instale. Se o Windows avisar, use **Mais informações → Executar assim mesmo**. | Instala sem erro e cria o atalho **IRONLab**. | |
-| A3 | Abra o app desktop. | Mesma tela de login, versão 0.38.0. | |
+| A3 | Abra o app desktop. | Mesma tela de login, versão 0.39.0. | |
 | A4 | No celular, abra `https://ironlab-sand.vercel.app/baixar` (ou leia o QR code da página no computador). Siga as instruções do seu aparelho. | O ícone do IRONLab aparece na tela inicial e abre em tela cheia, na tela de login. | |
 | A5 | No computador, `https://ironlab-sand.vercel.app/baixar` → **Baixar para Windows**. | Baixa `IRONLab-Windows-instalador.exe` da versão mais recente. | |
 
@@ -120,6 +120,20 @@ Use um robô com pelo menos dois motores. No fim, desfaça as mudanças de teste
 | P8 | Selecione a nota e aperte **Delete**. | "Nota excluída" com **Desfazer**; desfazendo, a nota volta. | |
 | P9 | Robô da equipe aberto em dois computadores: um cria e move uma nota. | A nota aparece e se move no outro computador em cerca de 1 segundo. | |
 | P10 | No celular (ou janela estreita), veja a barra inferior. | Mapa, Portas, Telemetria, Manutenção e **Mais**. **Mais** abre Sessões, Relatório, Instalação, Projetos, Ajuda e Ajustes. | |
+
+## M. Cores do mapa da equipe
+
+No fim, volte ao padrão (M6).
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| M1 | Técnico: **Minha equipe → Cores do mapa** → paleta **Azul-marinho** → **Salvar cores**. | A prévia muda antes de salvar. Depois: "Cores do mapa salvas" e o mapa fica azul na hora. | |
+| M2 | Veja o canto inferior do mapa. | O crédito "**IRONLab** · um projeto da **IronHide** · FTC 26956 · cores da equipe …" continua com as cores originais (verde e branco). | |
+| M3 | Mude **Destaque da equipe** para um vermelho (ex.: `#f25a5f`). | Aviso "parecido com o vermelho de conflitos e falhas"; **Salvar cores** fica desabilitado. Clique em **Descartar**. | |
+| M4 | Estudante: recarregue o app e abra **Minha equipe**. | O mapa usa as cores da equipe. Em Cores do mapa: só a prévia e "Só o técnico altera as cores do mapa". | |
+| M5 | Outra equipe ou a Administração geral: abra o mapa. | Cores padrão do IRONLab (o tema é só da equipe que escolheu). | |
+| M6 | Técnico: **Voltar ao padrão IRONLab**. | O mapa volta ao verde padrão. Na **Administração → Auditoria** aparecem os registros "Cores do mapa alteradas". | |
+| M7 | No celular, abra o mapa. | O crédito aparece resumido: "IRONLab · IronHide". | |
 
 ## R. Ponte no robô de verdade
 

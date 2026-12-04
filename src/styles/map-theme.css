@@ -1,0 +1,325 @@
+/* ----------------------------------------------- crédito fixo do mapa */
+/* Cores literais de propósito: as cores da equipe não alteram a identidade
+   do IRONLab nem da IronHide. */
+.map-credit {
+  position: absolute;
+  bottom: 15px;
+  /* Ao lado dos botões de zoom, sem cobrir o minimapa nem a atribuição. */
+  left: 56px;
+  z-index: 6;
+  max-width: calc(100% - 56px - 96px);
+  overflow: hidden;
+  padding: 4px 11px;
+  border: 1px solid #343c44;
+  border-radius: 999px;
+  background: rgba(10, 12, 14, 0.82);
+  color: #a7b2bb;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.map--minimap .map-credit {
+  max-width: calc(100% - 56px - 232px);
+}
+
+.map-credit strong {
+  color: #16ac6d;
+  font-weight: 760;
+  font-stretch: 112%;
+}
+
+.map-credit__maker {
+  color: #e8edf0;
+  font-weight: 600;
+}
+
+.map-credit__team {
+  color: #74808a;
+}
+
+/* Cartões de nota e selos de estado mantêm as próprias cores dentro do tema. */
+.map--team-theme .react-flow__minimap {
+  border: 1px solid var(--c-line);
+}
+
+/* -------------------------------------------- editor "Cores do mapa" */
+.theme-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--c-line);
+}
+
+.theme-editor .section-title {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0;
+}
+
+.theme-editor__body {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.theme-editor__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.theme-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.theme-editor__readonly {
+  margin: 0;
+  align-self: center;
+}
+
+.theme-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.theme-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px 0 6px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-pill);
+  background: var(--c-raised);
+  color: var(--c-text-2);
+  font-size: var(--text-xs);
+  font-weight: 560;
+}
+
+.theme-preset:hover:not(:disabled) {
+  border-color: var(--c-line-strong);
+  color: var(--c-text);
+}
+
+.theme-preset[aria-checked='true'] {
+  border-color: var(--c-accent-line);
+  background: var(--c-accent-soft);
+  color: var(--c-text);
+}
+
+.theme-preset__swatch {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-pill);
+}
+
+.theme-preset__swatch span {
+  width: 9px;
+  height: 18px;
+}
+
+.theme-preset__check {
+  width: 13px;
+  height: 13px;
+  color: var(--c-accent-text);
+}
+
+.theme-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 6px;
+}
+
+.theme-field {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 5px 5px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-sm);
+  background: var(--c-panel);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.theme-field input[type='color'] {
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.theme-field input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+.theme-field input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 4px;
+}
+
+.theme-field input[type='color']:focus-visible {
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+.theme-field code {
+  color: var(--c-text-3);
+  font-size: var(--text-xs);
+}
+
+/* Prévia: usa as mesmas variáveis do mapa. */
+.theme-preview {
+  position: relative;
+  height: 170px;
+  overflow: hidden;
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  background-color: var(--c-canvas);
+  background-image: radial-gradient(var(--c-grid-dot) 1.2px, transparent 1.3px);
+  background-size: 14px 14px;
+}
+
+/* Palco de largura fixa, centralizado: cartões, cabos e hub não se desalinham. */
+.theme-preview__stage {
+  position: relative;
+  width: 300px;
+  height: 100%;
+  margin: 0 auto;
+}
+
+.theme-preview__cables {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.theme-preview__cables path {
+  fill: none;
+  stroke: var(--c-cable);
+  stroke-width: 2.4;
+}
+
+.theme-preview__card {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 128px;
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 8px;
+  background: var(--c-panel);
+  color: #e8edf0;
+  font-size: 10.5px;
+}
+
+.theme-preview__card strong {
+  overflow: hidden;
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.theme-preview__card .port-chip {
+  min-width: 24px;
+  height: 16px;
+  border-color: var(--c-line-strong);
+  color: #e8edf0;
+  font-size: 9px;
+}
+
+.theme-preview__card.is-selected {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft);
+}
+
+.theme-preview__hub {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(2, 14px);
+  grid-auto-rows: 14px;
+  gap: 8px 10px;
+  width: 104px;
+  height: 84px;
+  padding: 26px 16px 0;
+  border: 1px solid #2a3036;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1b1f22, #121518);
+}
+
+.theme-preview__hub span {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  right: 10px;
+  overflow: hidden;
+  color: #e8edf0;
+  font-size: 9.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.theme-preview__hub i {
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  background: rgba(10, 12, 14, 0.8);
+}
+
+.theme-preview__hub i.is-on {
+  border-color: var(--c-accent);
+  background: color-mix(in srgb, var(--c-accent) 25%, #0c0e10);
+}
+
+.theme-preview__credit {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  padding: 2px 9px;
+  border: 1px solid #343c44;
+  border-radius: 999px;
+  background: rgba(10, 12, 14, 0.82);
+  color: #a7b2bb;
+  font-size: 9.5px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.theme-preview__credit strong {
+  color: #16ac6d;
+}
+
+@media (max-width: 720px) {
+  .map-credit,
+  .map--minimap .map-credit {
+    max-width: calc(100% - 56px - 72px);
+    font-size: 10.5px;
+  }
+
+  /* No celular fica o essencial: IRONLab · IronHide. */
+  .map-credit__wide {
+    display: none;
+  }
+
+  .theme-editor__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

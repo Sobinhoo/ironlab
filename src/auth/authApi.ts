@@ -17,6 +17,8 @@ export type Team = {
   status: 'active' | 'suspended';
   seat_limit: number;
   seats_used: number;
+  /** Cores do mapa escolhidas pelo técnico (null = padrão IRONLab). Validar com normalizeMapTheme. */
+  map_theme?: unknown;
 };
 
 export type TermsKind = 'uso' | 'privacidade' | 'responsabilidade_tecnico';

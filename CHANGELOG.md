@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 0.39.0 — dezembro de 2026
+
+### Cores do mapa por equipe
+- **Minha equipe → Cores do mapa:** o técnico escolhe uma paleta pronta (IRONLab, Azul-marinho, Oceano, Roxo, Vinho, Amarelo, Grafite) ou ajusta cinco cores: fundo do mapa, pontos da grade, cabos, cartões e destaque da equipe.
+- **Prévia ao vivo** antes de salvar. As cores valem só para o mapa da própria equipe; estudantes veem a prévia e a paleta em uso.
+- **Proteção da leitura e dos alertas:** cores que deixariam o texto ilegível, cabos ou grade invisíveis, ou um destaque parecido com o vermelho de conflitos ou o âmbar de alertas não podem ser salvas.
+- **Identidade preservada:** a marca IRONLab, o crédito "um projeto da IronHide · FTC 26956" no canto do mapa e as cores de estado (verde ao vivo, âmbar alerta, vermelho falha) não mudam com o tema. No celular, o crédito fica resumido em "IRONLab · IronHide".
+- **Voltar ao padrão IRONLab** a qualquer momento. Cada mudança fica na auditoria ("Cores do mapa alteradas").
+- No servidor, só o técnico da equipe altera as cores; o banco recusa qualquer valor fora do formato `#RRGGBB` com as cinco cores.
+
 ## 0.38.0 — dezembro de 2026
 
 ### Portas (nova área, tecla `2`)

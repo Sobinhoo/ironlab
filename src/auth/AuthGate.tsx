@@ -11,11 +11,12 @@ import {
   signOutRemote,
   type Me,
   type Session,
+  type Team,
 } from './authApi';
 import { AuthContext, type AuthContextValue, type AuthMode } from './AuthContext';
 import { takeInitialRedirect } from './authRedirect';
 import { AuthLayout, AuthSplash, ConfigMissing, LoginForm, SetPasswordForm } from './AuthScreens';
-import { offlineProfileFor, readStoredSession, storeCachedProfile, storeSession } from './session';
+import { offlineProfileFor, readCachedProfile, readStoredSession, storeCachedProfile, storeSession } from './session';
 import RequestAccessForm from './request/RequestAccessForm';
 import AdminPanel from '../admin/AdminPanel';
 import { listRequests } from './adminApi';
@@ -187,6 +188,16 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
 
   const readyMe = phase.name === 'ready' ? phase.me : null;
 
+  /** Equipe atualizada (ex.: cores do mapa): vale na hora e também no acesso offline. */
+  const updateTeam = useCallback((team: Team) => {
+    setPhase((p) => {
+      if (p.name !== 'ready' || JSON.stringify(p.me.team) === JSON.stringify(team)) return p;
+      return { ...p, me: { ...p.me, team } };
+    });
+    const cached = readCachedProfile();
+    if (cached && cached.me.team?.id === team.id) storeCachedProfile({ ...cached, me: { ...cached.me, team } });
+  }, []);
+
   // Contador de pedidos pendentes para a Administração geral.
   const [pendingRequests, setPendingRequests] = useState(0);
   const [pendingTick, setPendingTick] = useState(0);
@@ -278,7 +289,13 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
     <AuthContext.Provider value={context}>
       {children}
       {dialog === 'team' && phase.me.team && (
-        <TeamDialog token={phase.session.access_token} me={phase.me.profile} team={phase.me.team} onClose={() => setDialog(null)} />
+        <TeamDialog
+          token={phase.session.access_token}
+          me={phase.me.profile}
+          team={phase.me.team}
+          onTeamChanged={updateTeam}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog === 'admin' && context.isAdminGeral && (
         <AdminPanel
