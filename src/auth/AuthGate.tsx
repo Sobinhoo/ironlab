@@ -30,6 +30,7 @@ import {
 } from './AuthScreens';
 import { currentDevice } from './device';
 import { deviceCheckin, deviceSignout, type Device } from './securityApi';
+import { clearServerCaches } from '../team/useServerData';
 import { offlineProfileFor, readCachedProfile, readStoredSession, storeCachedProfile, storeSession } from './session';
 import RequestAccessForm from './request/RequestAccessForm';
 import AdminPanel from '../admin/AdminPanel';
@@ -187,6 +188,7 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
     if (token) void deviceSignout(token).then(() => signOutRemote(token, 'local'));
     storeSession(null);
     storeCachedProfile(null);
+    clearServerCaches();
     setDialog(null);
     setPhase({ name: 'signed-out', notice });
   }, []);
@@ -204,6 +206,7 @@ function SupabaseAuth({ children }: { children: ReactNode }) {
       .catch((error: unknown) => {
         if (cancelled) return;
         storeSession(null);
+        clearServerCaches();
         setPhase({
           name: 'signed-out',
           notice: { tone: 'danger', text: error instanceof Error ? error.message : 'Não foi possível validar a sessão.' },

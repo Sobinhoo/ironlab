@@ -85,6 +85,12 @@ O tempo real usa o **Realtime** do Supabase com canais privados (`robot:<id>`). 
 
 > No plano gratuito, o Supabase pausa o projeto depois de uma semana sem uso. Enquanto estiver pausado, o app mostra **Offline** e guarda as edições no dispositivo. Reative o projeto no painel.
 
+## Tarefas, diário e trilha das equipes
+
+Cada equipe tem um quadro de tarefas (até 2.000), um diário de engenharia (até 3.000 registros) e o progresso de cada integrante na trilha de aprendizagem. Só os integrantes da equipe veem esses dados; o técnico revisa o diário e acompanha a trilha. A Administração geral não abre o quadro nem o diário pelo aplicativo, mas pode estudar a trilha com a própria conta. Detalhes em [Tarefas, Diário e Trilha](trabalho-em-equipe.md).
+
+Ao excluir uma equipe pelo SQL Editor, as tarefas, o diário e o progresso dela vão junto. Ao excluir uma pessoa, o progresso dela na trilha é apagado; as tarefas e os registros que ela criou continuam na equipe.
+
 ## Implantação (Supabase)
 
 Faça **primeiro em um projeto de homologação**. Os passos, em ordem:

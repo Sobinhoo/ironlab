@@ -28,6 +28,13 @@ Como uma equipe entra: [docs/equipes/como-solicitar-acesso.md](equipes/como-soli
 | Desconectar aparelho | A própria pessoa (Minha conta → Segurança); Administração geral (Administração → Segurança) | Encerra a sessão do aparelho na hora. |
 | Limite de aparelhos por conta | Administração geral | Padrão 3 (de 1 a 20), com limite próprio por equipe. Aparelhos sem uso há 30 dias não contam. |
 | Exigir aparelho registrado | Administração geral | Recusa sessões de versões do app anteriores à 0.40. |
+| Tarefas: criar, editar e mover | Qualquer integrante da equipe | O responsável precisa ser integrante ativo. Até 2.000 tarefas por equipe. |
+| Tarefas: excluir | Quem criou a tarefa; técnico (qualquer tarefa da equipe) | |
+| Diário: escrever | Qualquer integrante da equipe | Os participantes precisam ser da equipe. Até 3.000 registros por equipe. |
+| Diário: editar ou excluir | Quem escreveu; técnico (qualquer registro da equipe) | Se o autor editar um registro revisado, ele volta para "A revisar". |
+| Diário: marcar como revisado | Técnico (própria equipe) | |
+| Trilha: registrar a nota do quiz | Cada pessoa, para a própria conta | Vale a melhor nota; 70% conclui a lição. |
+| Trilha: ver o progresso da equipe | Técnico (própria equipe) | Estudantes veem só o próprio progresso. |
 
 ## Garantias
 
@@ -36,5 +43,6 @@ Como uma equipe entra: [docs/equipes/como-solicitar-acesso.md](equipes/como-soli
 - As Edge Functions só fazem o que exige a service role (convites e exclusão em `auth.users`, captcha) e delegam as regras às funções `iron_svc_*`, testadas com pgTAP em `supabase/tests/`.
 - Toda ação administrativa fica em `audit_logs`.
 - **Aparelhos e verificação em duas etapas também valem no banco.** Cada função confere, além do papel, se a sessão confirmou o código (quando a conta usa duas etapas) e se o aparelho não foi desconectado. As Edge Functions aplicam a mesma conferência (`iron_session_check`).
+- **Tarefas, diário e trilha seguem as mesmas regras.** Cada função confere a equipe de quem chama; uma equipe nunca lê nem altera os dados de outra. Quem edita uma versão antiga de uma tarefa ou registro recebe um aviso em vez de apagar a mudança do colega. Guia de uso: [Tarefas, Diário e Trilha](equipes/trabalho-em-equipe.md).
 
 Publicação e segredos: veja a seção **Implantação** do [guia da Administração](equipes/guia-administracao.md) e [supabase/functions/README.md](../supabase/functions/README.md).

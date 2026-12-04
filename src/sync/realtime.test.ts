@@ -113,6 +113,39 @@ describe('createRobotChannel', () => {
     expect(t.sockets[1].sent[0]).toMatchObject({ event: 'phx_join', payload: { access_token: 'tok-2' } });
   });
 
+  it('falha ao abrir avisada só com "error" (sem "close") também tenta de novo', () => {
+    // O WebSocket do Node não dispara "close" quando o handshake falha (ex.: 502).
+    const t = setup();
+    t.sockets[0].readyState = 3;
+    t.sockets[0].onerror?.({});
+    expect(t.states.at(-1)).toBe('connecting');
+    expect(t.timeouts).toHaveLength(1);
+    t.timeouts.shift()!();
+    expect(t.sockets).toHaveLength(2);
+    t.sockets[1].open();
+    expect(t.sockets[1].sent[0]).toMatchObject({ event: 'phx_join', payload: { access_token: 'tok-1' } });
+  });
+
+  it('"error" seguido de "close" agenda uma reconexão só', () => {
+    const t = setup();
+    t.sockets[0].readyState = 3;
+    t.sockets[0].onerror?.({});
+    t.sockets[0].onclose?.({});
+    expect(t.timeouts).toHaveLength(1);
+  });
+
+  it('"error" com a conexão aberta espera o "close" para reconectar', () => {
+    const t = setup();
+    t.sockets[0].open();
+    t.sockets[0].join();
+    t.sockets[0].onerror?.({});
+    expect(t.states.at(-1)).toBe('joined');
+    expect(t.timeouts).toHaveLength(0);
+    t.sockets[0].close();
+    expect(t.states.at(-1)).toBe('connecting');
+    expect(t.timeouts).toHaveLength(1);
+  });
+
   it('fechar não reconecta', () => {
     const t = setup();
     t.sockets[0].open();

@@ -15,7 +15,10 @@ insert into allow_auth values
   ('iron_can_access_robot_topic'), ('iron_team_set_map_theme'),
   ('iron_device_checkin'), ('iron_my_devices'), ('iron_revoke_my_device'), ('iron_revoke_my_other_devices'), ('iron_device_signout'),
   ('iron_my_access_log'), ('iron_session_check'), ('iron_admin_security_overview'), ('iron_admin_team_devices'),
-  ('iron_admin_set_security'), ('iron_admin_set_device_limit'), ('iron_admin_revoke_device'), ('iron_admin_reset_mfa');
+  ('iron_admin_set_security'), ('iron_admin_set_device_limit'), ('iron_admin_revoke_device'), ('iron_admin_reset_mfa'),
+  ('iron_tasks_list'), ('iron_task_save'), ('iron_task_move'), ('iron_task_delete'),
+  ('iron_journal_list'), ('iron_journal_save'), ('iron_journal_delete'), ('iron_journal_review'),
+  ('iron_learning_mine'), ('iron_learning_record'), ('iron_learning_team');
 
 select is(
   (select coalesce(array_agg(p.proname::text order by p.proname), '{}')

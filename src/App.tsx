@@ -15,12 +15,14 @@ import {
   FileUp,
   FlaskConical,
   FolderOpen,
+  GraduationCap,
   Grid3x3,
   LayoutGrid,
   LogOut,
   Magnet,
   Map as MapIcon,
   Maximize,
+  NotebookPen,
   Play,
   PlugZap,
   Plus,
@@ -29,6 +31,7 @@ import {
   Save,
   Settings,
   StickyNote,
+  SquareKanban,
   SunMoon,
   Undo2,
   Unplug,
@@ -58,6 +61,8 @@ import StatusBar from './components/shell/StatusBar';
 import TopBar from './components/shell/TopBar';
 import HelpSheet from './components/sheets/HelpSheet';
 import InstallView from './components/views/InstallView';
+import JournalView from './components/views/JournalView';
+import LearningView from './components/views/LearningView';
 import PortsView from './components/views/PortsView';
 import ReportView from './components/views/ReportView';
 import ProjectsSheet from './components/sheets/ProjectsSheet';
@@ -65,6 +70,7 @@ import SettingsSheet from './components/sheets/SettingsSheet';
 import { useConfirm, useToast } from './components/ui/feedbackContext';
 import MaintenanceView from './components/views/MaintenanceView';
 import SessionsView from './components/views/SessionsView';
+import TasksView from './components/views/TasksView';
 import TelemetryView from './components/views/TelemetryView';
 import { readString, writeString } from './lib/storage';
 import { parseFTCLog } from './utils/ftcLogParser';
@@ -567,6 +573,9 @@ function Workspace() {
       go('telemetry', 'Ir para a telemetria', <Activity />),
       go('sessions', 'Ir para as sessões de teste', <FlaskConical />),
       go('maintenance', 'Ir para a manutenção', <Wrench />),
+      go('tasks', 'Ir para as tarefas da equipe (quadro)', <SquareKanban />, 'kanban afazeres responsavel prazo'),
+      go('journal', 'Ir para o diário de engenharia', <NotebookPen />, 'caderno portfolio registro reuniao'),
+      go('learning', 'Ir para a trilha de aprendizagem (lições e quiz)', <GraduationCap />, 'curso aula estudar treino'),
       go('report', 'Gerar relatório da temporada (PDF ou CSV)', <FileText />),
       go('install', 'Instalar a ponte no robô (Android Studio, OnBotJava, Blocos)', <Cpu />),
     ];
@@ -924,6 +933,9 @@ function Workspace() {
                 sessions={sessions.sessions}
               />
             )}
+            {view === 'tasks' && <TasksView />}
+            {view === 'journal' && <JournalView />}
+            {view === 'learning' && <LearningView />}
             {view === 'install' && (
               <InstallView hubAddress={`${prefs.hubIp}:${prefs.hubPort}`} onConnect={() => setConnectionOpen(true)} />
             )}

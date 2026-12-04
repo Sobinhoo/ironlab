@@ -9,14 +9,20 @@ O IRONLab mostra o sistema elétrico do robô sobre as fotos reais do REV Contro
 | Área | Recursos |
 | --- | --- |
 | **Mapa** | Hubs com portas clicáveis (M0–M3, S0–S5), importação da configuração do Robot Controller, cadastro manual, organização automática, desfazer/refazer, minimapa e grade magnética. |
+| **Portas** | Conflitos encontrados automaticamente (nome FTC ou endereço repetido, porta inexistente), boas práticas de ligação, sugestão de porta para o próximo motor ou servo e notas com lembrete no mapa. |
 | **Telemetria** | Leitura HTTP da ponte do OpMode, estados honestos (aguardando OpMode, telemetria parada, reconectando), bateria com limites configuráveis, latência, leituras fora do mapa e simulador para treinar sem hardware. |
 | **Diagnóstico** | Alerta de possível travamento (potência alta com RPM baixo por um tempo), regras ajustáveis. |
 | **Sessões de teste** | Gravação a 1 amostra/s (até 30 min), métricas, gráficos, comparação entre sessões e exportação CSV (Excel em português). |
 | **Manutenção** | Ocorrências e intervenções por atuador, com autor, situação e vínculo entre elas; visão consolidada do robô. |
-| **Projetos** | Biblioteca de robôs com salvamento automático, duplicação, exportação/importação JSON. |
-| **Equipes e acesso** | Pedido de adesão público com captcha, aprovação pela Administração geral, técnico e vagas de estudante por equipe, termos versionados com aceite registrado, convites, recuperação de senha, suspensão, auditoria e acesso offline. |
+| **Relatório** | Relatório da temporada (ficha do robô, sessões, manutenção e equipe) em PDF e CSV; relatório da Administração geral. |
+| **Instalação** | Passo a passo da ponte do robô no Android Studio (FTC SDK), no OnBotJava e nos Blocos. |
+| **Projetos** | Biblioteca de robôs com salvamento automático, duplicação, exportação/importação JSON e robôs da equipe editados juntos em tempo real. |
+| **Tarefas** | Quadro da equipe (a fazer, em andamento, concluídas) com responsável, prazo, prioridade e área; arrastar entre colunas, filtro "Comigo" e avisos de atraso. |
+| **Diário de engenharia** | Registros datados com objetivo, o que foi feito, próximos passos, duração e participantes; revisão do técnico; PDF para o portfólio e CSV. |
+| **Trilha de aprendizagem** | Dez lições curtas com quiz (hubs, energia, configuração, motores, servos, fiação, OpModes, telemetria, manutenção e diário); o técnico acompanha a equipe. |
+| **Equipes e acesso** | Pedido de adesão público com captcha, aprovação pela Administração geral, técnico e vagas de estudante por equipe, termos versionados com aceite registrado, convites, recuperação de senha, suspensão, auditoria, acesso offline, cores do mapa por equipe, verificação em duas etapas e limite de aparelhos por conta. |
 
-Atalhos: `Ctrl K` (paleta de comandos), `Ctrl S`, `Ctrl Z` / `Ctrl Shift Z`, `Delete`, `F`, `1`–`4`, `?`.
+Atalhos: `Ctrl K` (paleta de comandos), `Ctrl S`, `Ctrl Z` / `Ctrl Shift Z`, `Delete`, `F`, `1`–`9` e `0` (áreas), `?`.
 
 ## Começando
 
@@ -75,7 +81,7 @@ src-tauri/      app desktop
 
 ## Dados e privacidade
 
-Mapas, manutenções e sessões ficam **neste dispositivo** (localStorage e IndexedDB), separados por conta. O Supabase guarda contas, equipes, pedidos de adesão, aceites de termos, auditoria e registros de acesso (6 meses, Marco Civil). Veja a [Política de Privacidade](docs/termos/politica-de-privacidade.md). Exporte o JSON do robô para fazer backup.
+Mapas, manutenções e sessões ficam **neste dispositivo** (localStorage e IndexedDB), separados por conta. O Supabase guarda contas, equipes, pedidos de adesão, aceites de termos, auditoria, registros de acesso (6 meses, Marco Civil), os robôs enviados para a equipe, as tarefas, o diário de engenharia e o progresso na trilha. Veja a [Política de Privacidade](docs/termos/politica-de-privacidade.md). Exporte o JSON do robô para fazer backup.
 
 ## Documentação
 
@@ -83,6 +89,9 @@ Mapas, manutenções e sessões ficam **neste dispositivo** (localStorage e Inde
 - [Gestão de pessoas e equipes](docs/user-management.md)
 - [Como uma equipe entra no IRONLab](docs/equipes/como-solicitar-acesso.md)
 - [Guia da Administração geral](docs/equipes/guia-administracao.md)
+- [Editar o robô em equipe](docs/equipes/edicao-em-equipe.md)
+- [Tarefas, Diário e Trilha](docs/equipes/trabalho-em-equipe.md)
+- [Segurança](docs/seguranca.md)
 - [Termos e fundamentação legal](docs/termos/README.md)
 - [Telemetria e simulador](docs/telemetria.md)
 - [App desktop](docs/desktop.md)

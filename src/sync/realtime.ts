@@ -127,6 +127,21 @@ export function createRobotChannel(options: RobotChannelOptions) {
     }, delay);
   }
 
+  /** A conexão caiu ou nem chegou a abrir: limpa e agenda outra tentativa. */
+  function dropped(current: SocketLike): void {
+    if (socket !== current) return;
+    socket = null;
+    joined = false;
+    stopHeartbeat();
+    presence.clear();
+    emitPresence();
+    if (closed) options.onState('closed');
+    else {
+      options.onState('connecting');
+      scheduleReconnect();
+    }
+  }
+
   function handle(message: Message): void {
     if (message.topic !== topic) return;
     const payload = message.payload ?? {};
@@ -194,20 +209,19 @@ export function createRobotChannel(options: RobotChannelOptions) {
         /* mensagem malformada: ignora */
       }
     };
-    current.onclose = () => {
-      if (socket !== current) return;
-      socket = null;
-      joined = false;
-      stopHeartbeat();
-      presence.clear();
-      emitPresence();
-      if (closed) options.onState('closed');
-      else {
-        options.onState('connecting');
-        scheduleReconnect();
+    current.onclose = () => dropped(current);
+    // Falha ao abrir (ex.: o servidor ainda subindo): o navegador avisa com
+    // "error" e depois "close", mas o WebSocket do Node avisa só com "error".
+    // Sem tratar aqui, o canal ficaria parado em "conectando".
+    current.onerror = () => {
+      if (current.readyState === OPEN) return;
+      dropped(current);
+      try {
+        current.close();
+      } catch {
+        /* já estava fechado */
       }
     };
-    current.onerror = () => undefined;
   }
 
   connect();
