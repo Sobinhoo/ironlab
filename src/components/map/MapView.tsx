@@ -27,6 +27,7 @@ import {
 import { ControlHubNode, ExpansionHubNode } from './HubNode';
 import { MotorNode, ServoNode } from './ActuatorNode';
 import { NoteNode } from './NoteNode';
+import { mapThemeStyle, type MapTheme } from '../../app/mapTheme';
 
 // Referências estáveis: o React Flow reaplica props novas a cada render, o que
 // sobrescreveria um fitView pendente (a telemetria re-renderiza 4 vezes por segundo).
@@ -82,6 +83,9 @@ type Props = {
   showOnboarding: boolean;
   ftcConfigurationName: string | null;
   active: boolean;
+  /** Cores escolhidas pela equipe (null = padrão IRONLab). */
+  theme: MapTheme | null;
+  teamName: string | null;
 };
 
 /** Pedidos externos (paleta, telemetria, manutenção) para enquadrar um nó. */
@@ -126,10 +130,16 @@ export default function MapView(props: Props) {
     showOnboarding,
     ftcConfigurationName,
     active,
+    theme,
+    teamName,
   } = props;
 
   return (
-    <div className={`map${active ? '' : ' map--inactive'}`} inert={!active}>
+    <div
+      className={`map${active ? '' : ' map--inactive'}${theme ? ' map--team-theme' : ''}${minimap ? ' map--minimap' : ''}`}
+      inert={!active}
+      style={mapThemeStyle(theme)}
+    >
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -237,6 +247,14 @@ export default function MapView(props: Props) {
           Configuração FTC: <strong>{ftcConfigurationName}</strong>
         </div>
       )}
+
+      {/* Identidade fixa: não muda com as cores da equipe. */}
+      <div className="map-credit">
+        <strong>IRONLab</strong> · <span className="map-credit__wide">um projeto da </span>
+        <span className="map-credit__maker">IronHide</span>
+        <span className="map-credit__wide"> · FTC 26956</span>
+        {theme && teamName && <span className="map-credit__wide map-credit__team"> · cores da equipe {teamName}</span>}
+      </div>
     </div>
   );
 }

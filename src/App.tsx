@@ -41,6 +41,7 @@ import { buildLiveIndex, decorateEdges, decorateNodes, keyOf, pendingCounts, res
 import type { ComponentType, SheetId, ViewId } from './app/types';
 import { useHotkeys } from './app/useHotkeys';
 import { VIEWS, viewForKey, viewMeta } from './app/views';
+import { normalizeMapTheme } from './app/mapTheme';
 import { batteryLevel, usePreferences } from './app/usePreferences';
 import { useProject, type ComponentDraft } from './app/useProject';
 import { useTeamRobot } from './app/useTeamRobot';
@@ -168,6 +169,8 @@ function Workspace() {
   });
 
   const connected = telemetry.status === 'connected';
+  const teamMapTheme = auth.team?.map_theme;
+  const mapTheme = useMemo(() => normalizeMapTheme(teamMapTheme), [teamMapTheme]);
   const author = useMemo(() => ({ id: auth.profile.id, name: auth.profile.display_name }), [auth.profile]);
 
   // ------------------------------------------------------------ derivados
@@ -861,6 +864,8 @@ function Workspace() {
             showOnboarding={actuatorNodes.length === 0}
             ftcConfigurationName={project.ftcConfigurationName}
             active={view === 'map'}
+            theme={mapTheme}
+            teamName={auth.team?.name ?? null}
           />
           {inspector}
         </div>

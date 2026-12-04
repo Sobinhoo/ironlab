@@ -22,6 +22,7 @@ Como uma equipe entra: [docs/equipes/como-solicitar-acesso.md](equipes/como-soli
 | Excluir | Técnico (estudantes da equipe); Administração geral (qualquer conta não protegida, exceto a própria) | Permanente; exige digitar o nome. Libera a vaga. |
 | Transferir de equipe | Administração geral | A pessoa perde o acesso à equipe antiga. |
 | Suspender equipe | Administração geral | Todos os integrantes perdem o acesso. |
+| Cores do mapa | Técnico (própria equipe) | Paleta pronta ou cinco cores (`#RRGGBB`). Vale só para o mapa da equipe; a marca IRONLab, o crédito da IronHide e as cores de estado não mudam. Fica na auditoria. |
 
 ## Garantias
 

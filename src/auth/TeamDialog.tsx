@@ -5,16 +5,24 @@ import { useConfirm, useToast } from '../components/ui/feedbackContext';
 import { normalizeSearch } from '../lib/format';
 import { fetchMe, ROLE_LABELS, type Profile, type Team } from './authApi';
 import { initials } from './AuthContext';
+import MapThemeEditor from './MapThemeEditor';
 import { deleteMember, inviteStudent, listTeamMembers, requestMoreSeats, resendInvite, setStudentActive, type TeamMember } from './teamApi';
 
-type Props = { token: string; me: Profile; team: Team; onClose: () => void };
+type Props = {
+  token: string;
+  me: Profile;
+  team: Team;
+  onClose: () => void;
+  /** Equipe atualizada no servidor (vagas, cores do mapa): o app passa a usar estes dados. */
+  onTeamChanged?: (team: Team) => void;
+};
 
 /**
  * "Minha equipe". Técnico: convida, suspende e exclui estudantes e pede mais
  * vagas. Estudante: consulta (nomes e papéis). As regras valem no servidor;
  * a interface só evita cliques inválidos.
  */
-export default function TeamDialog({ token, me, team: initialTeam, onClose }: Props) {
+export default function TeamDialog({ token, me, team: initialTeam, onClose, onTeamChanged }: Props) {
   const toast = useToast();
   const confirm = useConfirm();
   const isTecnico = me.role === 'tecnico';
@@ -27,16 +35,24 @@ export default function TeamDialog({ token, me, team: initialTeam, onClose }: Pr
   const [inviting, setInviting] = useState(false);
   const [seatForm, setSeatForm] = useState<{ seats: string; note: string } | null>(null);
 
+  const applyTeam = useCallback(
+    (next: Team) => {
+      setTeam(next);
+      onTeamChanged?.(next);
+    },
+    [onTeamChanged]
+  );
+
   const load = useCallback(async () => {
     setError('');
     try {
       const [rows, fresh] = await Promise.all([listTeamMembers(token), fetchMe(token)]);
       setMembers(rows);
-      if (fresh.team) setTeam(fresh.team);
+      if (fresh.team) applyTeam(fresh.team);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível carregar a equipe.');
     }
-  }, [token]);
+  }, [token, applyTeam]);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,7 +60,7 @@ export default function TeamDialog({ token, me, team: initialTeam, onClose }: Pr
       .then(([rows, fresh]) => {
         if (cancelled) return;
         setMembers(rows);
-        if (fresh.team) setTeam(fresh.team);
+        if (fresh.team) applyTeam(fresh.team);
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Não foi possível carregar a equipe.');
@@ -52,7 +68,7 @@ export default function TeamDialog({ token, me, team: initialTeam, onClose }: Pr
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, applyTeam]);
 
   const filtered = useMemo(() => {
     const q = normalizeSearch(query);
@@ -303,6 +319,14 @@ export default function TeamDialog({ token, me, team: initialTeam, onClose }: Pr
               <PlusCircle /> Pedir mais vagas
             </button>
           ))}
+
+        <MapThemeEditor
+          key={JSON.stringify(team.map_theme ?? null)}
+          token={token}
+          team={team}
+          canEdit={isTecnico}
+          onSaved={applyTeam}
+        />
       </div>
     </Dialog>
   );
