@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 0.37.1 — dezembro de 2026
+
+### Download e celular
+- **Página de download** em `https://ironlab-sand.vercel.app/baixar`:
+  - botão para o instalador do Windows (sempre a versão mais recente);
+  - passo a passo para instalar no Android e no iPhone;
+  - QR code para abrir a página no celular.
+- **Link fixo do instalador:** cada release publicada passa a ter também o arquivo `IRONLab-Windows-instalador.exe`. Assim, `releases/latest/download/IRONLab-Windows-instalador.exe` leva sempre à última versão.
+- **IRONLab instalável no celular:** manifesto e ícones para "Instalar app" (Android) e "Adicionar à Tela de Início" (iPhone). Abre em tela cheia, como um app.
+- Link "Baixar para Windows ou celular" na tela de login do site e na Ajuda.
+
 ## 0.37.0 — dezembro de 2026
 
 ### Relatório da temporada (equipes)

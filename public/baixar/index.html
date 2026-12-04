@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e1113" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Baixe o IRONLab para Windows ou instale no celular. Um projeto da equipe IronHide (FTC 26956)." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>Baixar o IRONLab</title>
+    <style>
+      :root {
+        --bg: #0e1113;
+        --panel: #13171a;
+        --raised: #1a1f23;
+        --line: #242a30;
+        --text: #e8edf0;
+        --text-2: #a7b2bb;
+        --accent: #16ac6d;
+        --accent-hover: #1fc47f;
+        --accent-text: #48d898;
+        --on-accent: #03140b;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--bg); color: var(--text); }
+      body {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: var(--accent-text); }
+      .wrap { max-width: 980px; margin: 0 auto; padding: 32px 16px 48px; }
+      header { display: flex; flex-direction: column; gap: 10px; padding-bottom: 24px; border-bottom: 3px solid var(--accent); }
+      header img { width: 220px; max-width: 70%; height: auto; }
+      header p { margin: 0; color: var(--text-2); }
+      h1 { margin: 28px 0 6px; font-size: 30px; font-style: italic; letter-spacing: -0.01em; }
+      .lead { margin: 0 0 24px; color: var(--text-2); max-width: 64ch; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+      .card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+      .card h2 { margin: 0; font-size: 19px; }
+      .card p, .card ol { margin: 0; color: var(--text-2); font-size: 15px; }
+      .card ol { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+      .card strong { color: var(--text); }
+      .tag { align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: rgba(22, 172, 109, 0.14); color: var(--accent-text); font-size: 12px; font-weight: 600; }
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 18px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; }
+      .btn:hover { background: var(--accent-hover); }
+      .btn--ghost { background: var(--raised); color: var(--text); border: 1px solid var(--line); }
+      .btn--ghost:hover { background: #21272c; }
+      .small { font-size: 13px; color: var(--text-2); }
+      .qr { display: flex; gap: 16px; align-items: center; margin-top: 24px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+      .qr img { width: 132px; height: 132px; border-radius: 8px; background: #fff; flex-shrink: 0; }
+      .qr p { margin: 0; color: var(--text-2); }
+      .note { margin-top: 24px; padding: 14px 16px; border-left: 3px solid #f2a93b; border-radius: 8px; background: rgba(242, 169, 59, 0.1); color: var(--text-2); font-size: 14px; }
+      footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--text-2); font-size: 13px; }
+      @media (max-width: 520px) {
+        h1 { font-size: 25px; }
+        .qr { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <img src="/branding/ironlab-logo.png" alt="IRONLab" />
+        <p>Um projeto da equipe <strong>IronHide · FTC 26956</strong></p>
+      </header>
+
+      <h1>Baixar o IRONLab</h1>
+      <p class="lead">
+        Mapa elétrico, telemetria ao vivo, manutenção e relatórios do robô. Use a mesma conta em qualquer aparelho: os dados
+        da equipe ficam sincronizados.
+      </p>
+
+      <div class="grid">
+        <section class="card" aria-labelledby="win">
+          <span class="tag">Recomendado para o laboratório</span>
+          <h2 id="win">Windows (computador)</h2>
+          <p>Único jeito de ler a <strong>telemetria do robô</strong> pelo Wi-Fi do Control Hub. Funciona sem internet por até 7 dias depois do último login.</p>
+          <a class="btn" href="https://github.com/Sobinhoo/ironlab/releases/latest/download/IRONLab-Windows-instalador.exe">Baixar para Windows</a>
+          <p class="small">
+            Se o Windows avisar sobre um aplicativo desconhecido, clique em <strong>Mais informações → Executar assim mesmo</strong>.
+            Outras versões e o pacote .msi: <a href="https://github.com/Sobinhoo/ironlab/releases">página de versões</a>.
+          </p>
+        </section>
+
+        <section class="card" aria-labelledby="android">
+          <h2 id="android">Android (celular ou tablet)</h2>
+          <ol>
+            <li>Abra <a href="/">ironlab-sand.vercel.app</a> no <strong>Chrome</strong>.</li>
+            <li>Toque no menu <strong>⋮</strong> e em <strong>Instalar app</strong> (ou <strong>Adicionar à tela inicial</strong>).</li>
+            <li>Confirme. O ícone do IRONLab aparece junto dos outros apps.</li>
+          </ol>
+          <a class="btn btn--ghost" href="/">Abrir o IRONLab</a>
+        </section>
+
+        <section class="card" aria-labelledby="ios">
+          <h2 id="ios">iPhone ou iPad</h2>
+          <ol>
+            <li>Abra <a href="/">ironlab-sand.vercel.app</a> no <strong>Safari</strong>.</li>
+            <li>Toque em <strong>Compartilhar</strong> (quadrado com seta para cima).</li>
+            <li>Escolha <strong>Adicionar à Tela de Início</strong> e confirme.</li>
+          </ol>
+          <a class="btn btn--ghost" href="/">Abrir o IRONLab</a>
+        </section>
+      </div>
+
+      <div class="qr">
+        <img src="/baixar/qr.svg" alt="QR code para abrir esta página no celular" width="132" height="132" />
+        <p>
+          <strong>Está no computador?</strong> Aponte a câmera do celular para o código e abra esta página nele para instalar o
+          IRONLab no celular.
+        </p>
+      </div>
+
+      <p class="note">
+        No celular e no navegador dá para usar mapa, manutenção, relatórios, robôs da equipe e a gestão da equipe. A leitura da
+        <strong>telemetria ao vivo</strong> do robô precisa do app para Windows, porque o navegador bloqueia a conexão com o
+        Control Hub. No celular, o IRONLab precisa de internet.
+      </p>
+
+      <footer>
+        O IRONLab é desenvolvido e mantido pela equipe IronHide (FTC 26956), de Fortaleza (CE) ·
+        <a href="mailto:ironhideftc@gmail.com">ironhideftc@gmail.com</a>
+      </footer>
+    </div>
+  </body>
+</html>
