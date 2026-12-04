@@ -1,5 +1,35 @@
 # Histórico de versões
 
+## 0.41.0 — dezembro de 2026
+
+### Tarefas (nova área, tecla `6`)
+- **Quadro da equipe** com três colunas: A fazer, Em andamento e Concluídas. Cada tarefa tem título, detalhes, área (Mecânica, Elétrica, Programação, Estratégia, Divulgação, Documentação ou Geral), prioridade, responsável e prazo.
+- **Mover** arrastando o cartão ou pelos botões Começar, Concluir, A fazer e Reabrir. No celular, uma coluna por vez, escolhida no seletor do alto.
+- **Prazos** com "Vence hoje", "Vence amanhã" e "Atrasada há N dias"; resumo com tarefas abertas, atrasadas e com você.
+- Filtros **Todas / Comigo**, por área e por texto. As concluídas mostram as 20 mais recentes e **Mostrar todas**.
+- Qualquer integrante cria, edita e move; excluir, só quem criou ou o técnico. Quem foi convidado e ainda não entrou já pode receber tarefas.
+
+### Diário de engenharia (nova área, tecla `7`)
+- Registros com data, categoria, duração, objetivo, o que foi feito e o que aprendemos, próximos passos e participantes.
+- Lista por mês com as horas de trabalho somadas; filtros por período (temporada, 30 ou 90 dias, tudo), categoria e texto.
+- **Revisão do técnico:** "Marcar como revisado" e o filtro **A revisar**. Se o autor mudar um registro revisado, ele volta para "A revisar".
+- **PDF** do período para o portfólio de engenharia, com resumo (registros, horas, pessoas e revisados) e a identidade do IRONLab e da IronHide, e **CSV** para o Excel.
+- O autor ou o técnico editam e excluem.
+
+### Trilha de aprendizagem (nova área, tecla `8`)
+- Dez lições curtas (Control Hub e Expansion Hub, bateria e energia, configuração do robô, motores e encoders, servos, fiação, OpModes e partidas, telemetria e diagnóstico, manutenção preventiva e diário de engenharia), cada uma com quiz de 4 perguntas e explicações.
+- 70% ou mais conclui a lição; vale a melhor nota e dá para refazer.
+- O técnico acompanha a nota de cada integrante em **Progresso da equipe**.
+
+### Para as três áreas
+- Atualização automática a cada 30 segundos com a tela aberta e ao voltar para a janela, além do botão de atualizar.
+- **Edição simultânea:** se outra pessoa salvou a mesma tarefa ou o mesmo registro antes, o app avisa e deixa escolher entre ver a versão atual ou manter a sua.
+- **Sem internet**, mostra a última cópia baixada, só para leitura. Ao sair da conta, a cópia é apagada do aparelho.
+- Na paleta de comandos (`Ctrl K`) e, no celular, no botão **Mais**.
+
+### Servidor
+- Migração `20261204000300_iron_team_work`: tabelas de tarefas, diário e progresso da trilha, fechadas ao app; funções que conferem conta, equipe, papel, verificação em duas etapas e aparelho; detecção de edição simultânea; limites de 2.000 tarefas e 3.000 registros por equipe. Testes pgTAP em `150_team_work`.
+
 ## 0.40.0 — dezembro de 2026
 
 ### Verificação em duas etapas

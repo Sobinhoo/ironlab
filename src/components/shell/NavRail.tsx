@@ -9,7 +9,10 @@ import {
   FileText,
   FlaskConical,
   FolderOpen,
+  GraduationCap,
+  NotebookPen,
   Settings,
+  SquareKanban,
   Wrench,
 } from 'lucide-react';
 import type { SheetId, ViewId } from '../../app/types';
@@ -35,6 +38,9 @@ const ICONS: Record<ViewId, ReactNode> = {
   telemetry: <Activity />,
   sessions: <FlaskConical />,
   maintenance: <Wrench />,
+  tasks: <SquareKanban />,
+  journal: <NotebookPen />,
+  learning: <GraduationCap />,
   report: <FileText />,
   install: <Cpu />,
 };

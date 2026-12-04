@@ -23,6 +23,9 @@ export const VIEW_META: ViewMeta[] = [
   { id: 'telemetry', label: 'Telemetria', key: '3', group: 'robot', primaryOnMobile: true },
   { id: 'sessions', label: 'Sessões', key: '4', group: 'robot' },
   { id: 'maintenance', label: 'Manutenção', key: '5', group: 'robot', primaryOnMobile: true },
+  { id: 'tasks', label: 'Tarefas', key: '6', group: 'team' },
+  { id: 'journal', label: 'Diário', key: '7', group: 'team' },
+  { id: 'learning', label: 'Trilha', key: '8', group: 'team' },
   { id: 'report', label: 'Relatório', key: '9', group: 'docs' },
   { id: 'install', label: 'Instalação', key: '0', group: 'docs' },
 ];

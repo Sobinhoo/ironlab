@@ -25,6 +25,7 @@ Testes automáticos garantem isso: `supabase/tests/090_privileges.test.sql` falh
 | Verificação em duas etapas | Código TOTP do aplicativo autenticador; sem o código confirmado (`aal2`), as funções recusam a sessão | `20261204000200_iron_security.sql` |
 | Aparelhos por conta | Cada sessão fica ligada a um aparelho registrado; limite por conta; aparelho desconectado perde a sessão na hora | idem; teste `140_security` |
 | Histórico de acessos | Cada pessoa vê os próprios acessos e eventos de segurança; a Administração vê redes mascaradas | idem |
+| Tarefas, diário e trilha | Tabelas fechadas; cada função confere a equipe e o papel (excluir só quem criou ou o técnico; revisar e ver o progresso da equipe só o técnico). Edição simultânea detectada pela versão do registro. A cópia offline fica separada por conta e equipe e é apagada ao sair | `20261204000300_iron_team_work.sql`; teste `150_team_work` |
 | Build conferido | O build falha se tiver chave secreta, mapa de código ou atalho de desenvolvimento | `scripts/check-dist.mjs` |
 | App desktop | Veja abaixo | `src-tauri/` |
 

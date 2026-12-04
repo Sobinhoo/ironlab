@@ -1,6 +1,6 @@
-# Roteiro da bateria de testes — IRONLab 0.40
+# Roteiro da bateria de testes — IRONLab 0.41
 
-Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.40.0: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
+Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.41.0: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
 
 Marque cada item com ✅ (passou), ❌ (falhou) ou ⏭️ (pulado). Para cada ❌, preencha um [relato de problema](#relato-de-problema).
 
@@ -33,9 +33,9 @@ Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de 
 
 | # | Passos | Resultado esperado | ✅/❌ |
 |---|---|---|---|
-| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.40.0". | |
+| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.41.0". | |
 | A2 | Baixe o `.exe` e instale. Se o Windows avisar, use **Mais informações → Executar assim mesmo**. | Instala sem erro e cria o atalho **IRONLab**. | |
-| A3 | Abra o app desktop. | Mesma tela de login, versão 0.40.0. | |
+| A3 | Abra o app desktop. | Mesma tela de login, versão 0.41.0. | |
 | A4 | No celular, abra `https://ironlab-sand.vercel.app/baixar` (ou leia o QR code da página no computador). Siga as instruções do seu aparelho. | O ícone do IRONLab aparece na tela inicial e abre em tela cheia, na tela de login. | |
 | A5 | No computador, `https://ironlab-sand.vercel.app/baixar` → **Baixar para Windows**. | Baixa `IRONLab-Windows-instalador.exe` da versão mais recente. | |
 
@@ -194,7 +194,34 @@ Precisa de um aplicativo autenticador no celular (Google Authenticator, Microsof
 | S13 | Administração → Segurança → **Usar o padrão (3)** na equipe de teste. | A tabela volta a mostrar 3, sem "próprio". | |
 | S14 | Menu da conta → **Sair** num aparelho e entre de novo nele. | Os outros aparelhos continuam conectados (Sair encerra só a sessão daquele aparelho). | |
 
-Não ligue **Exigir aparelho registrado** durante os testes, a não ser que todos os apps para computador já estejam na 0.40.
+Não ligue **Exigir aparelho registrado** durante os testes, a não ser que todos os apps para computador já estejam na 0.40 ou mais nova.
+
+## T. Tarefas, diário e trilha
+
+Use o técnico e os dois estudantes da equipe de teste, de preferência em dois aparelhos lado a lado. As telas se atualizam sozinhas a cada 30 segundos; o botão de atualizar, ao lado de "Atualizado há…", busca na hora.
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| T1 | Estudante 1: tecla `6` (ou **Tarefas** no trilho; no celular, **Mais → Tarefas**). | Quadro vazio com **Criar a primeira tarefa**. | |
+| T2 | **Nova tarefa**: título "Trocar a correia do braço", área Mecânica, prioridade Alta, responsável Estudante 2, prazo amanhã → **Criar tarefa**. | O cartão aparece em **A fazer** com "Alta", "Vence amanhã" e o nome do Estudante 2. | |
+| T3 | Crie outra tarefa com prazo de dois dias atrás. | O cartão mostra "Atrasada há 2 dias", em vermelho, e o resumo conta 1 atrasada. | |
+| T4 | Arraste a primeira tarefa para **Em andamento**; depois clique em **Concluir** no cartão. Recarregue a página. | Muda de coluna na hora e continua em **Concluídas** depois de recarregar. | |
+| T5 | Estudante 2, no outro aparelho: Tarefas → **Comigo**. | Mostra só a tarefa em que ele é o responsável. | |
+| T6 | Estudante 1 e técnico abrem a mesma tarefa aberta. O técnico muda o título e salva; depois o estudante muda o prazo e salva. | O estudante recebe o aviso de que outra pessoa alterou a tarefa. **Ver a versão atual** mostra o título do técnico; **Manter a minha** e salvar de novo grava a mudança do estudante. | |
+| T7 | Estudante 2 abre uma tarefa criada pelo Estudante 1. Depois, o técnico abre a mesma tarefa. | Para o Estudante 2, sem o botão **Excluir**. O técnico vê **Excluir** e consegue excluir (pede confirmação). | |
+| T8 | Estudante 1: tecla `7` → **Novo registro**: categoria Testes, duração 90 min, título, "O que foi feito e o que aprendemos", participantes Estudante 1 e Estudante 2 → **Salvar**. | Registro no mês atual com "A revisar", "1 h 30 min" e 2 participantes; o resumo soma as horas. | |
+| T9 | Estudante 2 abre o registro do Estudante 1. | Pode ler, mas sem **Editar**, **Excluir** ou **Marcar como revisado**. | |
+| T10 | Técnico: Diário → **A revisar** → abra o registro → **Marcar como revisado**. | O registro ganha "Revisado" e sai do filtro **A revisar**. | |
+| T11 | Estudante 1 edita o registro revisado e salva. | Volta para "A revisar". | |
+| T12 | Técnico: **PDF** e **CSV** no Diário. | O PDF tem o resumo (registros, horas, pessoas, revisados), os registros com "Revisado por …" e o crédito da IronHide. O CSV abre no Excel com acentos corretos. | |
+| T13 | Estudante 1: tecla `8`. | "0 de 10" lições concluídas; a próxima lição é Control Hub e Expansion Hub, com o botão **Começar**. | |
+| T14 | Abra **Control Hub e Expansion Hub** → **Fazer o quiz** → clique em **Corrigir** sem responder tudo. | Aviso "Responda todas as perguntas antes de corrigir." | |
+| T15 | Responda todas, errando uma → **Corrigir**. | 75%, lição concluída, explicação em cada pergunta e **Próxima lição**. A lista mostra "1 de 10". | |
+| T16 | Técnico: Trilha → **Progresso da equipe**. Depois, o Estudante 2 abre a Trilha. | O técnico vê 75 na lição 1 do Estudante 1 e "1/10". O Estudante 2 não tem a aba **Progresso da equipe**. | |
+| T17 | Administração geral: teclas `6`, `7` e `8`. | Tarefas e Diário mostram "Área de cada equipe". A Trilha funciona e salva a nota da própria conta. | |
+| T18 | Com o quadro de tarefas aberto, desligue a internet (ou conecte ao Wi-Fi do robô) e clique em atualizar. | Aviso "Sem conexão com o servidor" com a hora da cópia; as tarefas continuam visíveis e **Nova tarefa** fica desativado. Com a internet de volta, **Tentar de novo** atualiza. | |
+| T19 | **Sair** e entrar com outra conta de outra equipe (ou a Administração). | Nada das tarefas, do diário ou da trilha da conta anterior aparece. | |
+| T20 | Celular: **Mais → Tarefas**, **Diário** e **Trilha**. | Tarefas mostra uma coluna por vez, com o seletor de colunas; nenhuma tela rola para o lado. | |
 
 ## Limpeza no fim
 
@@ -202,6 +229,7 @@ Não ligue **Exigir aparelho registrado** durante os testes, a não ser que todo
 2. **Minha equipe**: exclua os estudantes de teste.
 3. Administração → **Equipes**: suspenda a equipe de teste. Para apagar tudo, use o SQL Editor ou peça ajuda.
 4. Se mudou o limite de aparelhos da equipe de teste, volte para **Usar o padrão**.
+5. As tarefas, o diário e a trilha da equipe de teste somem junto com a equipe. Se a equipe for continuar, exclua as tarefas e os registros de teste.
 
 ## Relato de problema
 
