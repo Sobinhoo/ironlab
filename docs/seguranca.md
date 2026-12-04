@@ -22,6 +22,9 @@ Testes automáticos garantem isso: `supabase/tests/090_privileges.test.sql` falh
 | Edge Functions | Convites e exclusões com as regras conferidas no banco antes de agir | `supabase/functions/` |
 | Captcha e limites | Pedido de adesão com Turnstile e limite por IP | `submit-team-request` |
 | Termos e auditoria | Aceite versionado com hash; ações administrativas registradas | `iron_core_terms`, `iron_admin` |
+| Verificação em duas etapas | Código TOTP do aplicativo autenticador; sem o código confirmado (`aal2`), as funções recusam a sessão | `20261204000200_iron_security.sql` |
+| Aparelhos por conta | Cada sessão fica ligada a um aparelho registrado; limite por conta; aparelho desconectado perde a sessão na hora | idem; teste `140_security` |
+| Histórico de acessos | Cada pessoa vê os próprios acessos e eventos de segurança; a Administração vê redes mascaradas | idem |
 | Build conferido | O build falha se tiver chave secreta, mapa de código ou atalho de desenvolvimento | `scripts/check-dist.mjs` |
 | App desktop | Veja abaixo | `src-tauri/` |
 
@@ -36,6 +39,14 @@ O Tauri foi mantido: ele usa o navegador do próprio sistema (WebView2 no Window
 - **Binário de distribuição sem símbolos** (`strip`, LTO, `panic = "abort"`) e **build sem mapas de código-fonte**.
 - **Sessão por conta**: os dados locais ficam separados por conta. Ao sair, a sessão é apagada do dispositivo.
 
+## Contas: verificação em duas etapas e aparelhos (0.40)
+
+- **Verificação em duas etapas (TOTP):** a pessoa ativa em Minha conta → Segurança lendo um QR code no aplicativo autenticador. O segredo fica no Supabase Auth; o app nunca o guarda. Ativar encerra as outras sessões que ainda não confirmaram o código. Com a verificação ativa, `iron_require` recusa (dica `mfa_required`) qualquer sessão sem o código confirmado — inclusive chamadas feitas "na mão" com um token roubado só com a senha.
+- **Aparelho ligado à sessão:** ao entrar, o app registra um identificador aleatório do aparelho (o servidor guarda só o hash) e o liga ao `session_id` do token. Desconectar um aparelho apaga as sessões dele no Supabase Auth (o refresh token morre) e faz as funções recusarem o token que ainda estiver válido (dica `device_revoked`).
+- **Limite por conta:** padrão de 3 aparelhos ativos (usados nos últimos 30 dias), ajustável por equipe pela Administração. O registro trava a conta durante a verificação, então dois logins simultâneos não furam o limite. Aparelhos barrados ficam na auditoria (`device.refused`).
+- **Exigir aparelho registrado:** chave geral, desligada por padrão para não bloquear o app para computador antigo. Ligada, sessões sem aparelho registrado são recusadas (dica `device_required`).
+- **Retenção:** registros de aparelhos sem uso há 6 meses são apagados pela limpeza periódica (`iron_purge_expired`), assim como o histórico de acessos.
+
 ## O que depende de você (antes de distribuir)
 
 1. **Assinatura do instalador (Windows).** Sem assinatura, o Windows mostra "Editor desconhecido" e não há garantia de que o instalador não foi trocado. Opções: certificado de assinatura de código (Authenticode) de uma autoridade certificadora ou o Azure Trusted Signing. Configure em `bundle.windows` do `tauri.conf.json` e no CI de release.
@@ -43,6 +54,8 @@ O Tauri foi mantido: ele usa o navegador do próprio sistema (WebView2 no Window
 3. **Repositório privado.** O código não guarda segredos, mas um repositório privado reduz a exposição de detalhes internos.
 4. **Supabase de produção:** ative a proteção contra senhas vazadas (plano Pro), deixe desligado o acesso público ao Realtime (Project Settings → Realtime) e use SMTP com domínio próprio.
 5. **Chaves reais do Turnstile** na produção: feito em 3 de dezembro de 2026. A homologação continua com as chaves de teste, que não protegem nada.
+6. **Verificação em duas etapas no Supabase:** em Authentication → Multi-Factor, confirme que o TOTP está habilitado (padrão dos projetos).
+7. **Exigir aparelho registrado:** depois que as equipes atualizarem o app para computador para a 0.40 ou mais nova, ligue em Administração → Segurança.
 
 ## Como relatar um problema
 

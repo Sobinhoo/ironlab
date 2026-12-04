@@ -32,9 +32,32 @@ Depois, escolha uma ação:
 | Trocar o técnico | Suspenda o técnico atual e depois **convide** o novo (o formulário aparece quando não há técnico ativo) ou **mova** uma conta existente como técnico | Há no máximo um técnico ativo por equipe. |
 | Contas sem equipe | Seção abaixo da tabela | São as contas anteriores às equipes. Ficam bloqueadas até você atribuir uma equipe e um papel. |
 
+## Segurança (aba Segurança)
+
+Aqui a Administração acompanha os **aparelhos conectados** de cada equipe e a **verificação em duas etapas** das contas.
+
+**Regras gerais**
+
+- **Aparelhos por conta (padrão):** quantos aparelhos (computadores, celulares, navegadores) cada conta pode manter conectados ao mesmo tempo. O padrão é **3**, de 1 a 20. Aparelhos sem uso há 30 dias deixam de contar. Quando a conta está no limite, o aparelho novo mostra a lista dos outros e a pessoa escolhe qual desconectar.
+- **Exigir aparelho registrado:** recusa sessões que não registraram o aparelho, ou seja, de versões do app anteriores à 0.40. Ligue **depois** que as equipes atualizarem o app para computador (o site se atualiza sozinho). A linha "contas entraram sem registrar o aparelho nos últimos 7 dias" mostra quantas ainda usam versão antiga. Para ligar, a sua própria sessão precisa estar num aparelho registrado.
+
+**Tabela das equipes:** limite de aparelhos (com a marca "próprio" quando a equipe tem um limite só dela), quantos integrantes usam a verificação em duas etapas, aparelhos ativos, integrantes no limite, aparelhos barrados nos últimos 30 dias e integrantes que entraram de **5 ou mais redes** diferentes em 7 dias, um sinal de conta compartilhada.
+
+**Ao abrir uma equipe** (a consulta fica na auditoria):
+
+| Ação | Como | Efeito |
+|---|---|---|
+| Limite próprio da equipe | "Aparelhos por conta" → Salvar limite | Vale para todos os integrantes. "Usar o padrão" volta ao limite geral. |
+| Desconectar um aparelho | "Desconectar" na linha do aparelho | A sessão daquele aparelho termina na hora; a pessoa precisa da senha para voltar. |
+| Remover a verificação em duas etapas | "Remover duas etapas" no integrante | Para quem perdeu o celular do autenticador. **Confirme a identidade antes** (por exemplo, com o técnico). A pessoa entra só com a senha e ativa de novo em Minha conta → Segurança. Não vale para a própria conta nem para contas protegidas. |
+
+As redes aparecem com o fim do IP oculto (ex.: `189.4.2.*`). Cada pessoa vê os próprios acessos completos em **Minha conta → Acessos**.
+
+Recomende a verificação em duas etapas a técnicos e à própria Administração: o app mostra um lembrete no avatar dessas contas enquanto ela estiver desligada.
+
 ## Auditoria e termos (aba Auditoria e termos)
 
-- **Auditoria:** são os últimos 200 eventos, com filtro por equipe. Ficam registrados aprovações, recusas, convites, exclusões, suspensões, transferências, mudanças de vagas, aceites e publicação de termos.
+- **Auditoria:** são os últimos 200 eventos, com filtro por equipe. Ficam registrados aprovações, recusas, convites, exclusões, suspensões, transferências, mudanças de vagas, aceites e publicação de termos, além de aparelhos conectados, barrados e desconectados, ativação e remoção da verificação em duas etapas e mudanças nas regras de segurança.
 - **Publicar nova versão de um termo:** escolha o termo, informe a versão (ex.: 1.1) e cole o texto completo em Markdown.
   - Depois da publicação, **todos** os que precisam daquele termo terão de aceitá-lo de novo, e o uso fica bloqueado até o aceite.
   - Destaque no texto as mudanças que reduzam direitos ou ampliem o uso de dados.

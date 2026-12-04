@@ -192,3 +192,97 @@ export type AdminReportData = {
 export function adminReport(token: string, from: Date, to: Date, includeViews: boolean): Promise<AdminReportData> {
   return rpc('iron_admin_report', token, { p_from: from.toISOString(), p_to: to.toISOString(), p_include_views: includeViews });
 }
+
+// ---------- Segurança: aparelhos por conta e verificação em duas etapas ----------
+
+export type SecuritySettings = { require_device: boolean; default_device_limit: number; updated_at?: string };
+
+export type SecurityTeamRow = {
+  id: string;
+  name: string;
+  ftc_number: number;
+  status: 'active' | 'suspended';
+  device_limit: number;
+  custom_limit: boolean;
+  members: number;
+  /** Integrantes com verificação em duas etapas. */
+  mfa: number;
+  /** Aparelhos usados nos últimos 30 dias. */
+  devices: number;
+  /** Integrantes que já ocupam todas as vagas de aparelho. */
+  at_limit: number;
+  /** Aparelhos barrados pelo limite nos últimos 30 dias. */
+  refused_30d: number;
+  /** Integrantes que entraram de 5 ou mais redes diferentes em 7 dias. */
+  many_networks: number;
+};
+
+export type SecurityOverview = {
+  settings: SecuritySettings;
+  /** A sessão desta administração está num aparelho registrado. */
+  current_device: boolean;
+  /** Contas que entraram sem registrar o aparelho nos últimos 7 dias (versões antigas do app). */
+  unregistered_7d: number;
+  teams: SecurityTeamRow[];
+};
+
+export type AdminDevice = {
+  id: string;
+  label: string;
+  app: 'web' | 'desktop' | 'pwa';
+  created_at: string;
+  last_seen_at: string;
+  /** Rede aproximada (IP mascarado). */
+  network: string | null;
+  active: boolean;
+};
+
+export type TeamDeviceMember = {
+  id: string;
+  display_name: string;
+  role: Role;
+  active: boolean;
+  protected: boolean;
+  mfa: boolean;
+  last_access: string | null;
+  networks_7d: number;
+  refused_30d: number;
+  devices: AdminDevice[];
+};
+
+export type TeamDevices = {
+  team: { id: string; name: string; ftc_number: number; seat_limit: number; status: 'active' | 'suspended' };
+  device_limit: number;
+  /** Limite próprio da equipe (null = padrão geral). */
+  custom_limit: number | null;
+  default_limit: number;
+  require_device: boolean;
+  members: TeamDeviceMember[];
+};
+
+export function securityOverview(token: string): Promise<SecurityOverview> {
+  return rpc('iron_admin_security_overview', token);
+}
+
+/** Aparelhos conectados de cada integrante. A consulta fica na auditoria. */
+export function teamDevices(token: string, teamId: string): Promise<TeamDevices> {
+  return rpc('iron_admin_team_devices', token, { p_team: teamId });
+}
+
+export function setSecurity(token: string, requireDevice: boolean, defaultLimit: number): Promise<SecuritySettings> {
+  return rpc('iron_admin_set_security', token, { p_require_device: requireDevice, p_default_limit: defaultLimit });
+}
+
+/** Limite de aparelhos por conta numa equipe; null volta ao padrão geral. */
+export function setTeamDeviceLimit(token: string, teamId: string, limit: number | null): Promise<void> {
+  return rpc('iron_admin_set_device_limit', token, { p_team: teamId, p_limit: limit });
+}
+
+export function adminRevokeDevice(token: string, deviceId: string): Promise<void> {
+  return rpc('iron_admin_revoke_device', token, { p_device: deviceId });
+}
+
+/** Remove a verificação em duas etapas de quem perdeu o celular do autenticador. */
+export function adminResetMfa(token: string, userId: string): Promise<void> {
+  return rpc('iron_admin_reset_mfa', token, { p_user: userId });
+}

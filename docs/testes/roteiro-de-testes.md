@@ -1,6 +1,6 @@
-# Roteiro da bateria de testes — IRONLab 0.39
+# Roteiro da bateria de testes — IRONLab 0.40
 
-Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.39.0: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
+Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.40.0: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
 
 Marque cada item com ✅ (passou), ❌ (falhou) ou ⏭️ (pulado). Para cada ❌, preencha um [relato de problema](#relato-de-problema).
 
@@ -16,6 +16,7 @@ Itens de painel, feitos por quem administra:
 - [ ] Supabase → **Authentication → SMTP Settings**: SMTP próprio configurado (o mesmo do Brevo usado na homologação serve). Sem ele, o Supabase só entrega e-mails para os membros do projeto, e convites para estudantes **não chegam**.
 - [ ] Supabase → **Authentication → Sign In / Providers → Email**: "Allow new users to sign up" **desligado**.
 - [ ] Vercel → **Settings → Deployment Protection**: o site abre numa janela anônima sem pedir login da Vercel.
+- [ ] Supabase → **Authentication → Multi-Factor**: **TOTP (App Authenticator)** habilitado. Necessário para os itens S1 a S6.
 
 E-mails de teste: um endereço do Gmail vira vários. `seuemail+tecnico@gmail.com`, `seuemail+aluno1@gmail.com` e `seuemail+aluno2@gmail.com` são contas **diferentes** para o IRONLab, e todos os e-mails chegam na mesma caixa.
 
@@ -32,9 +33,9 @@ Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de 
 
 | # | Passos | Resultado esperado | ✅/❌ |
 |---|---|---|---|
-| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.39.0". | |
+| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.40.0". | |
 | A2 | Baixe o `.exe` e instale. Se o Windows avisar, use **Mais informações → Executar assim mesmo**. | Instala sem erro e cria o atalho **IRONLab**. | |
-| A3 | Abra o app desktop. | Mesma tela de login, versão 0.39.0. | |
+| A3 | Abra o app desktop. | Mesma tela de login, versão 0.40.0. | |
 | A4 | No celular, abra `https://ironlab-sand.vercel.app/baixar` (ou leia o QR code da página no computador). Siga as instruções do seu aparelho. | O ícone do IRONLab aparece na tela inicial e abre em tela cheia, na tela de login. | |
 | A5 | No computador, `https://ironlab-sand.vercel.app/baixar` → **Baixar para Windows**. | Baixa `IRONLab-Windows-instalador.exe` da versão mais recente. | |
 
@@ -167,16 +168,40 @@ Precisa do Control Hub. Siga a área **Instalação** (tecla `0`) no app.
 | # | Passos | Resultado esperado | ✅/❌ |
 |---|---|---|---|
 | H1 | Login → **Esqueci minha senha** com o e-mail do técnico. | Chega o e-mail; o link abre o **site** para criar nova senha. | |
-| H2 | **Menu da conta → Alterar senha**. | "Senha alterada"; a nova senha funciona. | |
+| H2 | **Menu da conta → Minha conta → Conta → Alterar senha**. | "Senha alterada"; a nova senha funciona. | |
 | H3 | Administração: **Suspender equipe**. Técnico e estudante reconectam. | Ambos bloqueados com o aviso de equipe suspensa. | |
 | H4 | Administração: **Reativar equipe**. | O acesso volta. | |
 | H5 | Envie 4 pedidos de adesão seguidos com o mesmo e-mail. | A tela sempre diz "Pedido recebido", mas a fila mostra no máximo 3 (limite por e-mail, sem revelar). | |
+
+## S. Verificação em duas etapas e aparelhos
+
+Precisa de um aplicativo autenticador no celular (Google Authenticator, Microsoft Authenticator, 2FAS, Authy…). Para os itens de aparelhos, use até quatro lugares diferentes: o site, o desktop, o celular e uma janela anônima contam como aparelhos distintos.
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| S1 | Entre como **técnico** e abra o menu da conta. | Bolinha âmbar no avatar e o item **Ativar verificação em duas etapas**. Para estudantes, o lembrete não aparece. | |
+| S2 | **Minha conta → Segurança → Ativar verificação em duas etapas**. Leia o QR code no aplicativo autenticador e digite o código. | "Verificação em duas etapas ativada"; o selo muda para "Ativada"; a bolinha some do avatar. Um código errado mostra "Código incorreto ou vencido". | |
+| S3 | Saia e entre de novo com e-mail e senha. | Pede o código de 6 dígitos; com o código certo, entra. | |
+| S4 | No outro computador (ou no desktop), entre com a mesma conta. | Também pede o código. | |
+| S5 | **Minha conta → Acessos**. | Lista os acessos com aparelho e rede (IP), e o evento "Verificação em duas etapas ativada". | |
+| S6 | **Minha conta → Segurança → Desativar** (confirme). Saia e entre de novo. | Entra só com a senha. Deixe ativada de novo no fim se quiser. | |
+| S7 | Administração → **Segurança**: abra a equipe de teste e mude **Aparelhos por conta** para **2** → Salvar limite. | "Limite de aparelhos da equipe atualizado"; a tabela mostra 2 com a marca "próprio". | |
+| S8 | Entre com o **estudante** no site e no desktop; depois, tente entrar num terceiro lugar (celular ou janela anônima). | O terceiro mostra **Limite de aparelhos** com a lista dos outros dois. | |
+| S9 | Nessa tela, clique em **Desconectar** num dos aparelhos. | O terceiro entra. No aparelho desconectado, em até 10 minutos (ou na próxima ação que salve algo), volta ao login com "Este aparelho foi desconectado". | |
+| S10 | Estudante: **Minha conta → Segurança → Sair de todos os outros aparelhos**. | Só o aparelho atual continua conectado; os outros voltam ao login. | |
+| S11 | Administração → **Segurança** → equipe de teste → **Desconectar** um aparelho do técnico. | O aparelho do técnico volta ao login; a **Auditoria** mostra "Aparelho desconectado". | |
+| S12 | Com a verificação do técnico ativa, Administração → **Remover duas etapas** no técnico. | "Verificação em duas etapas removida"; o técnico entra só com a senha. | |
+| S13 | Administração → Segurança → **Usar o padrão (3)** na equipe de teste. | A tabela volta a mostrar 3, sem "próprio". | |
+| S14 | Menu da conta → **Sair** num aparelho e entre de novo nele. | Os outros aparelhos continuam conectados (Sair encerra só a sessão daquele aparelho). | |
+
+Não ligue **Exigir aparelho registrado** durante os testes, a não ser que todos os apps para computador já estejam na 0.40.
 
 ## Limpeza no fim
 
 1. Recuse os pedidos de teste que sobraram.
 2. **Minha equipe**: exclua os estudantes de teste.
 3. Administração → **Equipes**: suspenda a equipe de teste. Para apagar tudo, use o SQL Editor ou peça ajuda.
+4. Se mudou o limite de aparelhos da equipe de teste, volte para **Usar o padrão**.
 
 ## Relato de problema
 

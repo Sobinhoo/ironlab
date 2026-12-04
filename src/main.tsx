@@ -15,6 +15,7 @@ import './styles/admin.css';
 import './styles/report.css';
 import './styles/ports.css';
 import './styles/map-theme.css';
+import './styles/security.css';
 import App from './App';
 import AuthGate from './auth/AuthGate';
 import { FeedbackProvider } from './components/ui/feedback';

@@ -33,6 +33,27 @@ begin
   perform set_config('request.jwt.claim.sub', p_uid::text, true);
 end $$;
 
+-- Age como um usuário numa sessão específica do Supabase Auth (session_id e aal no JWT).
+create or replace function tests.as_session(p_uid uuid, p_session uuid, p_aal text default 'aal1') returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', p_uid, 'role', 'authenticated', 'session_id', p_session, 'aal', p_aal)::text, true);
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
+  execute 'set local role authenticated';
+end $$;
+
+-- Executa um comando e devolve o "hint" do erro (null se não houver erro).
+create or replace function tests.error_hint(p_sql text) returns text language plpgsql as $$
+declare v_hint text;
+begin
+  execute p_sql;
+  return null;
+exception when others then
+  get stacked diagnostics v_hint = pg_exception_hint;
+  return coalesce(nullif(v_hint, ''), 'sem hint: ' || sqlerrm);
+end $$;
+
 create or replace function tests.as_anon() returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);

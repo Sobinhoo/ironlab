@@ -84,6 +84,24 @@ export function formatAge(ms: number): string {
   return formatDuration(ms);
 }
 
+/** "agora", "há 5 min", "há 3 h", "ontem às 14:05" ou a data (para "último uso"). */
+export function formatRelative(value: string | number | null | undefined, now = Date.now()): string {
+  if (value === null || value === undefined) return EMPTY;
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return EMPTY;
+  const diff = Math.max(0, now - time);
+  if (diff < 60_000) return 'agora';
+  if (diff < 3_600_000) return `há ${Math.floor(diff / 60_000)} min`;
+  if (diff < 86_400_000 && new Date(time).getDate() === new Date(now).getDate()) {
+    return `há ${Math.floor(diff / 3_600_000)} h`;
+  }
+  const clock = new Date(time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (new Date(time).toDateString() === yesterday.toDateString()) return `ontem às ${clock}`;
+  return formatDate(time);
+}
+
 export function pluralize(
   count: number,
   singular: string,

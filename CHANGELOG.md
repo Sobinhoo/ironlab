@@ -1,5 +1,33 @@
 # Histórico de versões
 
+## 0.40.0 — dezembro de 2026
+
+### Verificação em duas etapas
+- **Minha conta → Segurança:** ativação com qualquer aplicativo autenticador (Google Authenticator, Microsoft Authenticator, 2FAS, Authy…), lendo o QR code ou digitando a chave. Com ela ativa, todo login pede o código de 6 dígitos.
+- Recomendada para técnicos e para a Administração: enquanto estiver desligada, o avatar dessas contas mostra um lembrete.
+- Quem perdeu o celular do autenticador pede à Administração geral para remover a verificação; a conta volta a entrar só com a senha.
+- No servidor, as funções do app e as Edge Functions recusam sessões que ainda não confirmaram o código, mesmo com a senha certa.
+
+### Aparelhos conectados
+- Cada login registra o aparelho (navegador, app para computador ou app instalado no celular). O aparelho guarda um identificador aleatório; o servidor guarda só o hash.
+- **Limite de aparelhos por conta:** 3 por padrão, ajustável pela Administração para cada equipe. No limite, o aparelho novo mostra os outros e a pessoa escolhe qual desconectar. Aparelhos sem uso há 30 dias deixam de contar.
+- **Minha conta → Segurança:** lista dos aparelhos com último uso e rede, **Desconectar** e **Sair de todos os outros aparelhos**.
+- Aparelho desconectado perde a sessão na hora e volta ao login com o aviso "Este aparelho foi desconectado".
+- **Sair** passa a encerrar só a sessão deste aparelho e a liberar a vaga dele; os outros aparelhos continuam conectados.
+
+### Histórico de acessos
+- **Minha conta → Acessos:** acessos dos últimos 90 dias com aparelho e rede, e os eventos de segurança da conta (aparelho conectado, barrado ou desconectado; verificação em duas etapas ativada, desativada ou removida).
+
+### Administração → Segurança (nova aba)
+- Tabela das equipes: limite de aparelhos, quantos integrantes usam a verificação em duas etapas, aparelhos ativos, integrantes no limite, aparelhos barrados em 30 dias e integrantes que entraram de 5 ou mais redes em 7 dias (sinal de conta compartilhada).
+- Em cada equipe: limite próprio de aparelhos, aparelhos de cada integrante com **Desconectar**, e **Remover duas etapas** para quem perdeu o celular. As redes aparecem com o fim do IP oculto.
+- Regras gerais: limite padrão de aparelhos e **Exigir aparelho registrado**, que recusa versões do app anteriores à 0.40 (desligado por padrão; ligue depois que as equipes atualizarem o app para computador).
+- Tudo fica na auditoria, inclusive cada consulta aos aparelhos de uma equipe.
+
+### Servidor
+- Migração `20261204000200_iron_security`: aparelhos ligados à sessão do Supabase Auth, limite por conta travado contra logins simultâneos, conferência do código e do aparelho em `iron_require`, histórico de acessos por sessão e limpeza de aparelhos sem uso há 6 meses.
+- As Edge Functions de convite, exclusão de integrante e aprovação de pedidos aplicam a mesma conferência (`iron_session_check`).
+
 ## 0.39.0 — dezembro de 2026
 
 ### Cores do mapa por equipe

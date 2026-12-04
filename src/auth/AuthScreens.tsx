@@ -1,14 +1,20 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Activity, Cable, CloudOff, Eye, EyeOff, LoaderCircle, Wrench } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Activity, Cable, CloudOff, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Wrench } from 'lucide-react';
 import { APP_VERSION } from '../lib/ids';
 import {
   AuthError,
   NetworkError,
+  getUser,
   requestPasswordRecovery,
   signInWithPassword,
   updatePassword,
+  verifiedTotpFactors,
+  verifyTotp,
+  type Role,
   type Session,
 } from './authApi';
+import { DeviceList } from './DeviceList';
+import { revokeMyDevice, type Device } from './securityApi';
 import { OFFLINE_GRACE_MS } from './session';
 import { isDesktopApp, openRequestAccessInBrowser, requestAccessUrl } from '../lib/platform';
 
@@ -265,11 +271,14 @@ export function SetPasswordForm({
   flow,
   onDone,
   onCancel,
+  onNeedsMfa,
 }: {
   session: Session;
   flow: 'invite' | 'recovery';
   onDone: () => void;
   onCancel: () => void;
+  /** Conta com verificação em duas etapas: o Supabase pede o código antes de trocar a senha. */
+  onNeedsMfa?: () => void;
 }) {
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -293,6 +302,10 @@ export function SetPasswordForm({
       await updatePassword(session.access_token, password);
       onDone();
     } catch (err) {
+      if (err instanceof AuthError && err.code === 'insufficient_aal' && onNeedsMfa) {
+        onNeedsMfa();
+        return;
+      }
       setError(errorText(err));
     } finally {
       setBusy(false);
@@ -342,6 +355,241 @@ export function SetPasswordForm({
         Cancelar
       </button>
     </form>
+  );
+}
+
+/** Campo do código de 6 dígitos do aplicativo autenticador. */
+export function CodeInput({
+  value,
+  onChange,
+  disabled,
+  autoFocus,
+  id,
+}: {
+  value: string;
+  onChange: (digits: string) => void;
+  disabled?: boolean;
+  autoFocus?: boolean;
+  id?: string;
+}) {
+  return (
+    <input
+      id={id}
+      className="input input--lg input--code"
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      pattern="[0-9]*"
+      maxLength={6}
+      placeholder="000000"
+      aria-describedby={id ? `${id}-hint` : undefined}
+      autoFocus={autoFocus}
+      disabled={disabled}
+      value={value}
+      onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, 6))}
+    />
+  );
+}
+
+/**
+ * Segunda etapa do login: código do aplicativo autenticador. Ao confirmar,
+ * a sessão passa a ter o nível aal2 e o servidor libera as funções do app.
+ */
+export function MfaForm({
+  session,
+  role,
+  onVerified,
+  onSignOut,
+}: {
+  session: Session;
+  role: Role;
+  onVerified: (session: Session) => void;
+  onSignOut: (message?: string) => void;
+}) {
+  const [factorId, setFactorId] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [help, setHelp] = useState(false);
+  const inFlight = useRef(false);
+  const callbacks = useRef({ onVerified, onSignOut });
+  useEffect(() => {
+    callbacks.current = { onVerified, onSignOut };
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    getUser(session.access_token)
+      .then((user) => {
+        if (cancelled) return;
+        const verified = user.factors.filter((f) => f.status === 'verified');
+        const totp = verifiedTotpFactors(user)[0];
+        if (totp) setFactorId(totp.id);
+        else if (verified.length) {
+          setNotice('Sua conta usa um tipo de verificação que esta versão do IRONLab não reconhece. Fale com a Administração do IRONLab.');
+        }
+        // Sem autenticador (a Administração removeu): a senha volta a bastar.
+        else callbacks.current.onVerified(session);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        if (error instanceof AuthError) callbacks.current.onSignOut(error.message);
+        else setNotice(errorText(error));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
+
+  async function verify(digits: string) {
+    if (!factorId || inFlight.current) return;
+    if (digits.length !== 6) {
+      setNotice('Digite os 6 dígitos que aparecem no aplicativo autenticador.');
+      return;
+    }
+    inFlight.current = true;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const next = await verifyTotp(session.access_token, factorId, digits, session);
+      onVerified(next);
+    } catch (error) {
+      if (error instanceof AuthError && (error.code === 'session_not_found' || error.status === 401)) {
+        onSignOut('Sua sessão terminou. Entre novamente.');
+        return;
+      }
+      setNotice(errorText(error));
+      setCode('');
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      className="auth-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void verify(code);
+      }}
+    >
+      <div>
+        <span className="auth-form__badge" aria-hidden="true">
+          <ShieldCheck />
+        </span>
+        <h1 className="auth-form__title">Verificação em duas etapas</h1>
+        <p className="auth-form__lead">
+          Abra o aplicativo autenticador do seu celular e digite o código de 6 dígitos do IRONLab.
+        </p>
+      </div>
+      <div className="field">
+        <label className="field__label" htmlFor="mfa-code">
+          Código de verificação
+        </label>
+        <CodeInput
+          id="mfa-code"
+          autoFocus
+          value={code}
+          disabled={!factorId || busy}
+          onChange={(digits) => {
+            setCode(digits);
+            if (digits.length === 6) void verify(digits);
+          }}
+        />
+        <span className="field__hint" id="mfa-code-hint">
+          O código muda a cada 30 segundos. Se não for aceito, confira se o relógio do celular está no horário automático.
+        </span>
+      </div>
+      {notice && (
+        <p className="auth-form__notice auth-form__notice--danger" role="alert">
+          {notice}
+        </p>
+      )}
+      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !factorId || code.length !== 6}>
+        {(busy || !factorId) && <LoaderCircle className="spinner" />}
+        Confirmar e entrar
+      </button>
+      <button type="button" className="auth-form__link auth-form__link--center" aria-expanded={help} onClick={() => setHelp((v) => !v)}>
+        Perdi o acesso ao aplicativo autenticador
+      </button>
+      {help && (
+        <p className="auth-form__notice auth-form__notice--info">
+          {role === 'estudante'
+            ? 'Fale com o técnico da sua equipe: ele pede à Administração do IRONLab para remover a verificação da sua conta. '
+            : 'Peça à Administração do IRONLab para remover a verificação em duas etapas da sua conta. '}
+          Depois, entre só com a senha e ative de novo com o celular novo, em Minha conta → Segurança.
+        </p>
+      )}
+      <button type="button" className="btn btn--ghost btn--block" onClick={() => onSignOut()}>
+        Entrar com outra conta
+      </button>
+    </form>
+  );
+}
+
+/** Conta no limite de aparelhos: desconectar um aparelho antigo libera a entrada deste. */
+export function DeviceLimitScreen({
+  token,
+  limit,
+  devices,
+  onRetry,
+  onSignOut,
+}: {
+  token: string;
+  limit: number;
+  devices: Device[];
+  onRetry: () => void;
+  onSignOut: () => void;
+}) {
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const counted = devices.filter((d) => d.active).length;
+
+  async function disconnect(id: string) {
+    setBusyId(id);
+    setError('');
+    try {
+      await revokeMyDevice(token, id);
+      onRetry();
+    } catch (err) {
+      setError(errorText(err));
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="auth-form auth-form--wide">
+      <div>
+        <h1 className="auth-form__title">Limite de aparelhos</h1>
+        <p className="auth-form__lead">
+          Sua conta já está conectada em {counted} {counted === 1 ? 'aparelho' : 'aparelhos'} e o limite da sua equipe é{' '}
+          {limit}. Desconecte um aparelho que você não usa mais para entrar neste.
+        </p>
+      </div>
+      <DeviceList
+        devices={devices}
+        action={(device) => (
+          <button type="button" className="btn btn--sm" disabled={busyId !== null} onClick={() => void disconnect(device.id)}>
+            {busyId === device.id ? <LoaderCircle className="spinner" /> : <LogOut />}
+            Desconectar
+          </button>
+        )}
+      />
+      {error && (
+        <p className="auth-form__notice auth-form__notice--danger" role="alert">
+          {error}
+        </p>
+      )}
+      <p className="auth-form__footnote">
+        Aparelhos sem uso há 30 dias deixam de contar. Não reconhece algum? Desconecte-o e troque sua senha em Minha conta.
+      </p>
+      <button type="button" className="btn btn--primary btn--lg btn--block" disabled={busyId !== null} onClick={onRetry}>
+        Tentar de novo
+      </button>
+      <button type="button" className="btn btn--ghost btn--block" onClick={onSignOut}>
+        Sair
+      </button>
+    </div>
   );
 }
 

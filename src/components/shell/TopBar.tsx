@@ -7,6 +7,7 @@ import {
   FlaskConical,
   LogOut,
   Search,
+  ShieldAlert,
   ShieldCheck,
   User,
   Users,
@@ -237,6 +238,9 @@ function AccountMenu() {
       >
         <span className="avatar">{initials(auth.profile.display_name)}</span>
         {auth.mode === 'offline' && <CloudOff className="account-button__badge" aria-label="Offline" />}
+        {auth.mode !== 'offline' && auth.securityNudge && (
+          <span className="account-button__dot" title="Ative a verificação em duas etapas" aria-label="Ative a verificação em duas etapas" />
+        )}
       </button>
       {open && (
         <div className="popover account-menu" role="menu">
@@ -251,9 +255,19 @@ function AccountMenu() {
             </span>
           </div>
           <div className="menu">
-            <button type="button" role="menuitem" className="menu__item" onClick={run(auth.openAccount)}>
+            <button type="button" role="menuitem" className="menu__item" onClick={run(() => auth.openAccount())}>
               <User /> Minha conta
             </button>
+            {auth.securityNudge && (
+              <button
+                type="button"
+                role="menuitem"
+                className="menu__item menu__item--warn"
+                onClick={run(() => auth.openAccount('seguranca'))}
+              >
+                <ShieldAlert /> Ativar verificação em duas etapas
+              </button>
+            )}
             {auth.team && (
               <button type="button" role="menuitem" className="menu__item" onClick={run(auth.openTeam)}>
                 <Users /> Minha equipe

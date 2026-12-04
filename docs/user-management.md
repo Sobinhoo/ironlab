@@ -23,6 +23,11 @@ Como uma equipe entra: [docs/equipes/como-solicitar-acesso.md](equipes/como-soli
 | Transferir de equipe | Administração geral | A pessoa perde o acesso à equipe antiga. |
 | Suspender equipe | Administração geral | Todos os integrantes perdem o acesso. |
 | Cores do mapa | Técnico (própria equipe) | Paleta pronta ou cinco cores (`#RRGGBB`). Vale só para o mapa da equipe; a marca IRONLab, o crédito da IronHide e as cores de estado não mudam. Fica na auditoria. |
+| Verificação em duas etapas | Cada pessoa, para a própria conta | Minha conta → Segurança. Recomendada para técnicos e Administração. |
+| Remover a verificação em duas etapas de alguém | Administração geral | Para quem perdeu o celular do autenticador. Não vale para a própria conta nem para contas protegidas. Fica na auditoria. |
+| Desconectar aparelho | A própria pessoa (Minha conta → Segurança); Administração geral (Administração → Segurança) | Encerra a sessão do aparelho na hora. |
+| Limite de aparelhos por conta | Administração geral | Padrão 3 (de 1 a 20), com limite próprio por equipe. Aparelhos sem uso há 30 dias não contam. |
+| Exigir aparelho registrado | Administração geral | Recusa sessões de versões do app anteriores à 0.40. |
 
 ## Garantias
 
@@ -30,5 +35,6 @@ Como uma equipe entra: [docs/equipes/como-solicitar-acesso.md](equipes/como-soli
 - **Os limites de vagas valem no banco.** A equipe é travada durante o convite, e cliques simultâneos não ultrapassam o limite. Há um teste automático de corrida para isso.
 - As Edge Functions só fazem o que exige a service role (convites e exclusão em `auth.users`, captcha) e delegam as regras às funções `iron_svc_*`, testadas com pgTAP em `supabase/tests/`.
 - Toda ação administrativa fica em `audit_logs`.
+- **Aparelhos e verificação em duas etapas também valem no banco.** Cada função confere, além do papel, se a sessão confirmou o código (quando a conta usa duas etapas) e se o aparelho não foi desconectado. As Edge Functions aplicam a mesma conferência (`iron_session_check`).
 
 Publicação e segredos: veja a seção **Implantação** do [guia da Administração](equipes/guia-administracao.md) e [supabase/functions/README.md](../supabase/functions/README.md).
