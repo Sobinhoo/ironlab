@@ -7,7 +7,8 @@ export type HotkeyHandlers = {
   redo: () => void;
   remove: () => void;
   fit: () => void;
-  view: (index: number) => void;
+  /** Tecla numérica (0–9) pressionada fora de campos de texto. */
+  view: (key: string) => void;
   help: () => void;
   escape: () => void;
 };
@@ -59,8 +60,8 @@ export function useHotkeys(handlers: HotkeyHandlers) {
         h.remove();
       } else if (key === 'f') {
         h.fit();
-      } else if (['1', '2', '3', '4', '5', '6'].includes(event.key)) {
-        h.view(Number(event.key) - 1);
+      } else if (/^[0-9]$/.test(event.key)) {
+        h.view(event.key);
       } else if (event.key === '?') {
         h.help();
       } else if (event.key === 'Escape') {

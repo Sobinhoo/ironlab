@@ -3,6 +3,8 @@ import type { LiveMotor, LiveServo } from '../services/hubTelemetry';
 import type { SimulatorTarget } from '../services/telemetrySimulator';
 import { isActuatorNode, isHubNode } from '../utils/mapLayout';
 import type { DiagnosticAlert } from '../utils/motorDiagnostics';
+import { dueLabel, dueState, isNoteNode, noteData } from '../utils/notes';
+import { portCode, type NodeMark } from '../utils/portAdvisor';
 import type { ActuatorHistory } from '../utils/projectStorage';
 import type { ActuatorLiveState, ComponentType } from './types';
 
@@ -66,7 +68,23 @@ type DecorateContext = {
   onPortClick: (hubId: string, type: ComponentType, port: number) => void;
   /** Seleção do app: única fonte para o destaque visual. */
   selectedId: string | null;
+  /** Conflitos e alertas de porta por componente (área Portas). */
+  marks?: Map<string, NodeMark>;
+  /** Notas abertas por componente. */
+  noteCounts?: Map<string, number>;
+  /** Hoje (AAAA-MM-DD), para o prazo das notas. */
+  today?: string;
 };
+
+/** "frontLeft · M0" ou o nome do hub, para a nota mostrar a que se refere. */
+function targetLabel(nodes: Node[], targetId: string | undefined): string | null {
+  if (!targetId) return null;
+  const target = nodes.find((node) => node.id === targetId);
+  if (!target) return 'Componente removido';
+  if (isHubNode(target)) return String(target.data.name ?? 'Hub');
+  const name = String(target.data.name ?? '') || String(target.data.configName ?? '');
+  return `${name} · ${portCode(target.type === 'servo' ? 'servo' : 'motor', Number(target.data.port ?? 0))}`;
+}
 
 /** Acrescenta dados derivados (ao vivo, pendências, portas). Nunca é salvo. */
 export function decorateNodes(nodes: Node[], ctx: DecorateContext): { nodes: Node[]; states: Map<string, ActuatorLiveState> } {
@@ -89,6 +107,22 @@ export function decorateNodes(nodes: Node[], ctx: DecorateContext): { nodes: Nod
           alert,
           pendingIssues: pending.issues,
           pendingMaintenance: pending.maintenance,
+          portMark: ctx.marks?.get(node.id) ?? null,
+          openNotes: ctx.noteCounts?.get(node.id) ?? 0,
+        },
+      };
+    }
+    if (isNoteNode(node)) {
+      const data = noteData(node);
+      const today = ctx.today ?? '';
+      return {
+        ...node,
+        selected: node.id === ctx.selectedId,
+        data: {
+          ...node.data,
+          targetLabel: targetLabel(nodes, data.targetId),
+          dueState: today ? dueState(data, today) : 'none',
+          dueText: today ? dueLabel(data, today) : '',
         },
       };
     }
@@ -100,9 +134,13 @@ export function decorateNodes(nodes: Node[], ctx: DecorateContext): { nodes: Nod
     if (!isHubNode(node)) return node;
     const children = decorated.filter((child) => isActuatorNode(child) && child.data.hubId === node.id);
     const ports: Record<string, ActuatorLiveState | 'occupied'> = {};
+    const portMarks: Record<string, NodeMark['level']> = {};
     for (const child of children) {
       const state = states.get(child.id);
-      ports[`${child.type}-${Number(child.data.port)}`] = state && state !== 'offline' ? state : 'occupied';
+      const key = `${child.type}-${Number(child.data.port)}`;
+      ports[key] = state && state !== 'offline' ? state : 'occupied';
+      const mark = ctx.marks?.get(child.id);
+      if (mark) portMarks[key] = mark.level;
     }
     return {
       ...node,
@@ -111,6 +149,8 @@ export function decorateNodes(nodes: Node[], ctx: DecorateContext): { nodes: Nod
         ...node.data,
         hubId: node.id,
         ports,
+        portMarks,
+        hubMark: ctx.marks?.get(node.id)?.level ?? null,
         onPortClick: (type: ComponentType, port: number) => ctx.onPortClick(node.id, type, port),
       },
     };

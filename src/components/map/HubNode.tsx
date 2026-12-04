@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import { Check, Plus } from 'lucide-react';
+import { Check, OctagonAlert, Plus } from 'lucide-react';
 import type { ActuatorLiveState, ComponentType } from '../../app/types';
 
 type PortSpot = { port: number; left: string; top: string };
@@ -41,6 +41,9 @@ type HubData = {
   name?: string;
   moduleAddress?: number;
   ports?: Record<string, ActuatorLiveState | 'occupied'>;
+  /** Conflito ou alerta no componente da porta (área Portas). */
+  portMarks?: Record<string, 'error' | 'warning' | 'tip'>;
+  hubMark?: 'error' | 'warning' | 'tip' | null;
   onPortClick?: (type: ComponentType, port: number) => void;
 };
 
@@ -55,18 +58,20 @@ const STATE_LABEL: Record<ActuatorLiveState | 'occupied', string> = {
 
 function HubNodeView({ data, selected, layout }: { data: HubData; selected: boolean; layout: HubLayout }) {
   const ports = data.ports ?? {};
+  const marks = data.portMarks ?? {};
 
   function renderPort(type: ComponentType, spot: PortSpot) {
     const key = `${type}-${spot.port}`;
     const state = ports[key];
+    const mark = marks[key];
     const code = `${type === 'motor' ? 'M' : 'S'}${spot.port}`;
     const label = state
-      ? `${code}: ${STATE_LABEL[state]}. Abrir componente`
+      ? `${code}: ${STATE_LABEL[state]}${mark === 'error' ? ', com conflito' : mark === 'warning' ? ', com alerta' : ''}. Abrir componente`
       : `${code}: livre. Adicionar ${type === 'motor' ? 'motor' : 'servo'}`;
     return (
       <div
         key={key}
-        className={`hub-port hub-port--${type}${state ? ` hub-port--${state}` : ''}`}
+        className={`hub-port hub-port--${type}${state ? ` hub-port--${state}` : ''}${mark ? ` hub-port--mark-${mark}` : ''}`}
         style={{ left: spot.left, top: spot.top }}
       >
         <button
@@ -98,6 +103,11 @@ function HubNodeView({ data, selected, layout }: { data: HubData; selected: bool
       <div className="hub__label">
         <strong>{data.name ?? 'Hub'}</strong>
         {typeof data.moduleAddress === 'number' && <span>Endereço {data.moduleAddress}</span>}
+        {data.hubMark === 'error' && (
+          <span className="hub__mark" title="Conflito neste hub: veja a área Portas">
+            <OctagonAlert aria-hidden="true" /> Conflito
+          </span>
+        )}
       </div>
       <img src={layout.image} alt={layout.alt} className="hub__image" draggable={false} />
       {layout.motors.map((spot) => renderPort('motor', spot))}

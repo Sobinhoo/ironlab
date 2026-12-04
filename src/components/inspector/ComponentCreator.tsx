@@ -3,17 +3,21 @@ import { Cog, RotateCw, X } from 'lucide-react';
 import type { ComponentType } from '../../app/types';
 import type { ComponentDraft } from '../../app/useProject';
 import { MODEL_OPTIONS, formatModel } from '../../lib/format';
+import type { Advice } from '../../utils/portAdvisor';
+import AdviceList from './AdviceList';
 
 type Props = {
   type: ComponentType;
   port: number;
   hubName: string;
   initial?: Partial<ComponentDraft>;
+  /** Conflitos e boas práticas para o que está sendo digitado. */
+  advise?: (draft: ComponentDraft) => Advice[];
   onCreate: (draft: ComponentDraft) => void;
   onClose: () => void;
 };
 
-export default function ComponentCreator({ type, port, hubName, initial, onCreate, onClose }: Props) {
+export default function ComponentCreator({ type, port, hubName, initial, advise, onCreate, onClose }: Props) {
   const [draft, setDraft] = useState<ComponentDraft>({
     name: initial?.name ?? '',
     configName: initial?.configName ?? '',
@@ -66,6 +70,7 @@ export default function ComponentCreator({ type, port, hubName, initial, onCreat
             />
             <span className="field__hint">Igual ao usado no hardwareMap. Sem ele a telemetria não encontra o componente.</span>
           </label>
+          {advise && <AdviceList advice={advise(draft)} />}
           <label className="field">
             <span className="field__label">Modelo</span>
             <select className="select" value={draft.model} onChange={(event) => setDraft((d) => ({ ...d, model: event.target.value }))}>

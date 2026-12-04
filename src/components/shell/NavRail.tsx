@@ -1,6 +1,20 @@
-import type { ReactNode } from 'react';
-import { Activity, Cable, CircleHelp, Cpu, FileText, FlaskConical, FolderOpen, Settings, Wrench } from 'lucide-react';
+import { Fragment, useCallback, useRef, useState, type ReactNode } from 'react';
+import {
+  Activity,
+  Cable,
+  CircleHelp,
+  Cpu,
+  Ellipsis,
+  EthernetPort,
+  FileText,
+  FlaskConical,
+  FolderOpen,
+  Settings,
+  Wrench,
+} from 'lucide-react';
 import type { SheetId, ViewId } from '../../app/types';
+import { VIEW_META, type ViewMeta } from '../../app/views';
+import { useDismiss } from '../ui/useDismiss';
 
 type Props = {
   view: ViewId;
@@ -9,72 +23,148 @@ type Props = {
   telemetryAlert: boolean;
   recording: boolean;
   openIssues: number;
+  /** Conflitos de porta (nome repetido, endereço de hub repetido…). */
+  portConflicts: number;
+  /** Lembretes atrasados ou para hoje. */
+  dueReminders: number;
 };
 
-type Item = { id: ViewId; label: string; icon: ReactNode; key: string };
+const ICONS: Record<ViewId, ReactNode> = {
+  map: <Cable />,
+  ports: <EthernetPort />,
+  telemetry: <Activity />,
+  sessions: <FlaskConical />,
+  maintenance: <Wrench />,
+  report: <FileText />,
+  install: <Cpu />,
+};
 
-const ITEMS: Item[] = [
-  { id: 'map', label: 'Mapa', icon: <Cable />, key: '1' },
-  { id: 'telemetry', label: 'Telemetria', icon: <Activity />, key: '2' },
-  { id: 'sessions', label: 'Sessões', icon: <FlaskConical />, key: '3' },
-  { id: 'maintenance', label: 'Manutenção', icon: <Wrench />, key: '4' },
-  { id: 'report', label: 'Relatório', icon: <FileText />, key: '5' },
-  { id: 'install', label: 'Instalação', icon: <Cpu />, key: '6' },
+const SHEETS: { id: SheetId; label: string; title: string; icon: ReactNode }[] = [
+  { id: 'projects', label: 'Projetos', title: 'Projetos e robôs', icon: <FolderOpen /> },
+  { id: 'help', label: 'Ajuda', title: 'Ajuda (?)', icon: <CircleHelp /> },
+  { id: 'settings', label: 'Ajustes', title: 'Preferências', icon: <Settings /> },
 ];
 
-export default function NavRail({ view, onView, onSheet, telemetryAlert, recording, openIssues }: Props) {
+export default function NavRail({ view, onView, onSheet, telemetryAlert, recording, openIssues, portConflicts, dueReminders }: Props) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
+  useDismiss(moreRef, moreOpen, closeMore);
+
+  function count(value: number, label: string, tone: 'warn' | 'danger' = 'warn') {
+    return (
+      <span className={`rail__count${tone === 'danger' ? ' rail__count--danger' : ''}`} aria-label={label}>
+        {value > 9 ? '9+' : value}
+      </span>
+    );
+  }
+
   function badge(id: ViewId) {
     if (id === 'telemetry' && telemetryAlert) return <span className="rail__badge rail__badge--warn" aria-label="alerta ativo" />;
     if (id === 'sessions' && recording) return <span className="rail__badge rail__badge--rec" aria-label="gravando" />;
-    if (id === 'maintenance' && openIssues > 0) {
-      return (
-        <span className="rail__count" aria-label={`${openIssues} ocorrências abertas`}>
-          {openIssues > 9 ? '9+' : openIssues}
-        </span>
-      );
+    if (id === 'maintenance' && openIssues > 0) return count(openIssues, `${openIssues} ocorrências abertas`);
+    if (id === 'ports' && portConflicts > 0) {
+      return count(portConflicts, `${portConflicts} ${portConflicts === 1 ? 'conflito' : 'conflitos'} de porta`, 'danger');
+    }
+    if (id === 'ports' && dueReminders > 0) {
+      return count(dueReminders, `${dueReminders} ${dueReminders === 1 ? 'lembrete' : 'lembretes'} para hoje ou atrasados`);
     }
     return null;
   }
 
+  const secondary = VIEW_META.filter((meta) => !meta.primaryOnMobile);
+  const secondaryActive = secondary.some((meta) => meta.id === view);
+  const secondaryAttention = secondary.some((meta) => badge(meta.id) !== null);
+
+  function renderItem(meta: ViewMeta) {
+    return (
+      <button
+        key={meta.id}
+        type="button"
+        className={`rail__item${meta.primaryOnMobile ? '' : ' rail__item--secondary'}`}
+        aria-current={view === meta.id ? 'page' : undefined}
+        title={`${meta.label} (${meta.key})`}
+        onClick={() => onView(meta.id)}
+      >
+        <span className="rail__icon">
+          {ICONS[meta.id]}
+          {badge(meta.id)}
+        </span>
+        <span className="rail__label">{meta.label}</span>
+      </button>
+    );
+  }
+
   return (
     <nav className="rail" aria-label="Áreas do IRONLab">
-      <div className="rail__group">
-        {ITEMS.map((item) => (
+      <div className="rail__group rail__group--views">
+        {VIEW_META.map((meta, index) => (
+          <Fragment key={meta.id}>
+            {index > 0 && VIEW_META[index - 1].group !== meta.group && <span className="rail__sep" aria-hidden="true" />}
+            {renderItem(meta)}
+          </Fragment>
+        ))}
+        <div className="rail__more" ref={moreRef}>
           <button
-            key={item.id}
             type="button"
             className="rail__item"
-            aria-current={view === item.id ? 'page' : undefined}
-            title={`${item.label} (${item.key})`}
-            onClick={() => onView(item.id)}
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            aria-current={secondaryActive ? 'page' : undefined}
+            onClick={() => setMoreOpen((open) => !open)}
           >
             <span className="rail__icon">
-              {item.icon}
-              {badge(item.id)}
+              <Ellipsis />
+              {secondaryAttention && <span className="rail__badge rail__badge--warn" aria-label="há avisos em outras áreas" />}
             </span>
-            <span className="rail__label">{item.label}</span>
+            <span className="rail__label">Mais</span>
           </button>
-        ))}
+          {moreOpen && (
+            <div className="popover rail__menu" role="menu" aria-label="Mais áreas">
+              <div className="menu">
+                {secondary.map((meta) => (
+                  <button
+                    key={meta.id}
+                    type="button"
+                    role="menuitem"
+                    className="menu__item"
+                    aria-current={view === meta.id ? 'page' : undefined}
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onView(meta.id);
+                    }}
+                  >
+                    {ICONS[meta.id]} {meta.label}
+                    {badge(meta.id) && <span className="rail__menu-badge">{badge(meta.id)}</span>}
+                  </button>
+                ))}
+                <div className="menu__separator" />
+                {SHEETS.map((sheet) => (
+                  <button
+                    key={sheet.id}
+                    type="button"
+                    role="menuitem"
+                    className="menu__item"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      onSheet(sheet.id);
+                    }}
+                  >
+                    {sheet.icon} {sheet.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
       <div className="rail__group rail__group--bottom">
-        <button type="button" className="rail__item" title="Projetos e robôs" onClick={() => onSheet('projects')}>
-          <span className="rail__icon">
-            <FolderOpen />
-          </span>
-          <span className="rail__label">Projetos</span>
-        </button>
-        <button type="button" className="rail__item" title="Ajuda (?)" onClick={() => onSheet('help')}>
-          <span className="rail__icon">
-            <CircleHelp />
-          </span>
-          <span className="rail__label">Ajuda</span>
-        </button>
-        <button type="button" className="rail__item" title="Preferências" onClick={() => onSheet('settings')}>
-          <span className="rail__icon">
-            <Settings />
-          </span>
-          <span className="rail__label">Ajustes</span>
-        </button>
+        {SHEETS.map((sheet) => (
+          <button key={sheet.id} type="button" className="rail__item" title={sheet.title} onClick={() => onSheet(sheet.id)}>
+            <span className="rail__icon">{sheet.icon}</span>
+            <span className="rail__label">{sheet.label}</span>
+          </button>
+        ))}
       </div>
     </nav>
   );

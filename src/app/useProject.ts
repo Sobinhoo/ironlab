@@ -33,6 +33,7 @@ import {
   type SavedProject,
 } from '../utils/projectStorage';
 import { downloadFile } from '../utils/testSessions';
+import { createNoteNode, isNoteNode, noteData, patchNote, type NoteColor, type NotePatch } from '../utils/notes';
 import { removeKey } from '../lib/storage';
 import { applyChanges, diffEntities, fromEntities, toEntities, type EntityMap, type EntityOp } from '../sync/entities';
 import { shadowKey } from '../sync/robotSync';
@@ -483,7 +484,8 @@ export function useProject(userId: string) {
         });
       });
 
-      setNodes(importedNodes);
+      // As notas do mapa não fazem parte da configuração FTC: continuam onde estavam.
+      setNodes([...importedNodes, ...s.nodes.filter(isNoteNode)]);
       setEdges(importedEdges);
       setActuators(nextHistory);
       setFtcConfigurationName(configuration.name);
@@ -497,6 +499,41 @@ export function useProject(userId: string) {
       };
     },
     [checkpoint, setNodes, setEdges]
+  );
+
+  // ----------------------------------------------------------------- notas
+  const addNote = useCallback(
+    (
+      position: XY,
+      input: { text?: string; color?: NoteColor; targetId?: string; dueDate?: string },
+      author?: RecordAuthor
+    ): string => {
+      checkpoint();
+      const node = createNoteNode(position, input, author);
+      setNodes((previous) => [...previous, node]);
+      return node.id;
+    },
+    [checkpoint, setNodes]
+  );
+
+  const updateNote = useCallback(
+    (noteId: string, patch: NotePatch, by?: RecordAuthor) => {
+      checkpoint();
+      setNodes((previous) =>
+        previous.map((node) =>
+          node.id === noteId && isNoteNode(node) ? { ...node, data: patchNote(noteData(node), patch, by) } : node
+        )
+      );
+    },
+    [checkpoint, setNodes]
+  );
+
+  const removeNote = useCallback(
+    (noteId: string) => {
+      checkpoint();
+      setNodes((previous) => previous.filter((node) => node.id !== noteId));
+    },
+    [checkpoint, setNodes]
   );
 
   // ------------------------------------------------------------- registros
@@ -747,6 +784,9 @@ export function useProject(userId: string) {
     removeHub,
     arrange,
     importConfiguration,
+    addNote,
+    updateNote,
+    removeNote,
     addRecord,
     setRecordStatus,
     deleteRecord,

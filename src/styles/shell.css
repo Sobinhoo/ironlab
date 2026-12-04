@@ -383,6 +383,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 0;
   padding: var(--space-2) 0 var(--space-3);
   background: var(--c-bg);
 }
@@ -394,8 +396,58 @@
   gap: 2px;
 }
 
+/* Muitas áreas em telas baixas: a lista rola e os atalhos de baixo ficam fixos. */
+.rail__group--views {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.rail__group--views::-webkit-scrollbar {
+  display: none;
+}
+
+.rail__group--bottom {
+  flex: none;
+}
+
+.rail__sep {
+  flex: none;
+  width: 28px;
+  height: 1px;
+  margin: 5px 0;
+  background: var(--c-line);
+}
+
+/* "Mais" só existe na barra inferior do celular. */
+.rail__more {
+  display: none;
+}
+
+.rail__menu .menu__item[aria-current='page'] {
+  background: var(--c-accent-soft);
+  color: var(--c-accent-text);
+}
+
+.rail__menu .menu__item[aria-current='page'] svg {
+  color: var(--c-accent-text);
+}
+
+.rail__menu-badge {
+  margin-left: auto;
+}
+
+.rail__menu-badge .rail__count,
+.rail__menu-badge .rail__badge {
+  position: static;
+  display: inline-block;
+}
+
 .rail__item {
   display: flex;
+  flex: none;
   flex-direction: column;
   align-items: center;
   gap: 3px;
@@ -477,6 +529,11 @@
   font-weight: 750;
   line-height: 13px;
   text-align: center;
+}
+
+.rail__count--danger {
+  background: var(--c-danger);
+  color: #fff;
 }
 
 /* --------------------------------------------------------- barra de status */
@@ -745,12 +802,26 @@
     justify-content: space-around;
   }
 
-  .rail__group--bottom {
-    flex: 0 0 auto;
+  .rail__group--views {
+    overflow: visible;
   }
 
-  .rail__group--bottom .rail__item:not(:last-child) {
+  .rail__item--secondary,
+  .rail__sep,
+  .rail__group--bottom {
     display: none;
+  }
+
+  .rail__more {
+    display: contents;
+  }
+
+  .rail__menu.popover {
+    top: auto;
+    right: 8px;
+    bottom: 66px;
+    left: auto;
+    width: min(300px, calc(100vw - 16px));
   }
 
   .rail__item {

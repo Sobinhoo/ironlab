@@ -3,6 +3,7 @@ import type { TelemetryLogEntry } from '../../app/useTelemetry';
 import { formatClock } from '../../lib/format';
 import { downloadFile } from '../../utils/testSessions';
 import { PUBLIC_WEB_URL } from '../../lib/platform';
+import { shortcutSummary } from '../../app/views';
 import Dialog from '../ui/Dialog';
 
 type Props = {
@@ -16,9 +17,9 @@ const SHORTCUTS: [string, string][] = [
   ['Ctrl S', 'Salvar agora'],
   ['Ctrl Z', 'Desfazer alteração no mapa'],
   ['Ctrl Shift Z', 'Refazer'],
-  ['Delete', 'Remover o componente selecionado'],
+  ['Delete', 'Remover o componente ou a nota selecionada'],
   ['F', 'Enquadrar o robô'],
-  ['1–6', 'Mapa, Telemetria, Sessões, Manutenção, Relatório, Instalação'],
+  ['0–9', shortcutSummary()],
   ['Esc', 'Fechar painel ou diálogo'],
   ['?', 'Abrir esta ajuda'],
 ];

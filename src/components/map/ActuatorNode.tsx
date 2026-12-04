@@ -1,9 +1,10 @@
 import { memo } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
-import { Cog, RotateCw, TriangleAlert, Wrench } from 'lucide-react';
+import { Cog, OctagonAlert, RotateCw, StickyNote, TriangleAlert, Wrench } from 'lucide-react';
 import type { ActuatorLiveState } from '../../app/types';
 import { formatModel, formatNumber } from '../../lib/format';
 import type { LiveMotor, LiveServo } from '../../services/hubTelemetry';
+import type { NodeMark } from '../../utils/portAdvisor';
 import { LevelBar, PowerBar } from '../ui/primitives';
 
 type ActuatorData = {
@@ -17,6 +18,8 @@ type ActuatorData = {
   alert?: boolean;
   pendingIssues?: number;
   pendingMaintenance?: number;
+  portMark?: NodeMark | null;
+  openNotes?: number;
 };
 
 const STATE_TEXT: Record<ActuatorLiveState, string> = {
@@ -62,6 +65,8 @@ function LiveLine({ data, kind }: { data: ActuatorData; kind: 'motor' | 'servo' 
 function ActuatorCard({ data, selected, kind }: { data: ActuatorData; selected: boolean; kind: 'motor' | 'servo' }) {
   const issues = data.pendingIssues ?? 0;
   const maintenance = data.pendingMaintenance ?? 0;
+  const notes = data.openNotes ?? 0;
+  const mark = data.portMark ?? null;
   const state = data.liveState ?? 'offline';
   const code = `${kind === 'motor' ? 'M' : 'S'}${data.port ?? 0}`;
   const configName = String(data.configName ?? '').trim();
@@ -75,6 +80,7 @@ function ActuatorCard({ data, selected, kind }: { data: ActuatorData; selected: 
         `node-card--${kind}`,
         `is-${state}`,
         data.alert ? 'is-alert' : '',
+        mark ? `has-mark-${mark.level}` : '',
         selected ? 'is-selected' : '',
       ]
         .filter(Boolean)
@@ -98,6 +104,15 @@ function ActuatorCard({ data, selected, kind }: { data: ActuatorData; selected: 
         </div>
         <span className="port-chip">{code}</span>
       </div>
+      {mark && (
+        <span
+          className={`node-card__mark node-card__mark--${mark.level}`}
+          title={mark.titles.join('\n')}
+          aria-label={`${mark.level === 'error' ? 'Conflito' : 'Atenção'}: ${mark.titles.join('; ')}`}
+        >
+          <OctagonAlert aria-hidden="true" />
+        </span>
+      )}
       <div className="node-card__foot">
         {data.alert ? (
           <span className="node-card__state node-card__state--alert">
@@ -106,8 +121,14 @@ function ActuatorCard({ data, selected, kind }: { data: ActuatorData; selected: 
         ) : (
           <LiveLine data={data} kind={kind} />
         )}
-        {(issues > 0 || maintenance > 0) && (
+        {(issues > 0 || maintenance > 0 || notes > 0) && (
           <span className="node-card__badges">
+            {notes > 0 && (
+              <span className="pill pill--note" title={`${notes} ${notes === 1 ? 'nota aberta' : 'notas abertas'}`}>
+                <StickyNote aria-hidden="true" />
+                {notes}
+              </span>
+            )}
             {issues > 0 && (
               <span className="pill pill--danger" title={`${issues} ocorrência(s) aberta(s)`}>
                 <TriangleAlert aria-hidden="true" />

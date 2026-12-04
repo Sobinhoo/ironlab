@@ -1,6 +1,6 @@
-# Roteiro da bateria de testes — IRONLab 0.37
+# Roteiro da bateria de testes — IRONLab 0.38
 
-Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.37.1: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
+Teste no **site** (`https://ironlab-sand.vercel.app`) e no **app desktop** (instalador `.exe` da versão 0.38.0: na [página de releases](https://github.com/Sobinhoo/ironlab/releases) ou o arquivo repassado pela administração). Os dois usam o mesmo servidor de produção: o que for criado nos testes fica de verdade no banco. No fim, recuse os pedidos de teste e exclua as contas de teste.
 
 Marque cada item com ✅ (passou), ❌ (falhou) ou ⏭️ (pulado). Para cada ❌, preencha um [relato de problema](#relato-de-problema).
 
@@ -32,9 +32,9 @@ Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de 
 
 | # | Passos | Resultado esperado | ✅/❌ |
 |---|---|---|---|
-| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.37.1". | |
+| A1 | Abra o site numa janela anônima. | Tela de login com "MCI Lab · versão 0.38.0". | |
 | A2 | Baixe o `.exe` e instale. Se o Windows avisar, use **Mais informações → Executar assim mesmo**. | Instala sem erro e cria o atalho **IRONLab**. | |
-| A3 | Abra o app desktop. | Mesma tela de login, versão 0.37.1. | |
+| A3 | Abra o app desktop. | Mesma tela de login, versão 0.38.0. | |
 | A4 | No celular, abra `https://ironlab-sand.vercel.app/baixar` (ou leia o QR code da página no computador). Siga as instruções do seu aparelho. | O ícone do IRONLab aparece na tela inicial e abre em tela cheia, na tela de login. | |
 | A5 | No computador, `https://ironlab-sand.vercel.app/baixar` → **Baixar para Windows**. | Baixa `IRONLab-Windows-instalador.exe` da versão mais recente. | |
 
@@ -104,9 +104,26 @@ Use **dois computadores**, ou o site e o desktop lado a lado, para os testes de 
 | G4 | **Manutenção**: registre uma ocorrência e uma intervenção num atuador. | O registro aparece no histórico do atuador. | |
 | G5 | Já logado, fique sem internet e reabra o app. | Funciona offline (até 7 dias após o último login validado). | |
 
+## P. Portas e notas do mapa
+
+Use um robô com pelo menos dois motores. No fim, desfaça as mudanças de teste (Ctrl Z) ou exclua as notas.
+
+| # | Passos | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| P1 | Abra a área **Portas** (tecla `2`). | Resumo de portas ocupadas, conflitos e lembretes; alertas; mapa de portas de cada hub; sugestões; boas práticas. | |
+| P2 | No mapa, dê o mesmo **nome FTC** a dois motores (ex.: `frontLeft`). | Selo vermelho nos dois cartões e nas portas do hub. Em **Portas**: "Nome FTC repetido" com **Ver no mapa**. O trilho mostra um contador vermelho em Portas. | |
+| P3 | Cadastre um motor numa porta livre e digite um nome FTC já usado; depois `front left`. | Antes de salvar: aviso vermelho de nome repetido e, para `front left`, a dica de evitar espaços. | |
+| P4 | **Portas → Sugestões de porta → Usar** no "Próximo motor de tração". | Abre o cadastro no mapa, na porta sugerida. | |
+| P5 | No mapa, botão **Nota** na barra. Escreva um texto, escolha uma cor, prenda a um motor ("Sobre") e coloque a data de hoje. | A nota aparece no mapa com a cor, o componente e "Vence hoje". O cartão do motor mostra o selo de nota. | |
+| P6 | Recarregue o app (F5 no site). | Aparece uma vez o aviso "Há um lembrete para você" com **Ver lembretes**. Recarregar de novo no mesmo dia não repete o aviso. | |
+| P7 | **Portas → Lembretes**: marque a nota como concluída. | A nota fica apagada e riscada no mapa e sai dos lembretes abertos. | |
+| P8 | Selecione a nota e aperte **Delete**. | "Nota excluída" com **Desfazer**; desfazendo, a nota volta. | |
+| P9 | Robô da equipe aberto em dois computadores: um cria e move uma nota. | A nota aparece e se move no outro computador em cerca de 1 segundo. | |
+| P10 | No celular (ou janela estreita), veja a barra inferior. | Mapa, Portas, Telemetria, Manutenção e **Mais**. **Mais** abre Sessões, Relatório, Instalação, Projetos, Ajuda e Ajustes. | |
+
 ## R. Ponte no robô de verdade
 
-Precisa do Control Hub. Siga a área **Instalação** (tecla `6`) no app.
+Precisa do Control Hub. Siga a área **Instalação** (tecla `0`) no app.
 
 | # | Passos | Resultado esperado | ✅/❌ |
 |---|---|---|---|
@@ -122,7 +139,7 @@ Precisa do Control Hub. Siga a área **Instalação** (tecla `6`) no app.
 
 | # | Passos | Resultado esperado | ✅/❌ |
 |---|---|---|---|
-| Rel1 | Técnico, no computador onde a equipe grava os testes: **Relatório** (tecla `5`), período "Temporada". | A prévia mostra o resumo, a ficha do robô, as sessões, a manutenção e a equipe (nomes e papéis). | |
+| Rel1 | Técnico, no computador onde a equipe grava os testes: **Relatório** (tecla `9`), período "Temporada". | A prévia mostra o resumo, a ficha do robô, as sessões, a manutenção e a equipe (nomes e papéis). | |
 | Rel2 | Desmarque **Equipe** e **Manutenção**. | As duas seções somem da prévia. | |
 | Rel3 | **Gerar PDF** → na janela de impressão, **Salvar como PDF**. Faça no site e no desktop. | PDF em A4, com cabeçalho escuro e logo do IRONLab, "Um projeto da equipe IronHide · FTC 26956" e rodapé da IronHide. Sem a interface do app. | |
 | Rel4 | Baixe os três CSV e abra no Excel. | Acentos corretos e uma coluna por campo. | |
